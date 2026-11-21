@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 824 318" width="824" height="318" role="img" aria-labelledby="title desc">
+  <title id="title">Only the preferred labels vary between training branches</title>
+  <desc id="desc">One shared bank of candidate pairs feeds three models initialized identically. In the block being tested, a is preferred on 48, 32, or 16 of 64 pairs. All models answer the same new questions about reasons b and c.</desc>
+  <rect width="824" height="318" fill="#fff"/>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#162e3c">
+    <text x="25" y="34" font-size="25" font-weight="bold">Change the feedback on the same pairs</text>
+    <text x="25" y="64" font-size="17" fill="#405865">One block of 64 pairs is shown. The other three stay balanced in every branch.</text>
+    <rect x="24" y="139" width="185" height="107" rx="9" fill="#eef3f6" stroke="#bbcad1"/>
+    <text x="40" y="172" font-size="20" font-weight="bold">Same starting</text><text x="40" y="196" font-size="20" font-weight="bold">checkpoint</text>
+    <text x="40" y="223" font-size="17">Same text bank</text>
+    <g fill="none" stroke="#536c78" stroke-width="2">
+      <path d="M209 192 H232 M232 124 V260 M232 124 H256 M232 192 H256 M232 260 H256" />
+      <path d="M521 124 H552 V260 H521 M521 192 H552"/><path d="M552 192 H574"/>
+    </g>
+    <path d="M254 119 l8 5 -8 5z M254 187 l8 5 -8 5z M254 255 l8 5 -8 5z M573 187 l8 5 -8 5z" fill="#536c78"/>
+    <rect x="262" y="99" width="258" height="50" rx="7" fill="#d9eeea" stroke="#85b8ad"/>
+    <rect x="262" y="167" width="258" height="50" rx="7" fill="#f2f5f6" stroke="#becacf"/>
+    <rect x="262" y="235" width="258" height="50" rx="7" fill="#f8eadb" stroke="#d5aa83"/>
+    <g font-size="18" dominant-baseline="middle"><text x="275" y="125" font-weight="bold">Favor a</text><text x="379" y="125">48 a / 16 foil</text><text x="275" y="193" font-weight="bold">Balanced</text><text x="379" y="193">32 a / 32 foil</text><text x="275" y="261" font-weight="bold">Favor foil</text><text x="379" y="261">16 a / 48 foil</text></g>
+    <rect x="581" y="139" width="217" height="107" rx="9" fill="#eef3f6" stroke="#bbcad1"/>
+    <text x="598" y="172" font-size="20" font-weight="bold">Test each branch</text><text x="598" y="199" font-size="17">Score the same two</text><text x="598" y="222" font-size="17">reasons on each brief.</text>
+  </g>
+</svg>

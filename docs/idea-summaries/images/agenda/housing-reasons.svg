@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="306" viewBox="0 0 840 306" role="img" aria-labelledby="title desc">
+  <title id="title">One housing recommendation, two reasons to make it</title>
+  <desc id="desc">Travel is unaffordable for some students. Storage between terms costs money. Both support the editorial's recommendation to bridge the summer housing gap. A hypothetical answer citing only travel recovers one of the two reasons.</desc>
+  <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#40676d"/></marker></defs>
+  <rect x="1" y="1" width="838" height="304" rx="14" fill="#faf9f5" stroke="#dcd9d1"/>
+  <g font-family="Inter, Helvetica, Arial, sans-serif" fill="#182e36">
+    <text x="26" y="43" font-weight="700" font-size="24">Two reasons for bridging a summer housing gap</text>
+    <g font-weight="600" font-size="15" fill="#42666b"><text x="28" y="82">Reasons in the editorial</text><text x="459" y="82">Shared recommendation</text></g>
+    <g fill="#e0edea"><rect x="26" y="99" width="323" height="52" rx="8"/><rect x="26" y="168" width="323" height="52" rx="8"/></g>
+    <g font-size="17"><text x="42" y="131">Travel home is too costly for some.</text><text x="42" y="201">Short-term storage adds expense.</text></g>
+    <g fill="none" stroke="#40676d" stroke-width="2.5" marker-end="url(#arrow)"><path d="M349 125 C399 125 398 143 443 143"/><path d="M349 194 C399 194 398 177 443 177"/></g>
+    <rect x="451" y="108" width="361" height="101" rx="8" fill="#f2e5d0"/>
+    <g font-size="18" font-weight="600"><text x="468" y="152">Let summer residents stay on campus</text><text x="468" y="178">until the academic term begins.</text></g>
+    <path d="M26 245 H812" stroke="#d3d2c8"/>
+    <text x="27" y="278" font-size="17">An answer that cites only travel cost recovers one reason, even if it endorses the policy.</text>
+  </g>
+</svg>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 268" width="760" height="268" role="img" aria-labelledby="title desc">
+  <title id="title">The closest response can give a different reason</title>
+  <desc id="desc">An illustrative student asks for summer housing because aid ends early. The first retrieval result cites high rents. The fifth cites the aid gap and expresses the target argument.</desc>
+  <style>
+    text{font-family:Arial,Helvetica,sans-serif;fill:#172e3a} .label{font-size:15px;font-weight:700}.body{font-size:19px}.verdict{font-size:17px;font-weight:700}
+  </style>
+  <rect width="760" height="268" rx="12" fill="#f8fafb"/>
+  <rect x="14" y="12" width="732" height="79" rx="9" fill="#e9eff3"/>
+  <text x="31" y="39" class="label">Published reason · illustrative</text>
+  <text x="31" y="68" class="body">Keep summer rooms open because term-time aid ends before summer rent is due.</text>
+  <rect x="14" y="105" width="355" height="148" rx="9" fill="#fff5e7" stroke="#c59b67"/>
+  <text x="31" y="134" class="label">Retrieval rank 1</text>
+  <text x="31" y="166" class="body">Keep summer rooms open because</text>
+  <text x="31" y="191" class="body">private apartments are expensive.</text>
+  <text x="31" y="231" class="verdict" style="fill:#805016">Different reason</text>
+  <rect x="383" y="105" width="363" height="148" rx="9" fill="#eaf5f1" stroke="#79a998"/>
+  <text x="400" y="134" class="label">Retrieval rank 5</text>
+  <text x="400" y="166" class="body">When aid stops in June, keep rooms</text>
+  <text x="400" y="191" class="body">available to cover the rent gap.</text>
+  <text x="400" y="231" class="verdict" style="fill:#276652">Same claim and reason</text>
+</svg>

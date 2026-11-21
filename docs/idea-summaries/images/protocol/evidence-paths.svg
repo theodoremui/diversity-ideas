@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="288" viewBox="0 0 840 288" role="img" aria-labelledby="title desc">
+  <title id="title">Two evidence paths for the same held-out event</title>
+  <desc id="desc">A factual brief produces model responses. Published writing produces hidden reference arguments. Only the evaluator receives both responses and reference targets.</desc>
+  <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#41666c"/></marker></defs>
+  <rect x="1" y="1" width="838" height="286" rx="14" fill="#faf9f5" stroke="#dcd9d1"/>
+  <g font-family="Inter, Helvetica, Arial, sans-serif" fill="#182e36">
+    <text x="26" y="41" font-weight="700" font-size="24">Who sees what for one held-out event?</text>
+    <g fill="#e0edea"><rect x="26" y="66" width="217" height="71" rx="8"/><rect x="294" y="66" width="227" height="71" rx="8"/></g>
+    <g fill="#f2e5d0"><rect x="26" y="174" width="217" height="71" rx="8"/><rect x="294" y="174" width="227" height="71" rx="8"/></g>
+    <g font-weight="600" font-size="17"><text x="40" y="95">Dated factual brief</text><text x="309" y="95">Model responses</text><text x="40" y="204">Published articles</text><text x="309" y="204">Reference arguments</text></g>
+    <g font-size="15"><text x="40" y="118">Independent factual sources</text><text x="309" y="118">Generated from the brief</text><text x="40" y="227">Verified on source pages</text><text x="309" y="227">Claim, reason and scope</text></g>
+    <g fill="none" stroke="#41666c" stroke-width="2.4" marker-end="url(#arrow)"><path d="M245 102 H291"/><path d="M245 210 H291"/><path d="M525 102 C563 102 563 132 605 132"/><path d="M525 210 C563 210 563 176 605 176"/></g>
+    <rect x="613" y="100" width="199" height="107" rx="8" fill="#20444c"/>
+    <g fill="white"><text x="628" y="135" font-size="18" font-weight="600">Blinded evaluation</text><text x="628" y="161" font-size="15">Match each reason</text><text x="628" y="181" font-size="15">to generated passages.</text></g>
+  </g>
+</svg>

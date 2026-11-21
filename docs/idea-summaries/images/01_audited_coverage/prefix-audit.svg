@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 260" width="760" height="260" role="img" aria-labelledby="title desc">
+  <title id="title">How one verified response resolves three sampling budgets</title>
+  <desc id="desc">In one random ordering of eight responses, the first response fails, the second fails and the third matches. Discovery is therefore no at budget one, yes at budget four and yes at budget eight. Responses four through eight need no judgment.</desc>
+  <style>
+    text{font-family:Arial,Helvetica,sans-serif;fill:#172e3a}.head{font-size:19px;font-weight:700}.small{font-size:15px}.pos{font-size:16px;font-weight:700}.result{font-size:17px;font-weight:700}
+  </style>
+  <rect width="760" height="260" rx="12" fill="#f8fafb"/>
+  <text x="22" y="36" class="head">Read one random ordering until a response expresses the target.</text>
+  <text x="22" y="72" class="small">Response position</text>
+  <g text-anchor="middle" class="pos">
+    <text x="63" y="104">1</text><text x="154" y="104">2</text><text x="245" y="104">3</text><text x="336" y="104">4</text>
+    <text x="427" y="104">5</text><text x="518" y="104">6</text><text x="609" y="104">7</text><text x="700" y="104">8</text>
+  </g>
+  <g stroke-width="1.4">
+    <g fill="#fff5e7" stroke="#bf9561"><rect x="22" y="114" width="82" height="40" rx="6"/><rect x="113" y="114" width="82" height="40" rx="6"/></g>
+    <rect x="204" y="114" width="82" height="40" rx="6" fill="#d5eee3" stroke="#589782"/>
+    <g fill="#edf1f4" stroke="#acb9c3" stroke-dasharray="4 3">
+      <rect x="295" y="114" width="82" height="40" rx="6"/><rect x="386" y="114" width="82" height="40" rx="6"/>
+      <rect x="477" y="114" width="82" height="40" rx="6"/><rect x="568" y="114" width="82" height="40" rx="6"/><rect x="659" y="114" width="82" height="40" rx="6"/>
+    </g>
+  </g>
+  <g text-anchor="middle" class="small">
+    <text x="63" y="140">No match</text><text x="154" y="140">No match</text><text x="245" y="140" font-weight="700">Match</text>
+    <text x="336" y="140">Unread</text><text x="427" y="140">Unread</text><text x="518" y="140">Unread</text><text x="609" y="140">Unread</text><text x="700" y="140">Unread</text>
+  </g>
+  <path d="M22 178H740" stroke="#c8d1d7"/>
+  <text x="22" y="209" class="small">Was the argument discovered?</text>
+  <g text-anchor="middle" class="result"><text x="142" y="239">By 1 attempt · No</text><text x="377" y="239">By 4 attempts · Yes</text><text x="619" y="239">By 8 attempts · Yes</text></g>
+</svg>
