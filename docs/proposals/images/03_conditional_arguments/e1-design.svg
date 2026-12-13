@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="440" viewBox="0 0 900 440" role="img" aria-labelledby="title desc">
+<title id="title">One test family in E1</title>
+<desc id="desc">A two by two grid crosses the supporting and disabling briefs with the SFT and DPO checkpoints, with 16 editorials in each cell. Each row's difference feeds a family contrast, the DPO gap minus the SFT gap. Below, a comprehension probe gives 16 yes-or-no answers per brief, and a random quarter of each cell is audited.</desc>
+<rect width="900" height="440" fill="#fcfdfb"/>
+<defs>
+<marker id="arr2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#153449"/></marker>
+</defs>
+<g font-family="Arial, Helvetica, sans-serif">
+<text x="24" y="40" font-size="24" font-weight="700" fill="#153449">One test family in E1</text>
+<text x="24" y="68" font-size="16" fill="#153449">Repeated over 64 families. Each cell splits its draws over two paraphrases.</text>
+
+<text x="305" y="112" font-size="17" font-weight="700" fill="#086452" text-anchor="middle">Supporting brief</text>
+<text x="531" y="112" font-size="17" font-weight="700" fill="#864824" text-anchor="middle">Disabling brief</text>
+
+<text x="104" y="172" font-size="17" font-weight="700" fill="#153449" text-anchor="middle">SFT</text>
+<text x="104" y="194" font-size="15" fill="#153449" text-anchor="middle">checkpoint</text>
+<text x="104" y="278" font-size="17" font-weight="700" fill="#153449" text-anchor="middle">DPO</text>
+<text x="104" y="300" font-size="15" fill="#153449" text-anchor="middle">checkpoint</text>
+
+<rect x="200" y="130" width="210" height="90" rx="8" fill="#eef4f1" stroke="#086452" stroke-width="2"/>
+<text x="305" y="181" font-size="17" fill="#153449" text-anchor="middle">16 editorials</text>
+<rect x="426" y="130" width="210" height="90" rx="8" fill="#f6eee8" stroke="#864824" stroke-width="2"/>
+<text x="531" y="181" font-size="17" fill="#153449" text-anchor="middle">16 editorials</text>
+<rect x="200" y="236" width="210" height="90" rx="8" fill="#eef4f1" stroke="#086452" stroke-width="2"/>
+<text x="305" y="287" font-size="17" fill="#153449" text-anchor="middle">16 editorials</text>
+<rect x="426" y="236" width="210" height="90" rx="8" fill="#f6eee8" stroke="#864824" stroke-width="2"/>
+<text x="531" y="287" font-size="17" fill="#153449" text-anchor="middle">16 editorials</text>
+
+<line x1="638" y1="175" x2="666" y2="175" stroke="#153449" stroke-width="2" marker-end="url(#arr2)"/>
+<line x1="638" y1="281" x2="666" y2="281" stroke="#153449" stroke-width="2" marker-end="url(#arr2)"/>
+
+<rect x="668" y="130" width="208" height="196" rx="8" fill="#fcfdfb" stroke="#b03a2e" stroke-width="2.5"/>
+<text x="772" y="196" font-size="17" font-weight="700" fill="#b03a2e" text-anchor="middle">Family contrast</text>
+<text x="772" y="228" font-size="15" fill="#153449" text-anchor="middle">DPO gap minus</text>
+<text x="772" y="250" font-size="15" fill="#153449" text-anchor="middle">SFT gap</text>
+
+<rect x="200" y="350" width="436" height="66" rx="8" fill="#e9eff3" stroke="#879ca3" stroke-width="1.5"/>
+<text x="418" y="389" font-size="15" fill="#153449" text-anchor="middle">Probe: 16 yes-or-no answers per brief</text>
+<rect x="668" y="350" width="208" height="66" rx="8" fill="#e9eff3" stroke="#879ca3" stroke-width="1.5"/>
+<text x="772" y="378" font-size="15" fill="#153449" text-anchor="middle">Audit: random</text>
+<text x="772" y="400" font-size="15" fill="#153449" text-anchor="middle">quarter per cell</text>
+</g>
+</svg>
