@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="460" viewBox="0 0 960 460" role="img" aria-labelledby="title desc">
+  <title id="title">From debates to frozen forecasts to tests</title>
+  <desc id="desc">Flowchart. Campus debates, general debates and evidence summaries feed the instruments, which must pass the E1 validation gate. From the gate come judge audits (E2), revision menus (E3) and model samples. All three feed forecasts, which are hashed with their code before the outcomes of each test are collected; for held-out updates, the frozen code audits each new judge and files its forecast before testing. The filed forecasts are then tested in people (E4), in models (E5), on held-out judge updates (E6) and in classrooms (E7). A side branch from the gate leads to the descriptive corpus study (E8).</desc>
+  <rect width="960" height="460" fill="#fcfdfb"/>
+  <defs>
+    <marker id="ah" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#153449"/></marker>
+    <marker id="ag" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#879ca3"/></marker>
+  </defs>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="24" y="44" font-size="22" font-weight="bold" fill="#153449">From debates to frozen forecasts to tests</text>
+    <text x="24" y="72" font-size="16" fill="#153449">Nothing is forecast before the gate; no outcome before its forecast</text>
+
+    <!-- Row 1: inputs -->
+    <g fill="#e9eff3" stroke="#879ca3" stroke-width="1.5">
+      <rect x="49" y="96" width="200" height="44" rx="8"/>
+      <rect x="289" y="96" width="200" height="44" rx="8"/>
+      <rect x="529" y="96" width="200" height="44" rx="8"/>
+    </g>
+    <g font-size="16" fill="#153449" text-anchor="middle">
+      <text x="149" y="124">Campus debates</text>
+      <text x="389" y="124">General debates</text>
+      <text x="629" y="124">Evidence summaries</text>
+    </g>
+    <g stroke="#153449" stroke-width="2" marker-end="url(#ah)">
+      <line x1="149" y1="140" x2="318" y2="164"/>
+      <line x1="389" y1="140" x2="389" y2="164"/>
+      <line x1="629" y1="140" x2="460" y2="164"/>
+    </g>
+
+    <!-- Gate -->
+    <rect x="259" y="168" width="260" height="44" rx="8" fill="#f6eee8" stroke="#153449" stroke-width="3"/>
+    <text x="389" y="196" font-size="16" font-weight="bold" fill="#153449" text-anchor="middle">Instruments: E1 gate</text>
+
+    <!-- Side branch to E8 -->
+    <polyline points="519,190 852,190 852,228" fill="none" stroke="#879ca3" stroke-width="1.8" marker-end="url(#ag)"/>
+    <rect x="768" y="232" width="168" height="60" rx="8" fill="#ffffff" stroke="#879ca3" stroke-width="1.5"/>
+    <g font-size="15" fill="#153449" text-anchor="middle">
+      <text x="852" y="257">Corpus,</text>
+      <text x="852" y="277">descriptive: E8</text>
+    </g>
+
+    <!-- Row 2: estimation -->
+    <g stroke="#153449" stroke-width="2" marker-end="url(#ah)">
+      <line x1="318" y1="212" x2="149" y2="236"/>
+      <line x1="389" y1="212" x2="389" y2="236"/>
+      <line x1="460" y1="212" x2="629" y2="236"/>
+    </g>
+    <g fill="#eef4f1" stroke="#086452" stroke-width="1.5">
+      <rect x="49" y="240" width="200" height="44" rx="8"/>
+      <rect x="289" y="240" width="200" height="44" rx="8"/>
+      <rect x="529" y="240" width="200" height="44" rx="8"/>
+    </g>
+    <g font-size="16" fill="#153449" text-anchor="middle">
+      <text x="149" y="268">Judge audits: E2</text>
+      <text x="389" y="268">Revision menus: E3</text>
+      <text x="629" y="268">Model samples</text>
+    </g>
+
+    <!-- Row 3: filing -->
+    <g stroke="#153449" stroke-width="2" marker-end="url(#ah)">
+      <line x1="149" y1="284" x2="149" y2="308"/>
+      <line x1="389" y1="284" x2="389" y2="308"/>
+      <line x1="629" y1="284" x2="629" y2="308"/>
+    </g>
+    <rect x="49" y="312" width="680" height="44" rx="8" fill="#ffffff" stroke="#153449" stroke-width="2"/>
+    <text x="389" y="340" font-size="16" font-weight="bold" fill="#153449" text-anchor="middle">Forecasts and code hashed before each test</text>
+
+    <!-- Row 4: tests -->
+    <g stroke="#153449" stroke-width="2" marker-end="url(#ah)">
+      <line x1="109" y1="356" x2="109" y2="380"/>
+      <line x1="260" y1="356" x2="260" y2="380"/>
+      <line x1="449" y1="356" x2="449" y2="380"/>
+      <line x1="653" y1="356" x2="653" y2="380"/>
+    </g>
+    <g fill="#eef4f1" stroke="#086452" stroke-width="1.5">
+      <rect x="49" y="384" width="120" height="44" rx="8"/>
+      <rect x="200" y="384" width="120" height="44" rx="8"/>
+      <rect x="351" y="384" width="196" height="44" rx="8"/>
+      <rect x="578" y="384" width="150" height="44" rx="8"/>
+    </g>
+    <g font-size="15" fill="#153449" text-anchor="middle">
+      <text x="109" y="411">People: E4</text>
+      <text x="260" y="411">Models: E5</text>
+      <text x="449" y="411">Held-out updates: E6</text>
+      <text x="653" y="411">Classrooms: E7</text>
+    </g>
+  </g>
+</svg>

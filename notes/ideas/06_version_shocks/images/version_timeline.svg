@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="410" viewBox="0 0 940 410" role="img" aria-labelledby="title desc">
+  <title id="title">ChatGPT's free default model and fingerprint availability</title>
+  <desc id="desc">Timeline from July 2022 to mid 2027 with shaded spring and fall terms. Free default: GPT-3.5 from November 30, 2022, GPT-4o and 4o mini from May 2024, the GPT-5 family from August 2025, GPT-6 from October 2026. Fingerprint sources: WildChat logs from April 2023 to July 2025, GPT-5.x Instant outputs to be recovered from donated chat logs because the endpoints are retired, a standing monitor from December 2026. Campus corpus in hand through 2024, to crawl after. A red marker shows the primary signed switch in 2024.</desc>
+  <rect width="940" height="410" fill="#fcfdfb"/>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#153449"/></marker>
+    <marker id="aht" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#086452"/></marker>
+    <marker id="ahb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#864824"/></marker>
+    <marker id="ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#879ca3"/></marker>
+    <marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b03a2e"/></marker>
+  </defs>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="24.0" y="42.0" font-size="23" fill="#153449" text-anchor="start" font-weight="bold">ChatGPT's free default model, by academic term</text>
+    <text x="24.0" y="68.0" font-size="16" fill="#153449" text-anchor="start">Simplified; F = fall, S = spring. Dashed: to recover, planned or to come.</text>
+    <rect x="214.0" y="92" width="48.0" height="250" fill="#e9eff3"/>
+    <text x="238.0" y="112.0" font-size="15" fill="#153449" text-anchor="middle" font-weight="bold">F</text>
+    <rect x="358.0" y="92" width="48.0" height="250" fill="#e9eff3"/>
+    <text x="382.0" y="112.0" font-size="15" fill="#153449" text-anchor="middle" font-weight="bold">F</text>
+    <rect x="262.0" y="92" width="60.0" height="250" fill="#e9eff3"/>
+    <text x="292.0" y="112.0" font-size="15" fill="#153449" text-anchor="middle" font-weight="bold">S</text>
+    <rect x="502.0" y="92" width="48.0" height="250" fill="#e9eff3"/>
+    <text x="526.0" y="112.0" font-size="15" fill="#153449" text-anchor="middle" font-weight="bold">F</text>
+    <rect x="406.0" y="92" width="60.0" height="250" fill="#e9eff3"/>
+    <text x="436.0" y="112.0" font-size="15" fill="#153449" text-anchor="middle" font-weight="bold">S</text>
+    <rect x="646.0" y="92" width="48.0" height="250" fill="#e9eff3"/>
+    <text x="670.0" y="112.0" font-size="15" fill="#153449" text-anchor="middle" font-weight="bold">F</text>
+    <rect x="550.0" y="92" width="60.0" height="250" fill="#e9eff3"/>
+    <text x="580.0" y="112.0" font-size="15" fill="#153449" text-anchor="middle" font-weight="bold">S</text>
+    <rect x="790.0" y="92" width="48.0" height="250" fill="#e9eff3"/>
+    <text x="814.0" y="112.0" font-size="15" fill="#153449" text-anchor="middle" font-weight="bold">F</text>
+    <rect x="694.0" y="92" width="60.0" height="250" fill="#e9eff3"/>
+    <text x="724.0" y="112.0" font-size="15" fill="#153449" text-anchor="middle" font-weight="bold">S</text>
+    <rect x="838.0" y="92" width="60.0" height="250" fill="#e9eff3"/>
+    <text x="868.0" y="112.0" font-size="15" fill="#153449" text-anchor="middle" font-weight="bold">S</text>
+    <text x="24.0" y="174.0" font-size="16" fill="#153449" text-anchor="start" font-weight="bold">Free default</text>
+    <text x="24.0" y="252.0" font-size="16" fill="#153449" text-anchor="start">Fingerprints</text>
+    <text x="24.0" y="320.0" font-size="16" fill="#153449" text-anchor="start">Campus corpus</text>
+    <rect x="250.8" y="150" width="206.1" height="36" rx="5" fill="#5f7a84"/>
+    <text x="353.8" y="173.0" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="bold">GPT-3.5</text>
+    <rect x="458.8" y="150" width="176.6" height="36" rx="5" fill="#086452"/>
+    <text x="547.1" y="173.0" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="bold">GPT-4o, 4o mini</text>
+    <rect x="637.4" y="150" width="166.5" height="36" rx="5" fill="#864824"/>
+    <text x="720.6" y="173.0" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="bold">GPT-5 family</text>
+    <rect x="805.9" y="150" width="21.6" height="36" rx="5" fill="#153449"/>
+    <rect x="826.5" y="151.0" width="82.5" height="34.0" rx="5" fill="#fcfdfb" stroke="#153449" stroke-width="1.6" stroke-dasharray="5 4"/>
+    <text x="863.4" y="173.0" font-size="15" fill="#153449" text-anchor="middle" font-weight="bold">GPT-6</text>
+    <path d="M449.8,128 L465.8,128 L457.8,144 z" fill="#b03a2e"/>
+    <text x="471.8" y="141.0" font-size="15" fill="#b03a2e" text-anchor="start" font-weight="bold">Primary test: both sides measurable</text>
+    <line x1="823.6" y1="147.0" x2="823.6" y2="342.0" stroke="#153449" stroke-width="1.5" stroke-dasharray="3 3"/>
+    <text x="823.6" y="141.0" font-size="15" fill="#153449" text-anchor="middle" font-weight="bold">Today</text>
+    <rect x="298.0" y="230.0" width="329.8" height="34.0" rx="8" fill="#eef4f1" stroke="#086452" stroke-width="1.6"/>
+    <text x="462.9" y="252.2" font-size="15" fill="#086452" text-anchor="middle">WildChat logs</text>
+    <rect x="636.4" y="230.0" width="168.5" height="34.0" rx="8" fill="#fcfdfb" stroke="#864824" stroke-width="1.6" stroke-dasharray="5 4"/>
+    <text x="720.6" y="252.2" font-size="15" fill="#864824" text-anchor="middle">Donated logs</text>
+    <rect x="826.5" y="230.0" width="83.5" height="34.0" rx="8" fill="#fcfdfb" stroke="#086452" stroke-width="1.6" stroke-dasharray="5 4"/>
+    <text x="868.2" y="252.2" font-size="15" fill="#086452" text-anchor="middle">Monitor</text>
+    <rect x="190.0" y="298.0" width="360.0" height="34.0" rx="8" fill="#eef4f1" stroke="#086452" stroke-width="1.6"/>
+    <text x="370.0" y="320.2" font-size="15" fill="#086452" text-anchor="middle">In hand (from 2010)</text>
+    <rect x="554.0" y="298.0" width="269.6" height="34.0" rx="8" fill="#fcfdfb" stroke="#864824" stroke-width="1.6" stroke-dasharray="5 4"/>
+    <text x="688.8" y="320.2" font-size="15" fill="#864824" text-anchor="middle">To crawl</text>
+    <line x1="190.0" y1="352.0" x2="910.0" y2="352.0" stroke="#879ca3" stroke-width="1.5"/>
+    <line x1="262.0" y1="352.0" x2="262.0" y2="360.0" stroke="#879ca3" stroke-width="1.5"/>
+    <text x="262.0" y="382.0" font-size="15" fill="#153449" text-anchor="middle">2023</text>
+    <line x1="406.0" y1="352.0" x2="406.0" y2="360.0" stroke="#879ca3" stroke-width="1.5"/>
+    <text x="406.0" y="382.0" font-size="15" fill="#153449" text-anchor="middle">2024</text>
+    <line x1="550.0" y1="352.0" x2="550.0" y2="360.0" stroke="#879ca3" stroke-width="1.5"/>
+    <text x="550.0" y="382.0" font-size="15" fill="#153449" text-anchor="middle">2025</text>
+    <line x1="694.0" y1="352.0" x2="694.0" y2="360.0" stroke="#879ca3" stroke-width="1.5"/>
+    <text x="694.0" y="382.0" font-size="15" fill="#153449" text-anchor="middle">2026</text>
+    <line x1="838.0" y1="352.0" x2="838.0" y2="360.0" stroke="#879ca3" stroke-width="1.5"/>
+    <text x="838.0" y="382.0" font-size="15" fill="#153449" text-anchor="middle">2027</text>
+  </g>
+</svg>

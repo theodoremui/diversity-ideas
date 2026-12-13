@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="480" viewBox="0 0 900 480" role="img" aria-labelledby="title desc">
+  <title id="title">Em-dash rate in campus opinion pieces, by term</title>
+  <desc id="desc">Points for spring and fall terms from 2016 to 2024 with 95 percent bootstrap intervals. The rate stays between 38 and 45 em-dashes per 10,000 words through fall 2023, then rises to 50.0 in spring 2024 and 60.5 in fall 2024. Vertical lines mark the ChatGPT launch and the 2024 GPT-4o switches. Real local data, preliminary and unadjusted, Stanford excluded.</desc>
+  <rect width="900" height="480" fill="#fcfdfb"/>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#153449"/></marker>
+    <marker id="ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#879ca3"/></marker>
+    <marker id="aht" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#086452"/></marker>
+    <marker id="ahb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#864824"/></marker>
+  </defs>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="24" y="42" font-size="23" font-weight="bold" fill="#153449">Em-dash rate in campus opinion pieces, by term</text>
+    <text x="24" y="68" font-size="16" fill="#153449">Real local data, descriptive and unadjusted. Stanford excluded. Rise began before GPT-4o.</text>
+    <rect x="110" y="291.2" width="675.6" height="51.5" fill="#eef4f1"/>
+    <text x="118.0" y="283.2" font-size="15" fill="#086452" text-anchor="start">Range of 2016 to 2023 terms</text>
+    <line x1="110" y1="400.0" x2="870" y2="400.0" stroke="#a8babe" stroke-width="0.8" stroke-dasharray="2 4"/>
+    <text x="98.0" y="405.0" font-size="15" fill="#153449" text-anchor="end">30</text>
+    <line x1="110" y1="327.5" x2="870" y2="327.5" stroke="#a8babe" stroke-width="0.8" stroke-dasharray="2 4"/>
+    <text x="98.0" y="332.5" font-size="15" fill="#153449" text-anchor="end">40</text>
+    <line x1="110" y1="255.0" x2="870" y2="255.0" stroke="#a8babe" stroke-width="0.8" stroke-dasharray="2 4"/>
+    <text x="98.0" y="260.0" font-size="15" fill="#153449" text-anchor="end">50</text>
+    <line x1="110" y1="182.5" x2="870" y2="182.5" stroke="#a8babe" stroke-width="0.8" stroke-dasharray="2 4"/>
+    <text x="98.0" y="187.5" font-size="15" fill="#153449" text-anchor="end">60</text>
+    <line x1="110" y1="110.0" x2="870" y2="110.0" stroke="#a8babe" stroke-width="0.8" stroke-dasharray="2 4"/>
+    <text x="98.0" y="115.0" font-size="15" fill="#153449" text-anchor="end">70</text>
+    <line x1="110" y1="400" x2="870" y2="400" stroke="#879ca3" stroke-width="1.5"/>
+    <line x1="110" y1="110" x2="110" y2="400" stroke="#879ca3" stroke-width="1.5"/>
+    <line x1="701.1" y1="110" x2="701.1" y2="400" stroke="#879ca3" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="693.1" y="126.0" font-size="15" fill="#153449" text-anchor="end">ChatGPT launch</text>
+    <line x1="827.8" y1="110" x2="827.8" y2="400" stroke="#879ca3" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="819.8" y="126.0" font-size="15" fill="#153449" text-anchor="end">GPT-4o</text>
+    <text x="819.8" y="144.0" font-size="15" fill="#153449" text-anchor="end">and 4o mini</text>
+    <line x1="131.1" y1="342.7" x2="131.1" y2="313.7" stroke="#086452" stroke-width="1.6"/>
+    <line x1="173.3" y1="341.3" x2="173.3" y2="309.4" stroke="#086452" stroke-width="1.6"/>
+    <line x1="215.6" y1="329.7" x2="215.6" y2="300.0" stroke="#086452" stroke-width="1.6"/>
+    <line x1="257.8" y1="342.7" x2="257.8" y2="311.5" stroke="#086452" stroke-width="1.6"/>
+    <line x1="300.0" y1="345.6" x2="300.0" y2="318.1" stroke="#086452" stroke-width="1.6"/>
+    <line x1="342.2" y1="338.4" x2="342.2" y2="305.8" stroke="#086452" stroke-width="1.6"/>
+    <line x1="384.4" y1="339.1" x2="384.4" y2="310.8" stroke="#086452" stroke-width="1.6"/>
+    <line x1="426.7" y1="326.0" x2="426.7" y2="294.9" stroke="#086452" stroke-width="1.6"/>
+    <line x1="468.9" y1="313.0" x2="468.9" y2="279.6" stroke="#086452" stroke-width="1.6"/>
+    <line x1="511.1" y1="360.9" x2="511.1" y2="324.6" stroke="#086452" stroke-width="1.6"/>
+    <line x1="553.3" y1="323.9" x2="553.3" y2="285.5" stroke="#086452" stroke-width="1.6"/>
+    <line x1="595.6" y1="336.9" x2="595.6" y2="295.6" stroke="#086452" stroke-width="1.6"/>
+    <line x1="637.8" y1="310.8" x2="637.8" y2="271.7" stroke="#086452" stroke-width="1.6"/>
+    <line x1="680.0" y1="333.3" x2="680.0" y2="293.4" stroke="#086452" stroke-width="1.6"/>
+    <line x1="722.2" y1="313.0" x2="722.2" y2="276.8" stroke="#086452" stroke-width="1.6"/>
+    <line x1="764.4" y1="346.4" x2="764.4" y2="310.8" stroke="#086452" stroke-width="1.6"/>
+    <line x1="806.7" y1="274.6" x2="806.7" y2="237.6" stroke="#b03a2e" stroke-width="1.6"/>
+    <line x1="848.9" y1="202.8" x2="848.9" y2="157.1" stroke="#b03a2e" stroke-width="1.6"/>
+    <polyline points="131.1,328.2 173.3,324.6 215.6,315.9 257.8,326.8 300.0,331.9 342.2,322.4 384.4,324.6 426.7,310.8 468.9,296.3 511.1,342.7 553.3,305.8 595.6,315.9 637.8,291.2 680.0,313.7 722.2,295.6 764.4,329.7 806.7,255.0 848.9,178.9" fill="none" stroke="#a8babe" stroke-width="1.2"/>
+    <circle cx="131.1" cy="328.2" r="4.5" fill="#086452"/>
+    <circle cx="173.3" cy="324.6" r="4.5" fill="#086452"/>
+    <circle cx="215.6" cy="315.9" r="4.5" fill="#086452"/>
+    <circle cx="257.8" cy="326.8" r="4.5" fill="#086452"/>
+    <circle cx="300.0" cy="331.9" r="4.5" fill="#086452"/>
+    <circle cx="342.2" cy="322.4" r="4.5" fill="#086452"/>
+    <circle cx="384.4" cy="324.6" r="4.5" fill="#086452"/>
+    <circle cx="426.7" cy="310.8" r="4.5" fill="#086452"/>
+    <circle cx="468.9" cy="296.3" r="4.5" fill="#086452"/>
+    <circle cx="511.1" cy="342.7" r="4.5" fill="#086452"/>
+    <circle cx="553.3" cy="305.8" r="4.5" fill="#086452"/>
+    <circle cx="595.6" cy="315.9" r="4.5" fill="#086452"/>
+    <circle cx="637.8" cy="291.2" r="4.5" fill="#086452"/>
+    <circle cx="680.0" cy="313.7" r="4.5" fill="#086452"/>
+    <circle cx="722.2" cy="295.6" r="4.5" fill="#086452"/>
+    <circle cx="764.4" cy="329.7" r="4.5" fill="#086452"/>
+    <circle cx="806.7" cy="255.0" r="4.5" fill="#b03a2e"/>
+    <circle cx="848.9" cy="178.9" r="4.5" fill="#b03a2e"/>
+    <text x="806.7" y="229.6" font-size="15" fill="#b03a2e" text-anchor="middle" font-weight="bold">50.0</text>
+    <text x="848.9" y="149.1" font-size="15" fill="#b03a2e" text-anchor="middle" font-weight="bold">60.5</text>
+    <text x="152.2" y="424.0" font-size="15" fill="#153449" text-anchor="middle">2016</text>
+    <text x="236.7" y="424.0" font-size="15" fill="#153449" text-anchor="middle">2017</text>
+    <text x="321.1" y="424.0" font-size="15" fill="#153449" text-anchor="middle">2018</text>
+    <text x="405.6" y="424.0" font-size="15" fill="#153449" text-anchor="middle">2019</text>
+    <text x="490.0" y="424.0" font-size="15" fill="#153449" text-anchor="middle">2020</text>
+    <text x="574.4" y="424.0" font-size="15" fill="#153449" text-anchor="middle">2021</text>
+    <text x="658.9" y="424.0" font-size="15" fill="#153449" text-anchor="middle">2022</text>
+    <text x="743.3" y="424.0" font-size="15" fill="#153449" text-anchor="middle">2023</text>
+    <text x="827.8" y="424.0" font-size="15" fill="#153449" text-anchor="middle">2024</text>
+    <text x="490.0" y="454.0" font-size="15" fill="#153449" text-anchor="middle">Academic term (spring, then fall)</text>
+    <text x="36.0" y="255.0" font-size="15" fill="#153449" text-anchor="middle" transform="rotate(-90 36 255.0)">Em-dashes per 10,000 words</text>
+  </g>
+</svg>

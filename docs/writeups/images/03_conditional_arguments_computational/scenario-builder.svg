@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="384" viewBox="0 0 960 384" role="img" aria-labelledby="title desc">
+<title id="title">One specification, briefs that differ in one detail</title>
+<desc id="desc">A scenario specification lists the deciding fact, the target reason, the near claim and a rule. Code checks the rule: an 8:40 bus makes the reason true and a 9:40 bus makes it false, each by a safe margin. A script then renders three briefs: a supporting brief, a ruling-out brief, and a placebo brief that copies the supporting brief but renames Route 7 as Route 4.</desc>
+<defs><marker id="arr-line" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 z" fill="#8796a5"/></marker></defs>
+<rect width="960" height="384" fill="#ffffff"/>
+<g font-family="Helvetica, Arial, sans-serif">
+<text x="24" y="36" font-size="21" fill="#1d2b36" font-weight="bold">One specification, briefs that differ in one detail</text>
+<rect x="20" y="72" width="312" height="292" rx="8" fill="#f2f5f7" stroke="#1d2b36" stroke-width="1.5"/>
+<text x="176" y="100" font-size="15" fill="#1d2b36" font-weight="bold" text-anchor="middle">Scenario specification</text>
+<text x="38" y="134" font-size="14" fill="#1d2b36"><tspan font-weight="bold">Deciding fact: </tspan><tspan>last bus time</tspan></text>
+<text x="38" y="170" font-size="14" fill="#1d2b36" font-weight="bold">Target reason:</text>
+<text x="52" y="190" font-size="14" fill="#1d2b36">students leaving the evening lab</text>
+<text x="52" y="209" font-size="14" fill="#1d2b36">miss the last bus</text>
+<text x="38" y="245" font-size="14" fill="#1d2b36" font-weight="bold">Near claim:</text>
+<text x="52" y="265" font-size="14" fill="#1d2b36">students who stay late at the</text>
+<text x="52" y="284" font-size="14" fill="#1d2b36">library may miss the last bus</text>
+<text x="38" y="320" font-size="14" fill="#1d2b36" font-weight="bold">Rule:</text>
+<text x="52" y="340" font-size="14" fill="#1d2b36">lab end + 2-min walk &gt; last bus</text>
+<line x1="334" y1="218" x2="368" y2="218" stroke="#8796a5" stroke-width="2" marker-end="url(#arr-line)"/>
+<rect x="372" y="132" width="220" height="172" rx="8" fill="#ffffff" stroke="#1d2b36" stroke-width="1.5"/>
+<text x="482" y="162" font-size="15" fill="#1d2b36" font-weight="bold" text-anchor="middle">Code checks the rule</text>
+<text x="482" y="198" font-size="15" fill="#0e7c6b" font-weight="bold" text-anchor="middle">8:40 → reason true</text>
+<text x="482" y="226" font-size="15" fill="#b4541a" font-weight="bold" text-anchor="middle">9:40 → reason false</text>
+<text x="482" y="262" font-size="13" fill="#56677a" text-anchor="middle">each value clears the</text>
+<text x="482" y="281" font-size="13" fill="#56677a" text-anchor="middle">line by a safe margin</text>
+<rect x="640" y="72" width="300" height="76" rx="8" fill="#e3f3ef" stroke="#0e7c6b" stroke-width="1.5"/>
+<text x="658" y="99" font-size="15" fill="#0e7c6b" font-weight="bold">Supporting brief</text>
+<text x="658" y="124" font-size="14" fill="#1d2b36"><tspan>“…the last bus leaves at </tspan><tspan font-weight="bold">8:40 p.m.</tspan><tspan>”</tspan></text>
+<rect x="640" y="180" width="300" height="76" rx="8" fill="#fcede3" stroke="#b4541a" stroke-width="1.5"/>
+<text x="658" y="207" font-size="15" fill="#b4541a" font-weight="bold">Ruling-out brief</text>
+<text x="658" y="232" font-size="14" fill="#1d2b36"><tspan>“…the last bus leaves at </tspan><tspan font-weight="bold">9:40 p.m.</tspan><tspan>”</tspan></text>
+<rect x="640" y="288" width="300" height="84" rx="8" fill="#f2f5f7" stroke="#1d2b36" stroke-width="1.5"/>
+<text x="658" y="315" font-size="15" fill="#1d2b36" font-weight="bold">Placebo brief</text>
+<text x="658" y="340" font-size="14" fill="#1d2b36"><tspan>The supporting brief, with</tspan></text>
+<text x="658" y="360" font-size="14" fill="#1d2b36"><tspan>Route 7 renamed </tspan><tspan font-weight="bold">Route 4</tspan></text>
+<line x1="594" y1="218" x2="636" y2="110" stroke="#8796a5" stroke-width="2" marker-end="url(#arr-line)"/>
+<line x1="594" y1="218" x2="636" y2="218" stroke="#8796a5" stroke-width="2" marker-end="url(#arr-line)"/>
+<line x1="594" y1="218" x2="636" y2="326" stroke="#8796a5" stroke-width="2" marker-end="url(#arr-line)"/>
+</g>
+</svg>

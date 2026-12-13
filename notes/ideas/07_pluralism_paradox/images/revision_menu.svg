@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="400" viewBox="0 0 900 400" role="img" aria-labelledby="title desc">
+  <title id="title">What a writer can change is not how writers differ</title>
+  <desc id="desc">Illustrative, no data. Two panels on the same axes, position (horizontal) and signals per essay (vertical). Left, one writer: a draft and four revisions sit inside a small, tall ellipse, the feasible-change covariance G, which is longer along signals than along positions. Right, many writers: drafts of 20 writers fill a large, wide ellipse, the between-writer covariance P sub b, which is longer along positions. The breeder's equation uses G, not P sub b.</desc>
+  <rect width="900" height="400" fill="#fcfdfb"/>
+  <defs>
+    <marker id="ag" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#879ca3"/></marker>
+  </defs>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="24" y="44" font-size="22" font-weight="bold" fill="#153449">What a writer can change is not how writers differ</text>
+    <text x="24" y="72" font-size="16" fill="#153449">Illustrative, no data</text>
+
+    <g font-size="17" font-weight="bold" fill="#153449">
+      <text x="24" y="108">One writer: G</text>
+      <text x="462" y="108">Many writers: P<tspan font-size="14" dy="4">b</tspan></text>
+    </g>
+
+    <g stroke="#879ca3" stroke-width="1.5" fill="none">
+      <line x1="68" y1="326" x2="420" y2="326" marker-end="url(#ag)"/>
+      <line x1="68" y1="326" x2="68" y2="124" marker-end="url(#ag)"/>
+      <line x1="506" y1="326" x2="860" y2="326" marker-end="url(#ag)"/>
+      <line x1="506" y1="326" x2="506" y2="124" marker-end="url(#ag)"/>
+    </g>
+    <g font-size="15" fill="#153449">
+      <text x="420" y="348" text-anchor="end">Position axis</text>
+      <text x="860" y="348" text-anchor="end">Position axis</text>
+      <text x="0" y="0" text-anchor="middle" transform="translate(48 225) rotate(-90)">Signals per essay</text>
+      <text x="0" y="0" text-anchor="middle" transform="translate(486 225) rotate(-90)">Signals per essay</text>
+    </g>
+
+    <!-- Left: G -->
+    <ellipse cx="244" cy="224" rx="25" ry="65" transform="rotate(4 244 224)" fill="#eef4f1" stroke="#086452" stroke-width="1.5"/>
+    <g fill="#086452">
+      <circle cx="247" cy="180" r="5"/><circle cx="238" cy="202" r="5"/><circle cx="250" cy="254" r="5"/><circle cx="236" cy="272" r="5"/>
+    </g>
+    <circle cx="243" cy="228" r="5.5" fill="#153449"/>
+    <text x="200" y="233" font-size="15" fill="#153449" text-anchor="end">Draft</text>
+    <text x="288" y="198" font-size="15" font-weight="bold" fill="#086452">4 revisions</text>
+
+    <!-- Right: P_b -->
+    <ellipse cx="683" cy="220" rx="150" ry="60" transform="rotate(-6 683 220)" fill="#e9eff3" stroke="#879ca3" stroke-width="1.5"/>
+    <g fill="#879ca3">
+      <circle cx="667.3" cy="235.5" r="5"/>
+      <circle cx="666.9" cy="213.1" r="5"/>
+      <circle cx="620.0" cy="220.8" r="5"/>
+      <circle cx="758.8" cy="223.5" r="5"/>
+      <circle cx="710.0" cy="222.2" r="5"/>
+      <circle cx="573.6" cy="254.7" r="5"/>
+      <circle cx="716.2" cy="199.1" r="5"/>
+      <circle cx="643.5" cy="270.8" r="5"/>
+      <circle cx="723.7" cy="248.2" r="5"/>
+      <circle cx="639.3" cy="204.5" r="5"/>
+      <circle cx="726.1" cy="222.2" r="5"/>
+      <circle cx="651.5" cy="256.5" r="5"/>
+      <circle cx="707.4" cy="177.0" r="5"/>
+      <circle cx="689.9" cy="254.7" r="5"/>
+      <circle cx="780.7" cy="219.6" r="5"/>
+      <circle cx="687.3" cy="184.3" r="5"/>
+      <circle cx="649.0" cy="189.2" r="5"/>
+      <circle cx="585.8" cy="236.7" r="5"/>
+      <circle cx="610.6" cy="254.1" r="5"/>
+      <circle cx="626.6" cy="251.6" r="5"/>
+    </g>
+    <text x="683" y="306" font-size="15" fill="#153449" text-anchor="middle">Drafts of 20 writers</text>
+
+    <text x="450" y="374" font-size="16" font-weight="bold" fill="#153449" text-anchor="middle">The breeder's equation uses G, not P<tspan font-size="14" dy="4">b</tspan></text>
+  </g>
+</svg>

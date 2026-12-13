@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="520" viewBox="0 0 900 520" role="img" aria-labelledby="title desc">
+  <title id="title">Copying versus internalization at a reversal</title>
+  <desc id="desc">Illustrative. Top panel: the model rate of one feature steps up at switch 1 and returns to its old level at switch 2. Bottom panel: the student rate along the model change. Between the switches, delayed copying and internalization follow one shared rising path, labeled both stories fit. After switch 2, the teal copying path returns to baseline within weeks, while the brown internalization path drops but leaves a residue above the dotted baseline after the copying lag ends, labeled residue after lag means kappa above zero.</desc>
+  <rect width="900" height="520" fill="#fcfdfb"/>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#153449"/></marker>
+  </defs>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="24" y="42" font-size="23" fill="#153449" text-anchor="start" font-weight="bold">One switch cannot separate copying from internalization</text>
+    <text x="24" y="68" font-size="16" fill="#153449" text-anchor="start">Illustrative. A second switch reverses the model change.</text>
+    <line x1="330" y1="100" x2="330" y2="470" stroke="#879ca3" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <line x1="560" y1="100" x2="560" y2="470" stroke="#879ca3" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="330" y="94" font-size="15" fill="#153449" text-anchor="middle" font-weight="bold">Switch 1</text>
+    <text x="560" y="94" font-size="15" fill="#153449" text-anchor="middle" font-weight="bold">Switch 2 reverses</text>
+    <text x="24" y="160" font-size="16" fill="#153449" text-anchor="start" font-weight="bold">Model rate</text>
+    <line x1="200" y1="200" x2="720" y2="200" stroke="#879ca3" stroke-width="1.5"/>
+    <line x1="200" y1="110" x2="200" y2="200" stroke="#879ca3" stroke-width="1.5"/>
+    <polyline points="200.0,185.0 330.0,185.0 330.0,125.0 560.0,125.0 560.0,185.0 720.0,185.0" fill="none" stroke="#153449" stroke-width="3"/>
+    <text x="24" y="330" font-size="16" fill="#153449" text-anchor="start" font-weight="bold">Change along</text>
+    <text x="24" y="350" font-size="15" fill="#153449" text-anchor="start">Δμ (schematic)</text>
+    <line x1="200" y1="460" x2="720" y2="460" stroke="#879ca3" stroke-width="1.5"/>
+    <line x1="200" y1="236" x2="200" y2="460" stroke="#879ca3" stroke-width="1.5"/>
+    <polyline points="200.0,440.0 330.0,440.0 330.0,440.0 335.0,433.6 340.0,427.7 345.0,422.3 350.0,417.3 355.0,412.7 360.0,408.5 365.0,404.6 370.0,401.1 375.0,397.8 380.0,394.8 385.0,392.0 390.0,389.4 395.0,387.1 400.0,384.9 405.0,382.9 410.0,381.1 415.0,379.4 420.0,377.9 425.0,376.4 430.0,375.1 435.0,373.9 440.0,372.8 445.0,371.8 450.0,370.8 455.0,370.0 460.0,369.2 465.0,368.4 470.0,367.8 475.0,367.1 480.0,366.6 485.0,366.0 490.0,365.6 495.0,365.1 500.0,364.7 505.0,364.3 510.0,364.0 515.0,363.7 520.0,363.4 525.0,363.1 530.0,362.9 535.0,362.6 540.0,362.4 545.0,362.2 550.0,362.0 555.0,361.9 560.0,361.7" fill="none" stroke="#153449" stroke-width="3.5"/>
+    <polyline points="560.0,361.7 564.0,374.7 568.0,385.6 572.0,394.6 576.0,402.2 580.0,408.5 584.0,413.7 588.0,418.1 592.0,421.7 596.0,424.8 600.0,427.3 604.0,429.4 608.0,431.2 612.0,432.6 616.0,433.9 620.0,434.9 624.0,435.7 628.0,436.4 632.0,437.0 636.0,437.5 640.0,437.9 644.0,438.3 648.0,438.6 652.0,438.8 656.0,439.0 660.0,439.2 664.0,439.3 668.0,439.4 672.0,439.5 676.0,439.6 680.0,439.7 684.0,439.7 688.0,439.8 692.0,439.8 696.0,439.8 700.0,439.9 704.0,439.9 708.0,439.9 712.0,439.9 716.0,439.9 720.0,439.9" fill="none" stroke="#086452" stroke-width="3"/>
+    <polyline points="560.0,361.7 564.0,370.1 568.0,377.0 572.0,382.9 576.0,387.9 580.0,392.0 584.0,395.5 588.0,398.5 592.0,401.0 596.0,403.2 600.0,405.0 604.0,406.6 608.0,407.9 612.0,409.1 616.0,410.1 620.0,411.0 624.0,411.8 628.0,412.5 632.0,413.1 636.0,413.7 640.0,414.2 644.0,414.6 648.0,415.0 652.0,415.4 656.0,415.8 660.0,416.1 664.0,416.4 668.0,416.7 672.0,417.0 676.0,417.3 680.0,417.6 684.0,417.8 688.0,418.1 692.0,418.3 696.0,418.5 700.0,418.8 704.0,419.0 708.0,419.2 712.0,419.4 716.0,419.6 720.0,419.9" fill="none" stroke="#864824" stroke-width="3"/>
+    <text x="445" y="330" font-size="15" fill="#153449" text-anchor="middle" font-weight="bold">Both stories fit</text>
+    <text x="732" y="445" font-size="15" fill="#086452" text-anchor="start" font-weight="bold">Copying only</text>
+    <text x="732" y="417.856889495158" font-size="15" fill="#864824" text-anchor="start" font-weight="bold">Internalization</text>
+    <text x="590" y="382" font-size="15" fill="#864824" text-anchor="start" font-weight="bold">Residue after lag: κ &gt; 0</text>
+    <line x1="200" y1="440" x2="720" y2="440" stroke="#a8babe" stroke-width="1.2" stroke-dasharray="3 4"/>
+    <line x1="640" y1="236" x2="640" y2="460" stroke="#879ca3" stroke-width="1.2" stroke-dasharray="2 4"/>
+    <text x="640" y="482" font-size="15" fill="#153449" text-anchor="middle">Copying lag ends</text>
+    <text x="460" y="508" font-size="15" fill="#153449" text-anchor="middle">Time (schematic)</text>
+  </g>
+</svg>

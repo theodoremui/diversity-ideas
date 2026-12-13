@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="400" viewBox="0 0 960 400" role="img" aria-labelledby="title desc">
+<title id="title">The core idea: copy the blueprint of a real year, let a time capsule write it</title><desc id="desc">Observed articles from a target year are reduced to a slot blueprint of campus, section, month, topic, length and news brief. A time-capsule model that never read that year fills every slot. Both corpora are scored on the same outcome, and the gap is judged against the gaps seen in 2014 to 2022 backtests.</desc>
+<rect width="960" height="400" fill="#fcfdfb"/>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#153449"/></marker><marker id="ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#879ca3"/></marker></defs>
+<g font-family="Arial, Helvetica, sans-serif">
+<text x="32.0" y="44.0" font-size="23" font-weight="bold" fill="#153449" text-anchor="start" >The core idea: same blueprint, two writers</text>
+<text x="32.0" y="72.0" font-size="16" fill="#4a6470" text-anchor="start" >Real articles give the slots; a model that never read the year fills them</text>
+<rect x="40" y="104" width="210" height="92" rx="8" fill="#eef4f1" stroke="#086452" stroke-width="1.6"/>
+<text x="145.0" y="144.2" font-size="16" font-weight="bold" fill="#153449" text-anchor="middle" >Observed articles</text>
+<text x="145.0" y="167.8" font-size="15" fill="#153449" text-anchor="middle" >real students, year t</text>
+<rect x="40" y="252" width="210" height="116" rx="8" fill="#e9eff3" stroke="#879ca3" stroke-width="1.6"/>
+<text x="145.0" y="294.1" font-size="16" font-weight="bold" fill="#153449" text-anchor="middle" >Slot blueprint</text>
+<text x="145.0" y="317.7" font-size="15" fill="#153449" text-anchor="middle" >campus, section, month</text>
+<text x="145.0" y="337.9" font-size="15" fill="#153449" text-anchor="middle" >topic, length, news</text>
+<rect x="300" y="252" width="210" height="116" rx="8" fill="#f6eee8" stroke="#864824" stroke-width="1.6"/>
+<text x="405.0" y="294.1" font-size="16" font-weight="bold" fill="#153449" text-anchor="middle" >Simulated articles</text>
+<text x="405.0" y="317.7" font-size="15" fill="#153449" text-anchor="middle" >time capsule fills</text>
+<text x="405.0" y="337.9" font-size="15" fill="#153449" text-anchor="middle" >every slot</text>
+<rect x="560" y="160" width="170" height="130" rx="8" fill="#e9eff3" stroke="#879ca3" stroke-width="1.6"/>
+<text x="645.0" y="209.1" font-size="16" font-weight="bold" fill="#153449" text-anchor="middle" >Score both</text>
+<text x="645.0" y="232.7" font-size="15" fill="#153449" text-anchor="middle" >one number per</text>
+<text x="645.0" y="252.9" font-size="15" fill="#153449" text-anchor="middle" >corpus and outcome</text>
+<rect x="770" y="160" width="166" height="130" rx="8" fill="#e9eff3" stroke="#b03a2e" stroke-width="1.6"/>
+<text x="853.0" y="209.1" font-size="16" font-weight="bold" fill="#153449" text-anchor="middle" >Judge the gap</text>
+<text x="853.0" y="232.7" font-size="15" fill="#153449" text-anchor="middle" >against the</text>
+<text x="853.0" y="252.9" font-size="15" fill="#153449" text-anchor="middle" >backtest band</text>
+<line x1="145.0" y1="196.0" x2="145.0" y2="250.0" stroke="#153449" stroke-width="2" marker-end="url(#ah)"/>
+<line x1="250.0" y1="310.0" x2="298.0" y2="310.0" stroke="#153449" stroke-width="2" marker-end="url(#ah)"/>
+<line x1="250.0" y1="180.0" x2="558.0" y2="180.0" stroke="#153449" stroke-width="2" marker-end="url(#ah)"/>
+<line x1="510.0" y1="310.0" x2="558.0" y2="270.0" stroke="#153449" stroke-width="2" marker-end="url(#ah)"/>
+<line x1="730.0" y1="225.0" x2="768.0" y2="225.0" stroke="#153449" stroke-width="2" marker-end="url(#ah)"/>
+</g></svg>

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="520" viewBox="0 0 900 520" role="img" aria-labelledby="title desc">
+  <title id="title">Field measurements and the retraining test</title>
+  <desc id="desc">A provider update enters model version v. Solid arrows labeled direct use alpha and internalization kappa lead to People write, which publish to Public web text. Dashed gray arrows labeled crawl with weight w and trains, which are tested in controlled retraining, lead to Training data and then Model version v plus 1. Training data also includes older human text with weight one minus w. A note says that in the first cycle the next model loses w times G times one minus r of a rare feature mass, where r is the model rate relative to its training text.</desc>
+  <rect width="900" height="520" fill="#fcfdfb"/>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#153449"/></marker>
+    <marker id="aht" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#086452"/></marker>
+    <marker id="ahb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#864824"/></marker>
+    <marker id="ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#879ca3"/></marker>
+    <marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b03a2e"/></marker>
+  </defs>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="24.0" y="42.0" font-size="23" fill="#153449" text-anchor="start" font-weight="bold">Field measurements and the retraining test</text>
+    <text x="24.0" y="68.0" font-size="16" fill="#153449" text-anchor="start">Solid: to be estimated in the field. Dashed: to be tested in retraining (E7).</text>
+    <rect x="60.0" y="150.0" width="210.0" height="70.0" rx="8" fill="#eef4f1" stroke="#086452" stroke-width="1.6"/>
+    <text x="165.0" y="190.6" font-size="16" fill="#153449" text-anchor="middle" font-weight="bold">Model version v</text>
+    <rect x="630.0" y="150.0" width="210.0" height="70.0" rx="8" fill="#f6eee8" stroke="#864824" stroke-width="1.6"/>
+    <text x="735.0" y="190.6" font-size="16" fill="#153449" text-anchor="middle" font-weight="bold">People write</text>
+    <rect x="630.0" y="340.0" width="210.0" height="70.0" rx="8" fill="#e9eff3" stroke="#879ca3" stroke-width="1.6"/>
+    <text x="735.0" y="380.6" font-size="16" fill="#153449" text-anchor="middle" font-weight="bold">Public web text</text>
+    <rect x="345.0" y="340.0" width="210.0" height="70.0" rx="8" fill="#e9eff3" stroke="#879ca3" stroke-width="1.6" stroke-dasharray="5 4"/>
+    <text x="450.0" y="380.6" font-size="16" fill="#153449" text-anchor="middle" font-weight="bold">Training data</text>
+    <rect x="60.0" y="340.0" width="210.0" height="70.0" rx="8" fill="#e9eff3" stroke="#879ca3" stroke-width="1.6" stroke-dasharray="5 4"/>
+    <text x="165.0" y="380.6" font-size="16" fill="#153449" text-anchor="middle" font-weight="bold">Model version v+1</text>
+    <line x1="165.0" y1="92.0" x2="165.0" y2="147.0" stroke="#b03a2e" stroke-width="2" marker-end="url(#ahr)"/>
+    <text x="180.0" y="124.0" font-size="15" fill="#b03a2e" text-anchor="start" font-weight="bold">Provider update</text>
+    <line x1="270.0" y1="172.0" x2="627.0" y2="172.0" stroke="#086452" stroke-width="2.5" marker-end="url(#aht)"/>
+    <text x="450.0" y="162.0" font-size="15" fill="#086452" text-anchor="middle" font-weight="bold">Direct use (α)</text>
+    <line x1="270.0" y1="200.0" x2="627.0" y2="200.0" stroke="#864824" stroke-width="2.5" marker-end="url(#ahb)"/>
+    <text x="450.0" y="226.0" font-size="15" fill="#864824" text-anchor="middle" font-weight="bold">Internalization (κ), gradual</text>
+    <line x1="735.0" y1="220.0" x2="735.0" y2="337.0" stroke="#153449" stroke-width="2" marker-end="url(#ah)"/>
+    <text x="748.0" y="284.0" font-size="15" fill="#153449" text-anchor="start">pass-through G</text>
+    <line x1="630.0" y1="375.0" x2="558.0" y2="375.0" stroke="#879ca3" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#ahg)"/>
+    <text x="594.0" y="362.0" font-size="15" fill="#153449" text-anchor="middle">weight w</text>
+    <line x1="345.0" y1="375.0" x2="273.0" y2="375.0" stroke="#879ca3" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#ahg)"/>
+    <text x="309.0" y="362.0" font-size="15" fill="#153449" text-anchor="middle">trains</text>
+    <text x="450.0" y="440.0" font-size="15" fill="#153449" text-anchor="middle">plus older human text, weight 1 − w</text>
+    <text x="450.0" y="474.0" font-size="15" fill="#153449" text-anchor="middle">First cycle: next model loses w·G·(1 − r) of a rare feature's mass,</text>
+    <text x="450.0" y="494.0" font-size="15" fill="#153449" text-anchor="middle">where r is the model's rate relative to its training text.</text>
+  </g>
+</svg>

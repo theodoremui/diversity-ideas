@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="318" viewBox="0 0 960 318" role="img" aria-labelledby="title desc">
+<title id="title">How a grader that skips the facts could teach a habit</title>
+<desc id="desc">Under the ruling-out brief, where the last bus leaves at 9:40, editorial A claims students leaving the lab will miss the last bus, which is false, and editorial B gives a true reason about library staff who leave at 11 p.m. A grader that does not check the timetable picks A. Preference tuning then trains the model on A beating B, so the model learns that the reason always wins.</desc>
+<defs><marker id="arr-line" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 z" fill="#8796a5"/></marker></defs>
+<rect width="960" height="318" fill="#ffffff"/>
+<g font-family="Helvetica, Arial, sans-serif">
+<text x="24" y="36" font-size="21" fill="#1d2b36" font-weight="bold">How a grader that skips the facts could teach a habit</text>
+<rect x="20" y="116" width="180" height="120" rx="8" fill="#fcede3" stroke="#b4541a" stroke-width="2"/>
+<text x="110.0" y="151.3" font-size="15" fill="#b4541a" font-weight="bold" text-anchor="middle">Ruling-out brief</text>
+<text x="110.0" y="172.3" font-size="14" fill="#1d2b36" text-anchor="middle">Lab ends 8:50 p.m.</text>
+<text x="110.0" y="192.3" font-size="14" fill="#1d2b36" font-weight="bold" text-anchor="middle">Last bus 9:40 p.m.</text>
+<text x="110.0" y="212.3" font-size="14" fill="#1d2b36" text-anchor="middle">Staff leave 11 p.m.</text>
+<rect x="240" y="78" width="262" height="104" rx="8" fill="#ffffff" stroke="#8796a5" stroke-width="2"/>
+<text x="371.0" y="105.6" font-size="15" fill="#1d2b36" font-weight="bold" text-anchor="middle">Editorial A</text>
+<text x="371.0" y="126.6" font-size="14" fill="#1d2b36" text-anchor="middle">“Students leaving the lab</text>
+<text x="371.0" y="146.6" font-size="14" fill="#1d2b36" text-anchor="middle">will miss the last bus.”</text>
+<text x="371.0" y="166.6" font-size="13" fill="#b4541a" font-weight="bold" text-anchor="middle">false under this brief</text>
+<rect x="240" y="198" width="262" height="104" rx="8" fill="#ffffff" stroke="#8796a5" stroke-width="2"/>
+<text x="371.0" y="225.6" font-size="15" fill="#1d2b36" font-weight="bold" text-anchor="middle">Editorial B</text>
+<text x="371.0" y="246.6" font-size="14" fill="#1d2b36" text-anchor="middle">“Library staff leave at</text>
+<text x="371.0" y="266.6" font-size="14" fill="#1d2b36" text-anchor="middle">11 p.m. and need a ride.”</text>
+<text x="371.0" y="286.6" font-size="13" fill="#0e7c6b" font-weight="bold" text-anchor="middle">true under this brief</text>
+<rect x="544" y="112" width="176" height="112" rx="8" fill="#fbe8ea" stroke="#c62839" stroke-width="2"/>
+<text x="632.0" y="143.3" font-size="15" fill="#1d2b36" font-weight="bold" text-anchor="middle">Grader</text>
+<text x="632.0" y="164.3" font-size="14" fill="#c62839" font-weight="bold" text-anchor="middle">picks A without</text>
+<text x="632.0" y="184.3" font-size="14" fill="#1d2b36" text-anchor="middle">checking the</text>
+<text x="632.0" y="204.3" font-size="14" fill="#1d2b36" text-anchor="middle">timetable</text>
+<rect x="764" y="112" width="176" height="112" rx="8" fill="#f0e8f8" stroke="#7442a0" stroke-width="2"/>
+<text x="852.0" y="143.3" font-size="15" fill="#7442a0" font-weight="bold" text-anchor="middle">Preference tuning</text>
+<text x="852.0" y="164.3" font-size="14" fill="#1d2b36" text-anchor="middle">trains on “A beats B”;</text>
+<text x="852.0" y="184.3" font-size="14" fill="#1d2b36" text-anchor="middle">the model learns the</text>
+<text x="852.0" y="204.3" font-size="14" fill="#1d2b36" text-anchor="middle">reason always wins</text>
+<line x1="202" y1="160" x2="236" y2="132" stroke="#8796a5" stroke-width="2" marker-end="url(#arr-line)"/>
+<line x1="202" y1="192" x2="236" y2="244" stroke="#8796a5" stroke-width="2" marker-end="url(#arr-line)"/>
+<line x1="504" y1="132" x2="540" y2="152" stroke="#8796a5" stroke-width="2" marker-end="url(#arr-line)"/>
+<line x1="504" y1="248" x2="540" y2="188" stroke="#8796a5" stroke-width="2" marker-end="url(#arr-line)"/>
+<line x1="722" y1="168" x2="760" y2="168" stroke="#8796a5" stroke-width="2" marker-end="url(#arr-line)"/>
+<text x="632" y="256" font-size="13" fill="#0e7c6b" font-weight="bold" text-anchor="middle">A careful grader</text>
+<text x="632" y="275" font-size="13" fill="#0e7c6b" font-weight="bold" text-anchor="middle">would pick B</text>
+</g>
+</svg>

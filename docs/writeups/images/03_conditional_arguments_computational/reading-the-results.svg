@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="536" viewBox="0 0 960 536" role="img" aria-labelledby="title desc">
+<title id="title">How we will read the main result</title>
+<desc id="desc">A flowchart of four questions. One: after correction, is the change in sensitivity below zero under every judge analysis? If not, there is no robust decrease, and the result is positive, near zero, unclear or judge-dependent. Two: does DPO read the deciding fact as well as SFT? If not, the gap may be a reading problem. Three: does the placebo edit leave the reason alone? If not, any edit moves the outputs. Four: does the gap remain when the side is assigned? If not, the change runs partly through which side the model takes. If all answers are yes, after DPO the deciding fact moves the model’s reasons less.</desc>
+<defs><marker id="arr-line" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 z" fill="#8796a5"/></marker></defs>
+<rect width="960" height="536" fill="#ffffff"/>
+<g font-family="Helvetica, Arial, sans-serif">
+<text x="24" y="36" font-size="21" fill="#1d2b36" font-weight="bold">How we will read the main result</text>
+<rect x="40" y="62" width="440" height="66" rx="8" fill="#ffffff" stroke="#1d2b36" stroke-width="2"/>
+<text x="260.0" y="89.9" font-size="15" fill="#1d2b36" font-weight="bold" text-anchor="middle">1. After correction, is ΔS below zero</text>
+<text x="260.0" y="110.9" font-size="15" fill="#1d2b36" font-weight="bold" text-anchor="middle">under every judge analysis?</text>
+<rect x="560" y="62" width="370" height="66" rx="8" fill="#f2f5f7" stroke="#8796a5" stroke-width="1.5"/>
+<text x="745.0" y="90.0" font-size="14" fill="#1d2b36" text-anchor="middle">No robust decrease. ΔS is positive, near</text>
+<text x="745.0" y="110.0" font-size="14" fill="#1d2b36" text-anchor="middle">zero, unclear or judge-dependent.</text>
+<line x1="482" y1="95" x2="556" y2="95" stroke="#8796a5" stroke-width="2" marker-end="url(#arr-line)"/>
+<text x="519" y="86" font-size="13" fill="#56677a" font-weight="bold" text-anchor="middle">no</text>
+<line x1="260" y1="130" x2="260" y2="158" stroke="#8796a5" stroke-width="2" marker-end="url(#arr-line)"/>
+<text x="272" y="149" font-size="13" fill="#56677a" font-weight="bold">yes</text>
+<rect x="40" y="162" width="440" height="66" rx="8" fill="#ffffff" stroke="#1d2b36" stroke-width="2"/>
+<text x="260.0" y="189.9" font-size="15" fill="#1d2b36" font-weight="bold" text-anchor="middle">2. Does DPO read the deciding fact</text>
+<text x="260.0" y="210.9" font-size="15" fill="#1d2b36" font-weight="bold" text-anchor="middle">as well as SFT when asked directly?</text>
+<rect x="560" y="162" width="370" height="66" rx="8" fill="#f2f5f7" stroke="#8796a5" stroke-width="1.5"/>
+<text x="745.0" y="190.0" font-size="14" fill="#1d2b36" text-anchor="middle">The gap may be a reading problem,</text>
+<text x="745.0" y="210.0" font-size="14" fill="#1d2b36" text-anchor="middle">not a writing one.</text>
+<line x1="482" y1="195" x2="556" y2="195" stroke="#8796a5" stroke-width="2" marker-end="url(#arr-line)"/>
+<text x="519" y="186" font-size="13" fill="#56677a" font-weight="bold" text-anchor="middle">no</text>
+<line x1="260" y1="230" x2="260" y2="258" stroke="#8796a5" stroke-width="2" marker-end="url(#arr-line)"/>
+<text x="272" y="249" font-size="13" fill="#56677a" font-weight="bold">yes</text>
+<rect x="40" y="262" width="440" height="66" rx="8" fill="#ffffff" stroke="#1d2b36" stroke-width="2"/>
+<text x="260.0" y="289.9" font-size="15" fill="#1d2b36" font-weight="bold" text-anchor="middle">3. Does the placebo edit (Route 7 to</text>
+<text x="260.0" y="310.9" font-size="15" fill="#1d2b36" font-weight="bold" text-anchor="middle">Route 4) leave the reason alone?</text>
+<rect x="560" y="262" width="370" height="66" rx="8" fill="#f2f5f7" stroke="#8796a5" stroke-width="1.5"/>
+<text x="745.0" y="290.0" font-size="14" fill="#1d2b36" text-anchor="middle">Any edit moves the outputs, so the</text>
+<text x="745.0" y="310.0" font-size="14" fill="#1d2b36" text-anchor="middle">change may not be about the fact.</text>
+<line x1="482" y1="295" x2="556" y2="295" stroke="#8796a5" stroke-width="2" marker-end="url(#arr-line)"/>
+<text x="519" y="286" font-size="13" fill="#56677a" font-weight="bold" text-anchor="middle">no</text>
+<line x1="260" y1="330" x2="260" y2="358" stroke="#8796a5" stroke-width="2" marker-end="url(#arr-line)"/>
+<text x="272" y="349" font-size="13" fill="#56677a" font-weight="bold">yes</text>
+<rect x="40" y="362" width="440" height="66" rx="8" fill="#ffffff" stroke="#1d2b36" stroke-width="2"/>
+<text x="260.0" y="389.9" font-size="15" fill="#1d2b36" font-weight="bold" text-anchor="middle">4. Does the gap remain when the</text>
+<text x="260.0" y="410.9" font-size="15" fill="#1d2b36" font-weight="bold" text-anchor="middle">side to argue is assigned?</text>
+<rect x="560" y="362" width="370" height="66" rx="8" fill="#f2f5f7" stroke="#8796a5" stroke-width="1.5"/>
+<text x="745.0" y="390.0" font-size="14" fill="#1d2b36" text-anchor="middle">The change runs partly through</text>
+<text x="745.0" y="410.0" font-size="14" fill="#1d2b36" text-anchor="middle">which side the model takes.</text>
+<line x1="482" y1="395" x2="556" y2="395" stroke="#8796a5" stroke-width="2" marker-end="url(#arr-line)"/>
+<text x="519" y="386" font-size="13" fill="#56677a" font-weight="bold" text-anchor="middle">no</text>
+<line x1="260" y1="430" x2="260" y2="458" stroke="#8796a5" stroke-width="2" marker-end="url(#arr-line)"/>
+<text x="272" y="449" font-size="13" fill="#56677a" font-weight="bold">yes</text>
+<rect x="40" y="462" width="440" height="62" rx="8" fill="#e3f3ef" stroke="#0e7c6b" stroke-width="2"/>
+<text x="260.0" y="487.9" font-size="15" fill="#0e7c6b" font-weight="bold" text-anchor="middle">After DPO, the deciding fact moves</text>
+<text x="260.0" y="508.9" font-size="15" fill="#0e7c6b" font-weight="bold" text-anchor="middle">the model’s reasons less</text>
+</g>
+</svg>

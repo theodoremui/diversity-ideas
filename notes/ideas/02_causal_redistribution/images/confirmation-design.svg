@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="388" viewBox="0 0 960 388" role="img" aria-labelledby="title desc">
+  <title id="title">Confirmation design: one seed of twelve</title>
+  <desc id="desc">One seed trains both arms of 16 blocks; each arm answers 2 held-out events with 64 answers. The 32 event-pairs form a grid; 8 chosen at random are coded by people and 24 only by the automatic coder. The seed estimate is the automatic mean plus a human correction; 12 seeds give a t interval on 11 degrees of freedom.</desc>
+  <rect width="960" height="388" fill="#fcfdfb"/>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#879ca3"/>
+    </marker>
+  </defs>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#153449">
+    <text x="24" y="40" font-size="22" font-weight="bold">Confirmation design: one seed of twelve</text>
+    <text x="24" y="68" font-size="16">Each square is one event-pair. Which 8 are coded by people is drawn at random in every seed.</text>
+
+    <rect x="24" y="104" width="200" height="176" rx="8" fill="#e9eff3" stroke="#879ca3" stroke-width="1.5"/>
+    <text x="40" y="140" font-size="17" font-weight="bold">One seed</text>
+    <text x="40" y="176" font-size="16">16 blocks, 2 arms</text>
+    <text x="40" y="204" font-size="16">2 held-out events</text>
+    <text x="40" y="232" font-size="16">64 answers per arm</text>
+
+    <path d="M226 192 H254" stroke="#879ca3" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+
+    <g stroke-width="1.5">
+      <g fill="#f6eee8" stroke="#879ca3">
+        <rect x="264" y="96" width="40" height="40" rx="4"/><rect x="316" y="96" width="40" height="40" rx="4"/>
+        <rect x="420" y="96" width="40" height="40" rx="4"/><rect x="472" y="96" width="40" height="40" rx="4"/>
+        <rect x="524" y="96" width="40" height="40" rx="4"/><rect x="628" y="96" width="40" height="40" rx="4"/>
+        <rect x="264" y="148" width="40" height="40" rx="4"/><rect x="368" y="148" width="40" height="40" rx="4"/>
+        <rect x="420" y="148" width="40" height="40" rx="4"/><rect x="524" y="148" width="40" height="40" rx="4"/>
+        <rect x="576" y="148" width="40" height="40" rx="4"/><rect x="628" y="148" width="40" height="40" rx="4"/>
+        <rect x="316" y="200" width="40" height="40" rx="4"/><rect x="368" y="200" width="40" height="40" rx="4"/>
+        <rect x="420" y="200" width="40" height="40" rx="4"/><rect x="472" y="200" width="40" height="40" rx="4"/>
+        <rect x="576" y="200" width="40" height="40" rx="4"/><rect x="628" y="200" width="40" height="40" rx="4"/>
+        <rect x="264" y="252" width="40" height="40" rx="4"/><rect x="316" y="252" width="40" height="40" rx="4"/>
+        <rect x="420" y="252" width="40" height="40" rx="4"/><rect x="472" y="252" width="40" height="40" rx="4"/>
+        <rect x="524" y="252" width="40" height="40" rx="4"/><rect x="576" y="252" width="40" height="40" rx="4"/>
+      </g>
+      <g fill="#086452" stroke="#086452">
+        <rect x="368" y="96" width="40" height="40" rx="4"/><rect x="576" y="96" width="40" height="40" rx="4"/>
+        <rect x="316" y="148" width="40" height="40" rx="4"/><rect x="472" y="148" width="40" height="40" rx="4"/>
+        <rect x="264" y="200" width="40" height="40" rx="4"/><rect x="524" y="200" width="40" height="40" rx="4"/>
+        <rect x="368" y="252" width="40" height="40" rx="4"/><rect x="628" y="252" width="40" height="40" rx="4"/>
+      </g>
+    </g>
+
+    <rect x="264" y="322" width="20" height="20" rx="3" fill="#086452"/>
+    <text x="294" y="338" font-size="16">8 coded by people</text>
+    <rect x="474" y="322" width="20" height="20" rx="3" fill="#f6eee8" stroke="#879ca3" stroke-width="1.5"/>
+    <text x="504" y="338" font-size="16">24 automatic only</text>
+
+    <path d="M670 152 H702" stroke="#879ca3" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+    <rect x="708" y="104" width="228" height="96" rx="8" fill="#eef4f1" stroke="#086452" stroke-width="1.5"/>
+    <text x="724" y="136" font-size="17" font-weight="bold">Seed estimate</text>
+    <text x="724" y="162" font-size="16">automatic mean</text>
+    <text x="724" y="186" font-size="16">+ human correction</text>
+
+    <path d="M822 202 V230" stroke="#879ca3" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+    <rect x="708" y="236" width="228" height="76" rx="8" fill="#eef4f1" stroke="#086452" stroke-width="1.5"/>
+    <text x="724" y="268" font-size="17" font-weight="bold">12 seeds</text>
+    <text x="724" y="294" font-size="16">t interval, 11 df</text>
+  </g>
+</svg>

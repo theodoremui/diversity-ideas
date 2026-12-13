@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="520" viewBox="0 0 940 520" role="img" aria-labelledby="title desc">
+  <title id="title">Predicted tail loss</title>
+  <desc id="desc">Illustrative line chart from Proposition 3 with r equal to 0.4. The x axis is pass-through G from 0 to 0.4; the y axis is the percent of rare-feature mass lost relative to a model trained on human text only, from 0 to 30. Three rising lines: w equal 1 in the long run reaches about 29 percent at G equal 0.4; w equal 1 in the first feedback cycle reaches 24 percent; w equal 0.5 in the first cycle reaches 12 percent.</desc>
+  <rect width="940" height="520" fill="#fcfdfb"/>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#153449"/></marker>
+  </defs>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="24" y="42" font-size="23" fill="#153449" text-anchor="start" font-weight="bold">Predicted tail loss after retraining</text>
+    <text x="24" y="68" font-size="16" fill="#153449" text-anchor="start">Illustrative: Proposition 3 with r = 0.4; w is the weight of recent web text.</text>
+    <line x1="120" y1="440.0" x2="660" y2="440.0" stroke="#a8babe" stroke-width="1"/>
+    <text x="108" y="445.0" font-size="15" fill="#153449" text-anchor="end">0%</text>
+    <line x1="120" y1="330.0" x2="660" y2="330.0" stroke="#a8babe" stroke-width="1"/>
+    <text x="108" y="335.0" font-size="15" fill="#153449" text-anchor="end">10%</text>
+    <line x1="120" y1="220.0" x2="660" y2="220.0" stroke="#a8babe" stroke-width="1"/>
+    <text x="108" y="225.0" font-size="15" fill="#153449" text-anchor="end">20%</text>
+    <line x1="120" y1="110.0" x2="660" y2="110.0" stroke="#a8babe" stroke-width="1"/>
+    <text x="108" y="115.0" font-size="15" fill="#153449" text-anchor="end">30%</text>
+    <text x="120.0" y="466" font-size="15" fill="#153449" text-anchor="middle">0</text>
+    <text x="255.0" y="466" font-size="15" fill="#153449" text-anchor="middle">0.1</text>
+    <text x="390.0" y="466" font-size="15" fill="#153449" text-anchor="middle">0.2</text>
+    <text x="525.0" y="466" font-size="15" fill="#153449" text-anchor="middle">0.3</text>
+    <text x="660.0" y="466" font-size="15" fill="#153449" text-anchor="middle">0.4</text>
+    <line x1="120" y1="110" x2="120" y2="440" stroke="#879ca3" stroke-width="1.5"/>
+    <text x="390.0" y="498" font-size="16" fill="#153449" text-anchor="middle">Pass-through G of model style into public text</text>
+    <text x="36" y="275.0" font-size="16" fill="#153449" text-anchor="middle" transform="rotate(-90 36 275.0)">Loss vs human-only model</text>
+    <polyline points="120.0,440.0 133.5,433.4 147.0,426.7 160.5,420.0 174.0,413.2 187.5,406.3 201.0,399.4 214.5,392.5 228.0,385.5 241.5,378.4 255.0,371.2 268.5,364.1 282.0,356.8 295.5,349.5 309.0,342.1 322.5,334.7 336.0,327.2 349.5,319.6 363.0,312.0 376.5,304.3 390.0,296.5 403.5,288.7 417.0,280.8 430.5,272.8 444.0,264.8 457.5,256.7 471.0,248.5 484.5,240.2 498.0,231.9 511.5,223.5 525.0,215.0 538.5,206.4 552.0,197.8 565.5,189.1 579.0,180.3 592.5,171.4 606.0,162.4 619.5,153.4 633.0,144.2 646.5,135.0 660.0,125.7" fill="none" stroke="#b03a2e" stroke-width="3"/>
+    <circle cx="660.0" cy="125.7" r="4" fill="#b03a2e"/>
+    <polyline points="120.0,440.0 133.5,433.4 147.0,426.8 160.5,420.2 174.0,413.6 187.5,407.0 201.0,400.4 214.5,393.8 228.0,387.2 241.5,380.6 255.0,374.0 268.5,367.4 282.0,360.8 295.5,354.2 309.0,347.6 322.5,341.0 336.0,334.4 349.5,327.8 363.0,321.2 376.5,314.6 390.0,308.0 403.5,301.4 417.0,294.8 430.5,288.2 444.0,281.6 457.5,275.0 471.0,268.4 484.5,261.8 498.0,255.2 511.5,248.6 525.0,242.0 538.5,235.4 552.0,228.8 565.5,222.2 579.0,215.6 592.5,209.0 606.0,202.4 619.5,195.8 633.0,189.2 646.5,182.6 660.0,176.0" fill="none" stroke="#864824" stroke-width="3"/>
+    <circle cx="660.0" cy="176.0" r="4" fill="#864824"/>
+    <polyline points="120.0,440.0 133.5,436.7 147.0,433.4 160.5,430.1 174.0,426.8 187.5,423.5 201.0,420.2 214.5,416.9 228.0,413.6 241.5,410.3 255.0,407.0 268.5,403.7 282.0,400.4 295.5,397.1 309.0,393.8 322.5,390.5 336.0,387.2 349.5,383.9 363.0,380.6 376.5,377.3 390.0,374.0 403.5,370.7 417.0,367.4 430.5,364.1 444.0,360.8 457.5,357.5 471.0,354.2 484.5,350.9 498.0,347.6 511.5,344.3 525.0,341.0 538.5,337.7 552.0,334.4 565.5,331.1 579.0,327.8 592.5,324.5 606.0,321.2 619.5,317.9 633.0,314.6 646.5,311.3 660.0,308.0" fill="none" stroke="#086452" stroke-width="3"/>
+    <circle cx="660.0" cy="308.0" r="4" fill="#086452"/>
+    <text x="674" y="130.71428571428567" font-size="15" fill="#b03a2e" text-anchor="start" font-weight="bold">w = 1, long run: 29%</text>
+    <text x="674" y="181.0" font-size="15" fill="#864824" text-anchor="start" font-weight="bold">w = 1, cycle 1: 24%</text>
+    <text x="674" y="313.0" font-size="15" fill="#086452" text-anchor="start" font-weight="bold">w = 0.5, cycle 1: 12%</text>
+  </g>
+</svg>

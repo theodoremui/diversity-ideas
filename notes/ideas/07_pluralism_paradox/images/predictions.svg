@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="430" viewBox="0 0 900 430" role="img" aria-labelledby="title desc">
+  <title id="title">Predicted outcomes of the human experiment</title>
+  <desc id="desc">Illustrative, no data. Panel A, hollow-signal inflation (H1): predicted hollow-signal change after round 3 relative to control, in standard deviations with 90% intervals, linear-signal +0.60 [0.42, 0.78], the real judge J-open as score only +0.05 [-0.07, 0.17], since people vary signals little, desired-gains 0.00 [-0.10, 0.10]. Panel B, differentiation (H2): mean squared distance between writers' positions relative to control over three rounds, from the protocol simulation at t = 1.1 with measurement reliability 0.8. Rarity rises 1.00, 1.20, 1.39, 1.60; linear-signal stays at 1.00; concave falls 1.00, 0.83, 0.70, 0.61. Bar heights and all 90% interval widths are illustrative.</desc>
+  <rect width="900" height="430" fill="#fcfdfb"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="24" y="44" font-size="22" font-weight="bold" fill="#153449">Predicted outcomes of the human experiment</text>
+    <text x="24" y="72" font-size="16" fill="#153449">Illustrative, no data; panel B curves from the protocol simulation</text>
+    <g font-size="17" font-weight="bold" fill="#153449">
+      <text x="24" y="108">A. Hollow-signal inflation, round 3 (H1)</text>
+      <text x="500" y="108">B. Differentiation (H2)</text>
+    </g>
+
+    <!-- Panel A: y(v) = 348 - (v + 0.2) * 208 -->
+    <g stroke="#a8babe" stroke-width="1" stroke-dasharray="3 4">
+      <line x1="96" y1="140" x2="476" y2="140"/>
+      <line x1="96" y1="181.6" x2="476" y2="181.6"/>
+      <line x1="96" y1="223.2" x2="476" y2="223.2"/>
+      <line x1="96" y1="264.8" x2="476" y2="264.8"/>
+    </g>
+    <g stroke="#879ca3" stroke-width="1.5">
+      <line x1="96" y1="132" x2="96" y2="348"/>
+      <line x1="96" y1="348" x2="476" y2="348"/>
+      <line x1="96" y1="306.4" x2="476" y2="306.4"/>
+    </g>
+    <g font-size="15" fill="#153449" text-anchor="end">
+      <text x="88" y="353">−0.2</text>
+      <text x="88" y="311.4">0</text>
+      <text x="88" y="269.8">0.2</text>
+      <text x="88" y="228.2">0.4</text>
+      <text x="88" y="186.6">0.6</text>
+      <text x="88" y="145">0.8</text>
+    </g>
+    <text x="0" y="0" font-size="15" fill="#153449" text-anchor="middle" transform="translate(40 244) rotate(-90)">Versus control (SD)</text>
+    <rect x="133" y="181.6" width="52" height="124.8" fill="#b03a2e"/>
+    <rect x="260" y="296.0" width="52" height="10.4" fill="#864824"/>
+    <rect x="387" y="304.4" width="52" height="4" fill="#086452"/>
+    <g stroke="#153449" stroke-width="2">
+      <line x1="159" y1="144.2" x2="159" y2="219.0"/><line x1="151" y1="144.2" x2="167" y2="144.2"/><line x1="151" y1="219.0" x2="167" y2="219.0"/>
+      <line x1="286" y1="271.0" x2="286" y2="321.0"/><line x1="278" y1="271.0" x2="294" y2="271.0"/><line x1="278" y1="321.0" x2="294" y2="321.0"/>
+      <line x1="413" y1="285.6" x2="413" y2="327.2"/><line x1="405" y1="285.6" x2="421" y2="285.6"/><line x1="405" y1="327.2" x2="421" y2="327.2"/>
+    </g>
+    <g font-size="15" font-weight="bold" text-anchor="middle">
+      <text x="159" y="134" fill="#b03a2e">+0.60</text>
+      <text x="302" y="275" fill="#864824" text-anchor="start">+0.05</text>
+      <text x="429" y="291" fill="#086452" text-anchor="start">0.00</text>
+    </g>
+    <g font-size="15" fill="#153449" text-anchor="middle">
+      <text x="159" y="370">Linear-signal</text>
+      <text x="286" y="370">J-open</text>
+      <text x="286" y="388">score only</text>
+      <text x="413" y="370">Desired-gains</text>
+    </g>
+
+    <!-- Panel B: y(v) = 348 - (v - 0.4) * 148.571 -->
+    <g stroke="#a8babe" stroke-width="1" stroke-dasharray="3 4">
+      <line x1="560" y1="140" x2="748.0" y2="140"/>
+      <line x1="560" y1="199.4" x2="748.0" y2="199.4"/>
+      <line x1="560" y1="318.3" x2="748.0" y2="318.3"/>
+    </g>
+    <g stroke="#879ca3" stroke-width="1.5">
+      <line x1="560" y1="132" x2="560" y2="348"/>
+      <line x1="560" y1="348" x2="748.0" y2="348"/>
+    </g>
+    <line x1="560" y1="258.86" x2="748.0" y2="258.86" stroke="#879ca3" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <g font-size="15" fill="#153449" text-anchor="end">
+      <text x="552" y="353">0.4</text>
+      <text x="552" y="323.3">0.6</text>
+      <text x="552" y="293.6">0.8</text>
+      <text x="552" y="263.9">1.0</text>
+      <text x="552" y="234.1">1.2</text>
+      <text x="552" y="204.4">1.4</text>
+      <text x="552" y="174.7">1.6</text>
+      <text x="552" y="145">1.8</text>
+    </g>
+    <text x="0" y="0" font-size="15" fill="#153449" text-anchor="middle" transform="translate(506 244) rotate(-90)">Ratio to control</text>
+    <g font-size="15" fill="#153449" text-anchor="middle">
+      <text x="560" y="370">0</text>
+      <text x="622.7" y="370">1</text>
+      <text x="685.3" y="370">2</text>
+      <text x="748.0" y="370">3</text>
+      <text x="654" y="396">Round</text>
+    </g>
+    <polygon points="560,258.86 622.7,223.20 685.3,186.06 748.0,151.89 748.0,187.54 685.3,215.77 622.7,246.97" fill="#086452" fill-opacity="0.16"/>
+    <polygon points="560,258.86 622.7,251.43 685.3,251.43 748.0,251.43 748.0,266.29 685.3,266.29 622.7,266.29" fill="#879ca3" fill-opacity="0.25"/>
+    <polygon points="560,258.86 622.7,275.20 685.3,291.54 748.0,301.94 748.0,331.66 685.3,315.31 622.7,293.03" fill="#864824" fill-opacity="0.16"/>
+    <polyline points="560,258.86 622.7,258.86 685.3,258.86 748.0,258.86" fill="none" stroke="#879ca3" stroke-width="3"/>
+    <polyline points="560,258.86 622.7,229.14 685.3,200.91 748.0,169.71" fill="none" stroke="#086452" stroke-width="3"/>
+    <polyline points="560,258.86 622.7,284.11 685.3,303.43 748.0,316.80" fill="none" stroke="#864824" stroke-width="3"/>
+    <g fill="#086452"><circle cx="622.7" cy="229.14" r="4"/><circle cx="685.3" cy="200.91" r="4"/><circle cx="748.0" cy="169.71" r="4"/></g>
+    <g fill="#864824"><circle cx="622.7" cy="284.11" r="4"/><circle cx="685.3" cy="303.43" r="4"/><circle cx="748.0" cy="316.80" r="4"/></g>
+    <circle cx="560" cy="258.86" r="4" fill="#153449"/>
+    <g font-size="15" font-weight="bold">
+      <text x="758" y="166" fill="#086452">Rarity</text>
+      <text x="758" y="184" fill="#086452" font-weight="normal">1.60</text>
+      <text x="758" y="255" fill="#153449">Linear-signal</text>
+      <text x="758" y="273" fill="#153449" font-weight="normal">1.00</text>
+      <text x="758" y="315" fill="#864824">Concave</text>
+      <text x="758" y="333" fill="#864824" font-weight="normal">0.61</text>
+    </g>
+  </g>
+</svg>

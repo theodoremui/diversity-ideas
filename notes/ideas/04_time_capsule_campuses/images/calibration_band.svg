@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="480" viewBox="0 0 900 480" role="img" aria-labelledby="title desc">
+<title id="title">Illustrative departure from the calibrated forecast</title><desc id="desc">Illustrative chart of standardized gaps by year. Nine year-ahead backtest gaps for 2014 to 2022 lie inside a band from their lowest to their highest value. A dashed line marks the ChatGPT release on November 30, 2022. Each post-release year has its own band built only from backtests whose targets end by November 2022, so coverage falls with horizon: 80 percent for 2023, 78 for 2024, 75 for 2025 and 71 for 2026. The 2023 gap is inside its band; gaps for 2024 to 2026 fall below theirs.</desc>
+<rect width="900" height="480" fill="#fcfdfb"/>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#153449"/></marker><marker id="ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#879ca3"/></marker></defs>
+<g font-family="Arial, Helvetica, sans-serif">
+<text x="32.0" y="44.0" font-size="23" font-weight="bold" fill="#153449" text-anchor="start" >Illustrative departure from the calibrated forecast</text>
+<text x="32.0" y="72.0" font-size="16" fill="#4a6470" text-anchor="start" >Illustrative; 0 = the simulator's usual gap at that forecast horizon</text>
+<rect x="110" y="165.2" width="445.8" height="83.4" fill="#eef4f1"/>
+<line x1="110.0" y1="100.0" x2="760.0" y2="100.0" stroke="#dfe7e9" stroke-width="1"/>
+<text x="100.0" y="105.0" font-size="15" fill="#153449" text-anchor="end" >+3</text>
+<line x1="110.0" y1="136.2" x2="760.0" y2="136.2" stroke="#dfe7e9" stroke-width="1"/>
+<text x="100.0" y="141.2" font-size="15" fill="#153449" text-anchor="end" >+2</text>
+<line x1="110.0" y1="172.5" x2="760.0" y2="172.5" stroke="#dfe7e9" stroke-width="1"/>
+<text x="100.0" y="177.5" font-size="15" fill="#153449" text-anchor="end" >+1</text>
+<line x1="110.0" y1="208.8" x2="760.0" y2="208.8" stroke="#dfe7e9" stroke-width="1"/>
+<text x="100.0" y="213.8" font-size="15" fill="#153449" text-anchor="end" >0</text>
+<line x1="110.0" y1="245.0" x2="760.0" y2="245.0" stroke="#dfe7e9" stroke-width="1"/>
+<text x="100.0" y="250.0" font-size="15" fill="#153449" text-anchor="end" >−1</text>
+<line x1="110.0" y1="281.2" x2="760.0" y2="281.2" stroke="#dfe7e9" stroke-width="1"/>
+<text x="100.0" y="286.2" font-size="15" fill="#153449" text-anchor="end" >−2</text>
+<line x1="110.0" y1="317.5" x2="760.0" y2="317.5" stroke="#dfe7e9" stroke-width="1"/>
+<text x="100.0" y="322.5" font-size="15" fill="#153449" text-anchor="end" >−3</text>
+<line x1="110.0" y1="353.8" x2="760.0" y2="353.8" stroke="#dfe7e9" stroke-width="1"/>
+<text x="100.0" y="358.8" font-size="15" fill="#153449" text-anchor="end" >−4</text>
+<line x1="110.0" y1="390.0" x2="760.0" y2="390.0" stroke="#dfe7e9" stroke-width="1"/>
+<text x="100.0" y="395.0" font-size="15" fill="#153449" text-anchor="end" >−5</text>
+<line x1="110.0" y1="390.0" x2="760.0" y2="390.0" stroke="#153449" stroke-width="1.5"/>
+<line x1="110.0" y1="100.0" x2="110.0" y2="390.0" stroke="#153449" stroke-width="1.5"/>
+<text x="135.0" y="414.0" font-size="15" fill="#153449" text-anchor="middle" >2014</text>
+<text x="235.0" y="414.0" font-size="15" fill="#153449" text-anchor="middle" >2016</text>
+<text x="335.0" y="414.0" font-size="15" fill="#153449" text-anchor="middle" >2018</text>
+<text x="435.0" y="414.0" font-size="15" fill="#153449" text-anchor="middle" >2020</text>
+<text x="535.0" y="414.0" font-size="15" fill="#153449" text-anchor="middle" >2022</text>
+<text x="635.0" y="414.0" font-size="15" fill="#153449" text-anchor="middle" >2024</text>
+<text x="735.0" y="414.0" font-size="15" fill="#153449" text-anchor="middle" >2026</text>
+<text x="435.0" y="442.0" font-size="16" font-weight="bold" fill="#153449" text-anchor="middle" >Year</text>
+<text x="0.0" y="0.0" font-size="16" font-weight="bold" fill="#153449" text-anchor="middle" transform="translate(48,245.0) rotate(-90)">Standardized gap z</text>
+<line x1="110.0" y1="165.2" x2="555.8" y2="165.2" stroke="#086452" stroke-width="1.5"/>
+<line x1="110.0" y1="248.6" x2="555.8" y2="248.6" stroke="#086452" stroke-width="1.5"/>
+<rect x="568" y="165.3" width="34" height="83.4" fill="#eef4f1" stroke="#086452" stroke-width="1.5"/>
+<text x="585" y="152.0" font-size="15" font-weight="bold" fill="#086452" text-anchor="middle" >80%</text>
+<rect x="618" y="168.9" width="34" height="76.1" fill="#eef4f1" stroke="#086452" stroke-width="1.5"/>
+<text x="635" y="152.0" font-size="15" font-weight="bold" fill="#086452" text-anchor="middle" >78%</text>
+<rect x="668" y="172.6" width="34" height="72.5" fill="#eef4f1" stroke="#086452" stroke-width="1.5"/>
+<text x="685" y="152.0" font-size="15" font-weight="bold" fill="#086452" text-anchor="middle" >75%</text>
+<rect x="718" y="176.2" width="34" height="61.6" fill="#eef4f1" stroke="#086452" stroke-width="1.5"/>
+<text x="735" y="152.0" font-size="15" font-weight="bold" fill="#086452" text-anchor="middle" >71%</text>
+<text x="768.0" y="152.0" font-size="15" fill="#086452" text-anchor="start" >coverage</text>
+<line x1="555.8" y1="100.0" x2="555.8" y2="390.0" stroke="#b03a2e" stroke-width="2" stroke-dasharray="6 5"/>
+<text x="563.8" y="118.0" font-size="15" font-weight="bold" fill="#b03a2e" text-anchor="start" >ChatGPT, 30 Nov 2022</text>
+<circle cx="135.0" cy="194.2" r="6" fill="#153449"/>
+<circle cx="185.0" cy="230.5" r="6" fill="#153449"/>
+<circle cx="235.0" cy="176.1" r="6" fill="#153449"/>
+<circle cx="285.0" cy="216.0" r="6" fill="#153449"/>
+<circle cx="335.0" cy="248.6" r="6" fill="#153449"/>
+<circle cx="385.0" cy="197.9" r="6" fill="#153449"/>
+<circle cx="435.0" cy="165.2" r="6" fill="#153449"/>
+<circle cx="485.0" cy="226.9" r="6" fill="#153449"/>
+<circle cx="535.0" cy="201.5" r="6" fill="#153449"/>
+<circle cx="585.0" cy="237.8" r="6.5" fill="#b03a2e"/>
+<circle cx="635.0" cy="299.4" r="6.5" fill="#b03a2e"/>
+<circle cx="685.0" cy="321.1" r="6.5" fill="#b03a2e"/>
+<circle cx="735.0" cy="339.2" r="6.5" fill="#b03a2e"/>
+<text x="120.0" y="148.9" font-size="16" font-weight="bold" fill="#086452" text-anchor="start" >Range of 9 year-ahead backtests</text>
+<text x="567.8" y="371.9" font-size="16" font-weight="bold" fill="#b03a2e" text-anchor="start" >Post-release gaps</text>
+</g></svg>
