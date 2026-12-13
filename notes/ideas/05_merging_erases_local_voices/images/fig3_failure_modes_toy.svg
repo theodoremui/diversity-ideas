@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="520" viewBox="0 0 900 520" role="img" aria-labelledby="title desc">
+<title id="title">Two failure modes in a toy model</title>
+<desc id="desc">Toy simulation, not corpus data. Scatter of leakage per other campus against retention of local-word mass relative to the routed expert. Uniform merge: retention 0.017, leakage 0.012. TIES: 0.97 and 0.079. Soft weight-space gate at 90 percent accuracy: 0.62 and 0.007. Pool-Aware Merge with a 90 percent accurate hard gate whose errors are independent of mass: 0.90 and 0.023. Routing: 1 and 0.007. Leakage is relative to the routed expert's home mass.</desc>
+<rect width="900" height="520" fill="#fcfdfb"/>
+<g font-family="Arial, Helvetica, sans-serif">
+<text x="450.0" y="42" text-anchor="middle" font-size="23" font-weight="bold" fill="#153449">Erasure and leakage in a toy model</text>
+<text x="450.0" y="70" text-anchor="middle" font-size="16" fill="#153449">Toy simulation, not corpus data: 7 campuses, conditional unigram model</text>
+<line x1="120" y1="270.0" x2="835.0000000000001" y2="270.0" stroke="#a8babe" stroke-dasharray="4 4"/>
+<line x1="120" y1="120.0" x2="835.0000000000001" y2="120.0" stroke="#a8babe" stroke-dasharray="4 4"/>
+<g stroke="#879ca3" stroke-width="1.5"><line x1="120" y1="110" x2="120" y2="420"/><line x1="120" y1="420" x2="835.0000000000001" y2="420"/></g>
+<g font-size="15" fill="#153449" text-anchor="end"><text x="110" y="425">0</text><text x="110" y="275.0">0.05</text><text x="110" y="125.0">0.10</text></g>
+<g font-size="15" fill="#153449" text-anchor="middle"><text x="120" y="444">0</text><text x="282.5" y="444">0.25</text><text x="445.0" y="444">0.5</text><text x="607.5" y="444">0.75</text><text x="770" y="444">1</text></g>
+<text x="477.50000000000006" y="480" text-anchor="middle" font-size="16" fill="#153449">retention: local-word mass at home, relative to routing</text>
+<text x="50" y="265" text-anchor="middle" font-size="15" fill="#153449" transform="rotate(-90 50 265)">leakage: off-campus / routed home mass</text>
+<circle cx="131.1" cy="384.0" r="7" fill="#864824"/>
+<text x="145.1" y="374.0" text-anchor="start" font-size="15" font-weight="bold" fill="#864824">uniform merge</text>
+<circle cx="750.5" cy="183.0" r="7" fill="#b03a2e"/>
+<text x="764.5" y="188.0" text-anchor="start" font-size="15" font-weight="bold" fill="#b03a2e">TIES</text>
+<circle cx="523.0" cy="399.0" r="7" fill="#879ca3"/>
+<text x="523.0" y="383.0" text-anchor="middle" font-size="15" font-weight="bold" fill="#153449">soft gate (owner weight 0.9)</text>
+<circle cx="705.0" cy="351.0" r="7" fill="#086452"/>
+<text x="691.0" y="356.0" text-anchor="end" font-size="15" font-weight="bold" fill="#086452">PAM (gate 90% correct)</text>
+<circle cx="770.0" cy="399.0" r="7" fill="#153449"/>
+<text x="782.0" y="387.0" text-anchor="start" font-size="15" font-weight="bold" fill="#153449">routing</text>
+<text x="140" y="134" font-size="15" font-style="italic" fill="#153449">better: lower right</text>
+</g>
+</svg>

@@ -1,0 +1,21 @@
+**Role**: You are an expert AI/ML research scientist, lead reviewer for top AI/ML conferences, and master at communicating complex technical and scientific ideas in an understandable way.
+
+**Task**: You are to carefully and systematically rewrite the proposal from `docs/proposals/03_conditional_arguments_computational.md` to be much easier to understand and comprehend. You should make the proposal much less dense and connect the various ideas fluently and concisely.
+
+Use your above criteria to make the proposal much better as well as the following points:
+
+* Pick one reader. Your audience should be an advanced high school student with knowledge of calculus, linear algebra, and basic data structures & algorithms, but not the concepts in this project.
+    * Take inspiration from the https://usaaio.guide/ and https://uvadlc-notebooks.readthedocs.io/en/latest/ for a user-friendly introduction to technical AI/ML concepts. Provide links to important modules and backlinks to prerequistes.
+    * Use other educational resources such as https://web.stanford.edu/class/cs224n/, https://cs329z.stanford.edu/, and https://cs329a.stanford.edu/ to help you introduce the research ideas covered in the proposal in a more effective and technically sound way.
+* Open with a plain-language thesis and a deep intuition behind why the problem is important.
+* Provide a short glossary of terms and use each one with exactly one meaning.
+* Cut the labels to a handful.
+* Move the protocol detail (kill-rule mechanics, CLI flags, budget tables) into an appendix or pre-registration.
+* Turn the tables of paragraphs back into prose or short bullets.
+* Keep each number in one place, with a label saying which world it comes from.
+
+Ultrathink on what other elements of the proposal make it hard to read or understand, and fix those issues. Use adversarial review to thoroughly ensure that the proposal reads like a proposal and not a long paper or technical report. Move bulky content or unrelated topics to other files.
+
+**Output**: Your revision should be in `docs/writeups` as a markdown file.
+
+Illustrate frequently and abundantly with vector graphics and flowcharts to illuminate ideas and concepts, saving the images in the "images" subfolders. Use adversarial review of your generated vector graphics and workflow to ensure that they are not cluttered, and that no excessive text or line overlaps. Each generated image should be easy to understand and with minimal clutter.

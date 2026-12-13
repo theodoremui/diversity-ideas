@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="520" viewBox="0 0 900 520" role="img" aria-labelledby="title desc">
+  <title id="title">Main design: project the human jump on the model change</title>
+  <desc id="desc">Illustrative scatter for three non-salient features. Horizontal axis: model fingerprint change, minus 30 to 50 per 10,000 words. Vertical axis: human jump, minus 6 to 10. Teal direct-use points at (40, 8), (minus 20, minus 4) and (10, 2) lie on a line through the origin with slope 0.2, misfit zero. Brown style-guide points at (40, 8), (minus 20, 0) and (10, 0) miss their fitted line of slope 0.152; vertical segments show residuals; misfit 15.2, rejected.</desc>
+  <rect width="900" height="520" fill="#fcfdfb"/>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#153449"/></marker>
+    <marker id="aht" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#086452"/></marker>
+    <marker id="ahb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#864824"/></marker>
+    <marker id="ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#879ca3"/></marker>
+    <marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b03a2e"/></marker>
+  </defs>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="24.0" y="42.0" font-size="23" fill="#153449" text-anchor="start" font-weight="bold">Main design: project the human jump on the model change</text>
+    <text x="24.0" y="68.0" font-size="16" fill="#153449" text-anchor="start">Illustrative numbers from Section 5.3. Three non-salient features.</text>
+    <line x1="140.0" y1="450.0" x2="620.0" y2="450.0" stroke="#879ca3" stroke-width="1.5"/>
+    <line x1="140.0" y1="130.0" x2="140.0" y2="450.0" stroke="#879ca3" stroke-width="1.5"/>
+    <line x1="140.0" y1="330.0" x2="620.0" y2="330.0" stroke="#a8babe" stroke-width="1" stroke-dasharray="3 4"/>
+    <line x1="320.0" y1="130.0" x2="320.0" y2="450.0" stroke="#a8babe" stroke-width="1" stroke-dasharray="3 4"/>
+    <text x="200.0" y="472.0" font-size="15" fill="#153449" text-anchor="middle">−20</text>
+    <text x="320.0" y="472.0" font-size="15" fill="#153449" text-anchor="middle">0</text>
+    <text x="440.0" y="472.0" font-size="15" fill="#153449" text-anchor="middle">20</text>
+    <text x="560.0" y="472.0" font-size="15" fill="#153449" text-anchor="middle">40</text>
+    <text x="130.0" y="415.0" font-size="15" fill="#153449" text-anchor="end">−4</text>
+    <text x="130.0" y="335.0" font-size="15" fill="#153449" text-anchor="end">0</text>
+    <text x="130.0" y="255.0" font-size="15" fill="#153449" text-anchor="end">4</text>
+    <text x="130.0" y="175.0" font-size="15" fill="#153449" text-anchor="end">8</text>
+    <text x="380.0" y="502.0" font-size="15" fill="#153449" text-anchor="middle">Model change Δμ (per 10,000 words)</text>
+    <text x="62.0" y="290.0" font-size="15" fill="#153449" text-anchor="middle" transform="rotate(-90 62 290)">Human jump Δy (per 10,000 words)</text>
+    <line x1="140.0" y1="450.0" x2="620.0" y2="130.0" stroke="#086452" stroke-width="2.5"/>
+    <line x1="140.0" y1="421.2" x2="620.0" y2="178.0" stroke="#864824" stroke-width="2.5" stroke-dasharray="8 5"/>
+    <line x1="200.0" y1="330.0" x2="200.0" y2="390.8" stroke="#864824" stroke-width="1.5"/>
+    <line x1="380.0" y1="330.0" x2="380.0" y2="299.6" stroke="#864824" stroke-width="1.5"/>
+    <line x1="560.0" y1="170.0" x2="560.0" y2="208.4" stroke="#864824" stroke-width="1.5"/>
+    <circle cx="560.0" cy="170.0" r="7" fill="#086452"/>
+    <circle cx="200.0" cy="410.0" r="7" fill="#086452"/>
+    <circle cx="380.0" cy="290.0" r="7" fill="#086452"/>
+    <rect x="551.0" y="161.0" width="18" height="18" fill="none" stroke="#864824" stroke-width="2.5"/>
+    <rect x="191.0" y="321.0" width="18" height="18" fill="none" stroke="#864824" stroke-width="2.5"/>
+    <rect x="371.0" y="321.0" width="18" height="18" fill="none" stroke="#864824" stroke-width="2.5"/>
+    <rect x="652.0" y="140.0" width="224.0" height="96.0" rx="8" fill="#eef4f1" stroke="#086452" stroke-width="1.6"/>
+    <circle cx="700" cy="172" r="7" fill="#086452"/>
+    <text x="716.0" y="178.0" font-size="16" fill="#086452" text-anchor="start" font-weight="bold">Direct use</text>
+    <text x="764.0" y="212.0" font-size="16" fill="#153449" text-anchor="middle">slope 0.2, Q = 0</text>
+    <rect x="652.0" y="270.0" width="224.0" height="126.0" rx="8" fill="#f6eee8" stroke="#864824" stroke-width="1.6"/>
+    <rect x="691" y="293" width="18" height="18" fill="none" stroke="#864824" stroke-width="2.5"/>
+    <text x="718.0" y="308.0" font-size="16" fill="#864824" text-anchor="start" font-weight="bold">Style guide</text>
+    <text x="764.0" y="342.0" font-size="16" fill="#153449" text-anchor="middle">slope 0.152, Q = 15.2</text>
+    <text x="764.0" y="370.0" font-size="16" fill="#153449" text-anchor="middle">shared dose rejected</text>
+    <text x="545.0" y="160.0" font-size="15" fill="#153449" text-anchor="end">semicolons</text>
+    <text x="215.0" y="436.0" font-size="15" fill="#153449" text-anchor="start">not X but Y</text>
+    <text x="395.0" y="356.0" font-size="15" fill="#153449" text-anchor="start">parentheses</text>
+  </g>
+</svg>

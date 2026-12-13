@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="640" viewBox="0 0 900 640" role="img" aria-labelledby="title desc">
+<title id="title">CollapseCast: one-step forecasts against long runs</title><desc id="desc">Illustrative scatter of the long-run diversity ratio forecast from one training step against the value observed after six to nine simulated years, for six family-by-domain cells at three real-text shares. Points lie near the diagonal inside a band of plus or minus 0.05; open points are the held-out family, one of which falls just outside the band.</desc>
+<rect width="900" height="640" fill="#fcfdfb"/>
+<g font-family="Arial, Helvetica, sans-serif">
+<text x="32.0" y="44.0" font-size="23" font-weight="bold" fill="#153449" text-anchor="start" >CollapseCast: one-step forecast vs. long run</text>
+<text x="32.0" y="72.0" font-size="16" fill="#4a6470" text-anchor="start" >Illustrative, hypothetical values; six cells, three real-text shares</text>
+<polygon points="140.0,506.2 546.2,100.0 580.0,100.0 580.0,133.8 173.8,540.0 140.0,540.0" fill="#eef4f1" stroke="none"/>
+<line x1="140" y1="540.0" x2="580" y2="540.0" stroke="#dfe7e9" stroke-width="1"/>
+<text x="130.0" y="545.0" font-size="15" fill="#153449" text-anchor="end" >0.3</text>
+<text x="140.0" y="564.0" font-size="15" fill="#153449" text-anchor="middle" >0.3</text>
+<line x1="140" y1="472.3" x2="580" y2="472.3" stroke="#dfe7e9" stroke-width="1"/>
+<text x="130.0" y="477.3" font-size="15" fill="#153449" text-anchor="end" >0.4</text>
+<text x="207.7" y="564.0" font-size="15" fill="#153449" text-anchor="middle" >0.4</text>
+<line x1="140" y1="404.6" x2="580" y2="404.6" stroke="#dfe7e9" stroke-width="1"/>
+<text x="130.0" y="409.6" font-size="15" fill="#153449" text-anchor="end" >0.5</text>
+<text x="275.4" y="564.0" font-size="15" fill="#153449" text-anchor="middle" >0.5</text>
+<line x1="140" y1="336.9" x2="580" y2="336.9" stroke="#dfe7e9" stroke-width="1"/>
+<text x="130.0" y="341.9" font-size="15" fill="#153449" text-anchor="end" >0.6</text>
+<text x="343.1" y="564.0" font-size="15" fill="#153449" text-anchor="middle" >0.6</text>
+<line x1="140" y1="269.2" x2="580" y2="269.2" stroke="#dfe7e9" stroke-width="1"/>
+<text x="130.0" y="274.2" font-size="15" fill="#153449" text-anchor="end" >0.7</text>
+<text x="410.8" y="564.0" font-size="15" fill="#153449" text-anchor="middle" >0.7</text>
+<line x1="140" y1="201.5" x2="580" y2="201.5" stroke="#dfe7e9" stroke-width="1"/>
+<text x="130.0" y="206.5" font-size="15" fill="#153449" text-anchor="end" >0.8</text>
+<text x="478.5" y="564.0" font-size="15" fill="#153449" text-anchor="middle" >0.8</text>
+<line x1="140" y1="133.8" x2="580" y2="133.8" stroke="#dfe7e9" stroke-width="1"/>
+<text x="130.0" y="138.8" font-size="15" fill="#153449" text-anchor="end" >0.9</text>
+<text x="546.2" y="564.0" font-size="15" fill="#153449" text-anchor="middle" >0.9</text>
+<line x1="140" y1="540" x2="580" y2="540" stroke="#153449" stroke-width="1.5"/>
+<line x1="140" y1="100" x2="140" y2="540" stroke="#153449" stroke-width="1.5"/>
+<line x1="140.0" y1="540.0" x2="580.0" y2="100.0" stroke="#879ca3" stroke-width="2" stroke-dasharray="6 5"/>
+<text x="360.0" y="596.0" font-size="16" font-weight="bold" fill="#153449" text-anchor="middle" >Forecast diversity ratio from one step, ρ*</text>
+<text x="0.0" y="0.0" font-size="16" font-weight="bold" fill="#153449" text-anchor="middle" transform="translate(70,320.0) rotate(-90)">Observed ratio after 6 to 9 years</text>
+<circle cx="194.2" cy="492.6" r="5.5" fill="#864824"/>
+<circle cx="214.5" cy="452.0" r="5.5" fill="#864824"/>
+<circle cx="234.8" cy="458.8" r="5.5" fill="#864824"/>
+<circle cx="207.7" cy="479.1" r="5.5" fill="#864824"/>
+<circle cx="228.0" cy="492.6" r="5.5" fill="#fcfdfb" stroke="#864824" stroke-width="2.5"/>
+<circle cx="180.6" cy="479.1" r="5.5" fill="#fcfdfb" stroke="#864824" stroke-width="2.5"/>
+<circle cx="356.6" cy="316.6" r="5.5" fill="#086452"/>
+<circle cx="387.1" cy="299.7" r="5.5" fill="#086452"/>
+<circle cx="397.2" cy="269.2" r="5.5" fill="#086452"/>
+<circle cx="370.2" cy="296.3" r="5.5" fill="#086452"/>
+<circle cx="390.5" cy="323.4" r="5.5" fill="#fcfdfb" stroke="#086452" stroke-width="2.5"/>
+<circle cx="410.8" cy="289.5" r="5.5" fill="#fcfdfb" stroke="#086452" stroke-width="2.5"/>
+<circle cx="471.7" cy="201.5" r="5.5" fill="#153449"/>
+<circle cx="492.0" cy="194.8" r="5.5" fill="#153449"/>
+<circle cx="512.3" cy="160.9" r="5.5" fill="#153449"/>
+<circle cx="485.2" cy="181.2" r="5.5" fill="#153449"/>
+<circle cx="505.5" cy="201.5" r="5.5" fill="#fcfdfb" stroke="#153449" stroke-width="2.5"/>
+<circle cx="525.8" cy="167.7" r="5.5" fill="#fcfdfb" stroke="#153449" stroke-width="2.5"/>
+<text x="176.6" y="424.9" font-size="16" font-weight="bold" fill="#864824" text-anchor="start" >λ = 0</text>
+<text x="332.9" y="255.7" font-size="16" font-weight="bold" fill="#086452" text-anchor="start" >λ = 0.25</text>
+<text x="420.9" y="167.7" font-size="16" font-weight="bold" fill="#153449" text-anchor="start" >λ = 0.5</text>
+<rect x="620" y="130" width="34" height="20" fill="#eef4f1" stroke="#a8babe"/>
+<text x="666.0" y="146.0" font-size="16" fill="#153449" text-anchor="start" >Absolute error under 0.05</text>
+<line x1="620" y1="186" x2="654" y2="186" stroke="#879ca3" stroke-width="2" stroke-dasharray="6 5"/>
+<text x="666.0" y="191.0" font-size="16" fill="#153449" text-anchor="start" >Perfect forecast</text>
+<circle cx="637" cy="226" r="6" fill="#153449"/>
+<text x="666.0" y="231.0" font-size="16" fill="#153449" text-anchor="start" >Development cells</text>
+<circle cx="637" cy="266" r="6" fill="#fcfdfb" stroke="#153449" stroke-width="2.5"/>
+<text x="666.0" y="271.0" font-size="16" fill="#153449" text-anchor="start" >Held-out family</text>
+<text x="620.0" y="330.0" font-size="16" fill="#4a6470" text-anchor="start" >Forecasts registered</text>
+<text x="620.0" y="352.0" font-size="16" fill="#4a6470" text-anchor="start" >before long runs</text>
+</g></svg>

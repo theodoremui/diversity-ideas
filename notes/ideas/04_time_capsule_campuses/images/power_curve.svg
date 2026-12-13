@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="480" viewBox="0 0 880 480" role="img" aria-labelledby="title desc">
+<title id="title">Spike-in power curves</title><desc id="desc">Illustrative chart of detection rate against the share of real articles replaced, from 0 to 40 percent, for a one-sided 5 percent test. AI-drafted replacements cross 80 percent power near 20 percent; AI-polished originals cross near 30 percent. At zero replacement the detection rate is the 5 percent false-alarm rate.</desc>
+<rect width="880" height="480" fill="#fcfdfb"/>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#153449"/></marker><marker id="ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#879ca3"/></marker></defs>
+<g font-family="Arial, Helvetica, sans-serif">
+<text x="32.0" y="44.0" font-size="23" font-weight="bold" fill="#153449" text-anchor="start" >Spike-in power: how big an effect can we see?</text>
+<text x="32.0" y="72.0" font-size="16" fill="#4a6470" text-anchor="start" >Illustrative; one-sided 5% test on semester distinctiveness</text>
+<line x1="110.0" y1="390.0" x2="720.0" y2="390.0" stroke="#dfe7e9" stroke-width="1"/>
+<text x="100.0" y="395.0" font-size="15" fill="#153449" text-anchor="end" >0%</text>
+<line x1="110.0" y1="332.0" x2="720.0" y2="332.0" stroke="#dfe7e9" stroke-width="1"/>
+<text x="100.0" y="337.0" font-size="15" fill="#153449" text-anchor="end" >20%</text>
+<line x1="110.0" y1="274.0" x2="720.0" y2="274.0" stroke="#dfe7e9" stroke-width="1"/>
+<text x="100.0" y="279.0" font-size="15" fill="#153449" text-anchor="end" >40%</text>
+<line x1="110.0" y1="216.0" x2="720.0" y2="216.0" stroke="#dfe7e9" stroke-width="1"/>
+<text x="100.0" y="221.0" font-size="15" fill="#153449" text-anchor="end" >60%</text>
+<line x1="110.0" y1="158.0" x2="720.0" y2="158.0" stroke="#dfe7e9" stroke-width="1"/>
+<text x="100.0" y="163.0" font-size="15" fill="#153449" text-anchor="end" >80%</text>
+<line x1="110.0" y1="100.0" x2="720.0" y2="100.0" stroke="#dfe7e9" stroke-width="1"/>
+<text x="100.0" y="105.0" font-size="15" fill="#153449" text-anchor="end" >100%</text>
+<line x1="110.0" y1="390.0" x2="720.0" y2="390.0" stroke="#153449" stroke-width="1.5"/>
+<line x1="110.0" y1="100.0" x2="110.0" y2="390.0" stroke="#153449" stroke-width="1.5"/>
+<text x="110.0" y="414.0" font-size="15" fill="#153449" text-anchor="middle" >0%</text>
+<text x="262.5" y="414.0" font-size="15" fill="#153449" text-anchor="middle" >10%</text>
+<text x="415.0" y="414.0" font-size="15" fill="#153449" text-anchor="middle" >20%</text>
+<text x="567.5" y="414.0" font-size="15" fill="#153449" text-anchor="middle" >30%</text>
+<text x="720.0" y="414.0" font-size="15" fill="#153449" text-anchor="middle" >40%</text>
+<text x="415.0" y="442.0" font-size="16" font-weight="bold" fill="#153449" text-anchor="middle" >Share of real articles replaced</text>
+<text x="0.0" y="0.0" font-size="16" font-weight="bold" fill="#153449" text-anchor="middle" transform="translate(48,245.0) rotate(-90)">Detection rate</text>
+<line x1="110.0" y1="158.0" x2="720.0" y2="158.0" stroke="#b03a2e" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="732.0" y="163.0" font-size="16" font-weight="bold" fill="#b03a2e" text-anchor="start" >80% power</text>
+<path d="M110.0,375.5 L117.6,375.2 L125.2,374.4 L132.9,373.1 L140.5,371.2 L148.1,368.9 L155.8,366.0 L163.4,362.7 L171.0,358.9 L178.6,354.6 L186.2,350.0 L193.9,344.9 L201.5,339.5 L209.1,333.7 L216.8,327.7 L224.4,321.3 L232.0,314.8 L239.6,308.0 L247.2,301.0 L254.9,293.9 L262.5,286.7 L270.1,279.4 L277.8,272.0 L285.4,264.7 L293.0,257.3 L300.6,250.0 L308.2,242.7 L315.9,235.5 L323.5,228.5 L331.1,221.6 L338.8,214.8 L346.4,208.2 L354.0,201.7 L361.6,195.5 L369.2,189.5 L376.9,183.7 L384.5,178.1 L392.1,172.7 L399.8,167.6 L407.4,162.7 L415.0,158.1 L422.6,153.7 L430.2,149.5 L437.9,145.6 L445.5,141.9 L453.1,138.4 L460.8,135.2 L468.4,132.1 L476.0,129.3 L483.6,126.6 L491.2,124.2 L498.9,121.9 L506.5,119.8 L514.1,117.9 L521.8,116.1 L529.4,114.5 L537.0,113.0 L544.6,111.7 L552.2,110.4 L559.9,109.3 L567.5,108.3 L575.1,107.4 L582.8,106.5 L590.4,105.8 L598.0,105.1 L605.6,104.5 L613.2,104.0 L620.9,103.5 L628.5,103.1 L636.1,102.7 L643.8,102.3 L651.4,102.0 L659.0,101.8 L666.6,101.5 L674.2,101.3 L681.9,101.2 L689.5,101.0 L697.1,100.9 L704.8,100.7 L712.4,100.6 L720.0,100.5" fill="none" stroke="#864824" stroke-width="3" />
+<line x1="415.0" y1="158.0" x2="415.0" y2="390.0" stroke="#879ca3" stroke-width="1.5" stroke-dasharray="3 4"/>
+<text x="423.0" y="372.6" font-size="15" font-weight="bold" fill="#864824" text-anchor="start" >20%</text>
+<text x="125.2" y="129.0" font-size="16" font-weight="bold" fill="#864824" text-anchor="start" >AI-drafted replacements</text>
+<path d="M110.0,375.5 L117.6,375.4 L125.2,375.0 L132.9,374.4 L140.5,373.6 L148.1,372.5 L155.8,371.2 L163.4,369.7 L171.0,368.0 L178.6,366.0 L186.2,363.8 L193.9,361.5 L201.5,358.9 L209.1,356.1 L216.8,353.1 L224.4,350.0 L232.0,346.6 L239.6,343.1 L247.2,339.5 L254.9,335.7 L262.5,331.8 L270.1,327.7 L277.8,323.5 L285.4,319.2 L293.0,314.8 L300.6,310.3 L308.2,305.7 L315.9,301.0 L323.5,296.3 L331.1,291.5 L338.8,286.7 L346.4,281.9 L354.0,277.0 L361.6,272.1 L369.2,267.2 L376.9,262.2 L384.5,257.3 L392.1,252.5 L399.8,247.6 L407.4,242.8 L415.0,238.0 L422.6,233.2 L430.2,228.5 L437.9,223.9 L445.5,219.3 L453.1,214.8 L460.8,210.4 L468.4,206.0 L476.0,201.8 L483.6,197.6 L491.2,193.5 L498.9,189.5 L506.5,185.6 L514.1,181.8 L521.8,178.1 L529.4,174.5 L537.0,171.0 L544.6,167.6 L552.2,164.4 L559.9,161.2 L567.5,158.1 L575.1,155.2 L582.8,152.3 L590.4,149.6 L598.0,146.9 L605.6,144.4 L613.2,141.9 L620.9,139.6 L628.5,137.3 L636.1,135.2 L643.8,133.1 L651.4,131.2 L659.0,129.3 L666.6,127.5 L674.2,125.8 L681.9,124.2 L689.5,122.7 L697.1,121.2 L704.8,119.9 L712.4,118.6 L720.0,117.3" fill="none" stroke="#086452" stroke-width="3" stroke-dasharray="8 6" />
+<line x1="567.5" y1="158.0" x2="567.5" y2="390.0" stroke="#879ca3" stroke-width="1.5" stroke-dasharray="3 4"/>
+<text x="575.5" y="372.6" font-size="15" font-weight="bold" fill="#086452" text-anchor="start" >30%</text>
+<text x="506.5" y="259.5" font-size="16" font-weight="bold" fill="#086452" text-anchor="start" >AI-polished originals</text>
+</g></svg>

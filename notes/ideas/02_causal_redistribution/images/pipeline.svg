@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="292" viewBox="0 0 960 292" role="img" aria-labelledby="title desc">
+  <title id="title">From campus articles to one estimate per seed</title>
+  <desc id="desc">Six steps in a row: campus articles supply reasons and briefs; a block bank holds 64 pairs per block; forecasts are frozen before training; paired branches reverse the winners; held-out answers are coded blind to arm; a seed-level estimate gives a t interval across seeds. The last three steps repeat for every seed.</desc>
+  <rect width="960" height="292" fill="#fcfdfb"/>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#879ca3"/>
+    </marker>
+  </defs>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#153449">
+    <text x="24" y="40" font-size="22" font-weight="bold">From campus articles to one estimate per seed</text>
+    <text x="24" y="68" font-size="16">Pipeline of the experiment. Steps in teal repeat for every training seed.</text>
+
+    <g stroke-width="1.5">
+      <rect x="24" y="96" width="132" height="120" rx="8" fill="#e9eff3" stroke="#879ca3"/>
+      <rect x="180" y="96" width="132" height="120" rx="8" fill="#e9eff3" stroke="#879ca3"/>
+      <rect x="336" y="96" width="132" height="120" rx="8" fill="#e9eff3" stroke="#879ca3"/>
+      <rect x="492" y="96" width="132" height="120" rx="8" fill="#eef4f1" stroke="#086452"/>
+      <rect x="648" y="96" width="132" height="120" rx="8" fill="#eef4f1" stroke="#086452"/>
+      <rect x="804" y="96" width="132" height="120" rx="8" fill="#eef4f1" stroke="#086452"/>
+    </g>
+
+    <g stroke="#879ca3" stroke-width="2" fill="none" marker-end="url(#arrow)">
+      <path d="M158 156 H178"/>
+      <path d="M314 156 H334"/>
+      <path d="M470 156 H490"/>
+      <path d="M626 156 H646"/>
+      <path d="M782 156 H802"/>
+    </g>
+
+    <g text-anchor="middle" font-size="15">
+      <text x="90" y="132" font-weight="bold">Campus</text>
+      <text x="90" y="152" font-weight="bold">articles</text>
+      <text x="90" y="182">reasons,</text>
+      <text x="90" y="200">briefs</text>
+
+      <text x="246" y="132" font-weight="bold">Block bank</text>
+      <text x="246" y="182">64 pairs</text>
+      <text x="246" y="200">per block</text>
+
+      <text x="402" y="132" font-weight="bold">Frozen</text>
+      <text x="402" y="152" font-weight="bold">forecasts</text>
+      <text x="402" y="182">before</text>
+      <text x="402" y="200">training</text>
+
+      <text x="558" y="132" font-weight="bold">Paired</text>
+      <text x="558" y="152" font-weight="bold">branches</text>
+      <text x="558" y="182">winners</text>
+      <text x="558" y="200">reversed</text>
+
+      <text x="714" y="132" font-weight="bold">Held-out</text>
+      <text x="714" y="152" font-weight="bold">answers</text>
+      <text x="714" y="182">coded blind</text>
+      <text x="714" y="200">to arm</text>
+
+      <text x="870" y="132" font-weight="bold">Seed-level</text>
+      <text x="870" y="152" font-weight="bold">estimate</text>
+      <text x="870" y="182">t interval</text>
+      <text x="870" y="200">across seeds</text>
+    </g>
+
+    <path d="M492 230 V240 H936 V230" fill="none" stroke="#086452" stroke-width="2"/>
+    <text x="714" y="266" font-size="16" text-anchor="middle" fill="#086452">Repeated for every seed</text>
+  </g>
+</svg>

@@ -8,6 +8,10 @@ We are glad that you are here!
 
 In this project, we use web scraping and natural language processing to measure the diversity of ideas in colleges. We want to determine whether there is a relationship between the diversity of ideas and the size or prestige of the college. We scrape the opinion section of college newspapers and use word vectors to calculate the similarity between words. 
 
+## Research documentation
+
+The proposal under active development, [proposal 03 on conditional arguments](docs/README.md), lives in `docs/`. The other six proposals, their shared references, reviews and exploratory notes are kept in [notes/ideas](notes/ideas/README.md), and the [research agenda](notes/ideas/research_agenda.md) explains how they fit together.
+
 ## Usage
 
 An example usage of the project is shown below.

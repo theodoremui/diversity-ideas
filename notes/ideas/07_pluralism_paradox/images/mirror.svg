@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="430" viewBox="0 0 900 430" role="img" aria-labelledby="title desc">
+  <title id="title">Talk about perspectives rose; balance markers fell</title>
+  <desc id="desc">Two line charts of real lexicon counts per 10,000 words in campus opinion writing, seven campuses, Stanford excluded, unadjusted, in three-year bins centered on 2011, 2014, 2017, 2020 and 2023 (36,456 articles deduplicated by URL). Left: statements about perspectives (such as many perspectives, viewpoint diversity, nuanced, reasonable people) rise from 0.58 to 1.14, while balance markers (on the other hand, that said, to be fair, both sides, admittedly) fall from 2.03 to 1.36. Right: diversity vocabulary (diversity, inclusion, inclusive, equity, belonging, marginalized) rises from 2.73 to 9.09.</desc>
+  <rect width="900" height="430" fill="#fcfdfb"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="24" y="44" font-size="22" font-weight="bold" fill="#153449">Talk about perspectives rose; balance markers fell</text>
+    <text x="24" y="72" font-size="16" fill="#153449">Real counts per 10,000 words, seven campuses, Stanford excluded, unadjusted</text>
+
+    <!-- Left panel: y(v) = 340 - 84 v -->
+    <g stroke="#a8babe" stroke-width="1" stroke-dasharray="3 4">
+      <line x1="92" y1="298" x2="404" y2="298"/>
+      <line x1="92" y1="256" x2="404" y2="256"/>
+      <line x1="92" y1="214" x2="404" y2="214"/>
+      <line x1="92" y1="172" x2="404" y2="172"/>
+      <line x1="92" y1="130" x2="404" y2="130"/>
+    </g>
+    <g stroke="#879ca3" stroke-width="1.5">
+      <line x1="92" y1="122" x2="92" y2="340"/>
+      <line x1="92" y1="340" x2="404" y2="340"/>
+    </g>
+    <g font-size="15" fill="#153449" text-anchor="end">
+      <text x="84" y="345">0</text>
+      <text x="84" y="303">0.5</text>
+      <text x="84" y="261">1.0</text>
+      <text x="84" y="219">1.5</text>
+      <text x="84" y="177">2.0</text>
+      <text x="84" y="135">2.5</text>
+    </g>
+    <text x="0" y="0" font-size="15" fill="#153449" text-anchor="middle" transform="translate(40 231) rotate(-90)">Per 10,000 words</text>
+    <g font-size="15" fill="#153449" text-anchor="middle">
+      <text x="116" y="362">2011</text>
+      <text x="182" y="362">2014</text>
+      <text x="248" y="362">2017</text>
+      <text x="314" y="362">2020</text>
+      <text x="380" y="362">2023</text>
+      <text x="248" y="388">Year (three-year bins)</text>
+    </g>
+    <polyline points="116,169.5 182,198.0 248,193.0 314,226.6 380,225.8" fill="none" stroke="#864824" stroke-width="3"/>
+    <g fill="#864824">
+      <circle cx="116" cy="169.5" r="4"/><circle cx="182" cy="198.0" r="4"/><circle cx="248" cy="193.0" r="4"/><circle cx="314" cy="226.6" r="4"/><circle cx="380" cy="225.8" r="4"/>
+    </g>
+    <polyline points="116,291.3 182,283.7 248,261.9 314,280.4 380,244.2" fill="none" stroke="#086452" stroke-width="3"/>
+    <g fill="#086452">
+      <circle cx="116" cy="291.3" r="4"/><circle cx="182" cy="283.7" r="4"/><circle cx="248" cy="261.9" r="4"/><circle cx="314" cy="280.4" r="4"/><circle cx="380" cy="244.2" r="4"/>
+    </g>
+    <text x="200" y="160" font-size="16" font-weight="bold" fill="#864824">Balance markers</text>
+    <text x="160" y="320" font-size="16" font-weight="bold" fill="#086452">About perspectives</text>
+    <text x="116" y="157" font-size="15" fill="#864824" text-anchor="middle">2.03</text>
+    <text x="116" y="318" font-size="15" fill="#086452" text-anchor="middle">0.58</text>
+    <text x="390" y="230" font-size="15" fill="#864824">1.36</text>
+    <text x="390" y="250" font-size="15" fill="#086452">1.14</text>
+
+    <!-- Right panel: y(v) = 340 - 21 v -->
+    <g stroke="#a8babe" stroke-width="1" stroke-dasharray="3 4">
+      <line x1="540" y1="298" x2="852" y2="298"/>
+      <line x1="540" y1="256" x2="852" y2="256"/>
+      <line x1="540" y1="214" x2="852" y2="214"/>
+      <line x1="540" y1="172" x2="852" y2="172"/>
+      <line x1="540" y1="130" x2="852" y2="130"/>
+    </g>
+    <g stroke="#879ca3" stroke-width="1.5">
+      <line x1="540" y1="122" x2="540" y2="340"/>
+      <line x1="540" y1="340" x2="852" y2="340"/>
+    </g>
+    <g font-size="15" fill="#153449" text-anchor="end">
+      <text x="532" y="345">0</text>
+      <text x="532" y="303">2</text>
+      <text x="532" y="261">4</text>
+      <text x="532" y="219">6</text>
+      <text x="532" y="177">8</text>
+      <text x="532" y="135">10</text>
+    </g>
+    <text x="0" y="0" font-size="15" fill="#153449" text-anchor="middle" transform="translate(496 231) rotate(-90)">Per 10,000 words</text>
+    <g font-size="15" fill="#153449" text-anchor="middle">
+      <text x="564" y="362">2011</text>
+      <text x="630" y="362">2014</text>
+      <text x="696" y="362">2017</text>
+      <text x="762" y="362">2020</text>
+      <text x="828" y="362">2023</text>
+      <text x="696" y="388">Year (three-year bins)</text>
+    </g>
+    <polyline points="564,282.7 630,258.3 696,156.0 762,165.5 828,149.1" fill="none" stroke="#153449" stroke-width="3"/>
+    <g fill="#153449">
+      <circle cx="564" cy="282.7" r="4"/><circle cx="630" cy="258.3" r="4"/><circle cx="696" cy="156.0" r="4"/><circle cx="762" cy="165.5" r="4"/><circle cx="828" cy="149.1" r="4"/>
+    </g>
+    <text x="580" y="320" font-size="16" font-weight="bold" fill="#153449">Diversity vocabulary</text>
+    <text x="564" y="273" font-size="15" fill="#153449" text-anchor="middle">2.73</text>
+    <text x="838" y="154" font-size="15" fill="#153449">9.09</text>
+  </g>
+</svg>

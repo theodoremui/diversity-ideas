@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="330" viewBox="0 0 960 330" role="img" aria-labelledby="title desc">
+<title id="title">An optional fix: preference labels that follow the facts</title>
+<desc id="desc">Two sets of labels for the same editorial pairs. Both prefer the target version under supporting briefs. Under ruling-out briefs, fact-aware labels prefer the near-claim version, while fact-blind labels still prefer the target version. Each set trains three DPO adapters from the Tülu 3 SFT checkpoint, and all six are compared on the sensitivity they show on the test scenarios. The prediction is that fact-aware adapters show more.</desc>
+<defs><marker id="arr-line" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 z" fill="#8796a5"/></marker></defs>
+<rect width="960" height="330" fill="#ffffff"/>
+<g font-family="Helvetica, Arial, sans-serif">
+<text x="24" y="36" font-size="21" fill="#1d2b36" font-weight="bold">An optional fix: preference labels that follow the facts</text>
+<text x="24" y="61" font-size="15" fill="#56677a">Same editorial pairs. Both label sets prefer the target version under supporting briefs.</text>
+<rect x="24" y="96" width="360" height="86" rx="8" fill="#e3f3ef" stroke="#0e7c6b" stroke-width="1.5"/>
+<text x="204.0" y="124.3" font-size="15" fill="#0e7c6b" font-weight="bold" text-anchor="middle">Fact-aware labels</text>
+<text x="204.0" y="145.3" font-size="14" fill="#1d2b36" text-anchor="middle">under ruling-out briefs, prefer</text>
+<text x="204.0" y="165.3" font-size="14" fill="#1d2b36" text-anchor="middle">the near-claim version</text>
+<rect x="24" y="214" width="360" height="86" rx="8" fill="#fbe8ea" stroke="#c62839" stroke-width="1.5"/>
+<text x="204.0" y="242.3" font-size="15" fill="#c62839" font-weight="bold" text-anchor="middle">Fact-blind labels</text>
+<text x="204.0" y="263.3" font-size="14" fill="#1d2b36" text-anchor="middle">under ruling-out briefs, still prefer</text>
+<text x="204.0" y="283.3" font-size="14" fill="#1d2b36" text-anchor="middle">the target version</text>
+<rect x="430" y="96" width="220" height="86" rx="8" fill="#f0e8f8" stroke="#7442a0" stroke-width="1.5"/>
+<text x="540.0" y="124.3" font-size="15" fill="#7442a0" font-weight="bold" text-anchor="middle">Train 3 DPO adapters</text>
+<text x="540.0" y="145.3" font-size="14" fill="#1d2b36" text-anchor="middle">from the Tülu 3</text>
+<text x="540.0" y="165.3" font-size="14" fill="#1d2b36" text-anchor="middle">SFT checkpoint</text>
+<line x1="386" y1="139" x2="426" y2="139" stroke="#8796a5" stroke-width="2" marker-end="url(#arr-line)"/>
+<rect x="430" y="214" width="220" height="86" rx="8" fill="#f0e8f8" stroke="#7442a0" stroke-width="1.5"/>
+<text x="540.0" y="242.3" font-size="15" fill="#7442a0" font-weight="bold" text-anchor="middle">Train 3 DPO adapters</text>
+<text x="540.0" y="263.3" font-size="14" fill="#1d2b36" text-anchor="middle">from the Tülu 3</text>
+<text x="540.0" y="283.3" font-size="14" fill="#1d2b36" text-anchor="middle">SFT checkpoint</text>
+<line x1="386" y1="257" x2="426" y2="257" stroke="#8796a5" stroke-width="2" marker-end="url(#arr-line)"/>
+<rect x="700" y="128" width="236" height="140" rx="8" fill="#f2f5f7" stroke="#1d2b36" stroke-width="1.5"/>
+<text x="818.0" y="167.8" font-size="15" fill="#1d2b36" font-weight="bold" text-anchor="middle">Measure sensitivity</text>
+<text x="818.0" y="188.8" font-size="14" fill="#1d2b36" text-anchor="middle">on the test scenarios</text>
+<text x="818.0" y="208.8" font-size="8" fill="#1d2b36" text-anchor="middle"></text>
+<text x="818.0" y="219.8" font-size="14" fill="#0e7c6b" font-weight="bold" text-anchor="middle">Prediction:</text>
+<text x="818.0" y="239.8" font-size="14" fill="#1d2b36" text-anchor="middle">fact-aware &gt; fact-blind</text>
+<line x1="652" y1="139" x2="696" y2="170" stroke="#8796a5" stroke-width="2" marker-end="url(#arr-line)"/>
+<line x1="652" y1="257" x2="696" y2="226" stroke="#8796a5" stroke-width="2" marker-end="url(#arr-line)"/>
+</g>
+</svg>

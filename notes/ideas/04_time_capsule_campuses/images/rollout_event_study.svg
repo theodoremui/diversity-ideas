@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="560" viewBox="0 0 900 560" role="img" aria-labelledby="title desc">
+<title id="title">Rollout event study on capsule residuals</title><desc id="desc">Illustrative event study. Horizontal axis: semesters relative to the semester a campus gave every student an AI account, from minus 6 to plus 4. Vertical axis: effect on campus distinctiveness residuals in residual spreads, compared with campuses not yet treated. Pre-rollout effects are near zero; after adoption they fall to about minus one spread, with 90 percent intervals.</desc>
+<rect width="900" height="560" fill="#fcfdfb"/>
+<g font-family="Arial, Helvetica, sans-serif">
+<text x="32.0" y="44.0" font-size="23" font-weight="bold" fill="#153449" text-anchor="start" >Rollout event study on capsule residuals</text>
+<text x="32.0" y="72.0" font-size="16" fill="#4a6470" text-anchor="start" >Illustrative, hypothetical values; controls are campuses not yet treated</text>
+<line x1="140" y1="425.0" x2="700" y2="425.0" stroke="#dfe7e9" stroke-width="1"/>
+<text x="130.0" y="430.0" font-size="15" fill="#153449" text-anchor="end" >-1.5</text>
+<line x1="140" y1="350.0" x2="700" y2="350.0" stroke="#dfe7e9" stroke-width="1"/>
+<text x="130.0" y="355.0" font-size="15" fill="#153449" text-anchor="end" >-1.0</text>
+<line x1="140" y1="275.0" x2="700" y2="275.0" stroke="#dfe7e9" stroke-width="1"/>
+<text x="130.0" y="280.0" font-size="15" fill="#153449" text-anchor="end" >-0.5</text>
+<line x1="140" y1="200.0" x2="700" y2="200.0" stroke="#dfe7e9" stroke-width="1"/>
+<text x="130.0" y="205.0" font-size="15" fill="#153449" text-anchor="end" >0.0</text>
+<line x1="140" y1="125.0" x2="700" y2="125.0" stroke="#dfe7e9" stroke-width="1"/>
+<text x="130.0" y="130.0" font-size="15" fill="#153449" text-anchor="end" >0.5</text>
+<line x1="140" y1="200.0" x2="700" y2="200.0" stroke="#879ca3" stroke-width="2"/>
+<line x1="140" y1="440" x2="700" y2="440" stroke="#153449" stroke-width="1.5"/>
+<line x1="140" y1="110" x2="140" y2="440" stroke="#153449" stroke-width="1.5"/>
+<text x="170.0" y="464.0" font-size="15" fill="#153449" text-anchor="middle" >-6</text>
+<text x="220.0" y="464.0" font-size="15" fill="#153449" text-anchor="middle" >-5</text>
+<text x="270.0" y="464.0" font-size="15" fill="#153449" text-anchor="middle" >-4</text>
+<text x="320.0" y="464.0" font-size="15" fill="#153449" text-anchor="middle" >-3</text>
+<text x="370.0" y="464.0" font-size="15" fill="#153449" text-anchor="middle" >-2</text>
+<text x="420.0" y="464.0" font-size="15" fill="#153449" text-anchor="middle" >-1</text>
+<text x="470.0" y="464.0" font-size="15" fill="#153449" text-anchor="middle" >0</text>
+<text x="520.0" y="464.0" font-size="15" fill="#153449" text-anchor="middle" >1</text>
+<text x="570.0" y="464.0" font-size="15" fill="#153449" text-anchor="middle" >2</text>
+<text x="620.0" y="464.0" font-size="15" fill="#153449" text-anchor="middle" >3</text>
+<text x="670.0" y="464.0" font-size="15" fill="#153449" text-anchor="middle" >4</text>
+<text x="420.0" y="496.0" font-size="16" font-weight="bold" fill="#153449" text-anchor="middle" >Semesters relative to campus-wide AI access</text>
+<text x="0.0" y="0.0" font-size="16" font-weight="bold" fill="#153449" text-anchor="middle" transform="translate(62,275.0) rotate(-90)">Effect on residual (backtest SDs)</text>
+<line x1="445.0" y1="110" x2="445.0" y2="440" stroke="#b03a2e" stroke-width="2" stroke-dasharray="6 5"/>
+<text x="455.0" y="128.0" font-size="15" font-weight="bold" fill="#b03a2e" text-anchor="start" >AI accounts for all students</text>
+<line x1="170.0" y1="245.0" x2="170.0" y2="131.0" stroke="#879ca3" stroke-width="2.5"/>
+<circle cx="170.0" cy="188.0" r="6" fill="#153449"/>
+<line x1="220.0" y1="258.5" x2="220.0" y2="156.5" stroke="#879ca3" stroke-width="2.5"/>
+<circle cx="220.0" cy="207.5" r="6" fill="#153449"/>
+<line x1="270.0" y1="233.0" x2="270.0" y2="137.0" stroke="#879ca3" stroke-width="2.5"/>
+<circle cx="270.0" cy="185.0" r="6" fill="#153449"/>
+<line x1="320.0" y1="251.0" x2="320.0" y2="161.0" stroke="#879ca3" stroke-width="2.5"/>
+<circle cx="320.0" cy="206.0" r="6" fill="#153449"/>
+<line x1="370.0" y1="237.5" x2="370.0" y2="153.5" stroke="#879ca3" stroke-width="2.5"/>
+<circle cx="370.0" cy="195.5" r="6" fill="#153449"/>
+<circle cx="420.0" cy="200.0" r="6" fill="#fcfdfb" stroke="#153449" stroke-width="2"/>
+<line x1="470.0" y1="297.5" x2="470.0" y2="207.5" stroke="#086452" stroke-width="2.5"/>
+<circle cx="470.0" cy="252.5" r="6" fill="#086452"/>
+<line x1="520.0" y1="359.0" x2="520.0" y2="257.0" stroke="#086452" stroke-width="2.5"/>
+<circle cx="520.0" cy="308.0" r="6" fill="#086452"/>
+<line x1="570.0" y1="399.5" x2="570.0" y2="285.5" stroke="#086452" stroke-width="2.5"/>
+<circle cx="570.0" cy="342.5" r="6" fill="#086452"/>
+<line x1="620.0" y1="419.0" x2="620.0" y2="287.0" stroke="#086452" stroke-width="2.5"/>
+<circle cx="620.0" cy="353.0" r="6" fill="#086452"/>
+<line x1="670.0" y1="435.5" x2="670.0" y2="279.5" stroke="#086452" stroke-width="2.5"/>
+<circle cx="670.0" cy="357.5" r="6" fill="#086452"/>
+<text x="730.0" y="197.5" font-size="16" font-weight="bold" fill="#153449" text-anchor="start" >Pre-rollout:</text>
+<text x="730.0" y="219.5" font-size="16" fill="#153449" text-anchor="start" >near zero</text>
+<text x="730.0" y="362.5" font-size="16" font-weight="bold" fill="#086452" text-anchor="start" >By semester 2:</text>
+<text x="730.0" y="384.5" font-size="16" fill="#086452" text-anchor="start" >about -1 SD</text>
+<text x="730.0" y="272.5" font-size="15" fill="#4a6470" text-anchor="start" >Open point:</text>
+<text x="730.0" y="292.5" font-size="15" fill="#4a6470" text-anchor="start" >reference (-1)</text>
+<text x="730.0" y="312.5" font-size="15" fill="#4a6470" text-anchor="start" >Bars: 90% intervals</text>
+</g></svg>

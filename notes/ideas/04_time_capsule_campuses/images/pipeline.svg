@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="520" viewBox="0 0 960 520" role="img" aria-labelledby="title desc">
+<title id="title">Method pipeline for one origin and target year</title><desc id="desc">Numbered steps on a grid. Past real pages tune a time capsule, which passes a lookahead audit. Slot blueprints from the target year's real pages drive generation. Real and generated pages for the target year are scored, residuals are computed per campus-semester, and a calibrated test that uses the 2014 to 2022 backtests gives an effect or a bound.</desc>
+<rect width="960" height="520" fill="#fcfdfb"/>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#153449"/></marker><marker id="ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#879ca3"/></marker></defs>
+<g font-family="Arial, Helvetica, sans-serif">
+<text x="32.0" y="44.0" font-size="23" font-weight="bold" fill="#153449" text-anchor="start" >Method pipeline for one target year</text>
+<text x="32.0" y="72.0" font-size="16" fill="#4a6470" text-anchor="start" >Follow the numbers; the dashed box is the calibration input</text>
+<rect x="28" y="100" width="196" height="96" rx="8" fill="#eef4f1" stroke="#086452" stroke-width="1.6"/>
+<text x="126.0" y="142.2" font-size="16" font-weight="bold" fill="#153449" text-anchor="middle" >1  Past real pages</text>
+<text x="126.0" y="165.8" font-size="15" fill="#153449" text-anchor="middle" >four years to origin</text>
+<rect x="264" y="100" width="196" height="96" rx="8" fill="#eef4f1" stroke="#086452" stroke-width="1.6"/>
+<text x="362.0" y="142.2" font-size="16" font-weight="bold" fill="#153449" text-anchor="middle" >2  Time capsule</text>
+<text x="362.0" y="165.8" font-size="15" fill="#153449" text-anchor="middle" >dated base + tuning</text>
+<rect x="500" y="100" width="196" height="96" rx="8" fill="#eef4f1" stroke="#086452" stroke-width="1.6"/>
+<text x="598.0" y="142.2" font-size="16" font-weight="bold" fill="#153449" text-anchor="middle" >3  Lookahead audit</text>
+<text x="598.0" y="165.8" font-size="15" fill="#153449" text-anchor="middle" >membership test</text>
+<rect x="736" y="100" width="196" height="96" rx="8" fill="#eef4f1" stroke="#086452" stroke-width="1.6"/>
+<text x="834.0" y="142.2" font-size="16" font-weight="bold" fill="#153449" text-anchor="middle" >Target-year pages</text>
+<text x="834.0" y="165.8" font-size="15" fill="#153449" text-anchor="middle" >observed, real</text>
+<rect x="264" y="236" width="196" height="96" rx="8" fill="#e9eff3" stroke="#879ca3" stroke-width="1.6"/>
+<text x="362.0" y="278.2" font-size="16" font-weight="bold" fill="#153449" text-anchor="middle" >4  Slot blueprints</text>
+<text x="362.0" y="301.8" font-size="15" fill="#153449" text-anchor="middle" >from target year</text>
+<rect x="500" y="236" width="196" height="96" rx="8" fill="#f6eee8" stroke="#864824" stroke-width="1.6"/>
+<text x="598.0" y="278.2" font-size="16" font-weight="bold" fill="#153449" text-anchor="middle" >5  Generate pages</text>
+<text x="598.0" y="301.8" font-size="15" fill="#153449" text-anchor="middle" >one per slot, R = 3</text>
+<rect x="736" y="236" width="196" height="96" rx="8" fill="#e9eff3" stroke="#879ca3" stroke-width="1.6"/>
+<text x="834.0" y="278.2" font-size="16" font-weight="bold" fill="#153449" text-anchor="middle" >6  Score both</text>
+<text x="834.0" y="301.8" font-size="15" fill="#153449" text-anchor="middle" >real and simulated</text>
+<rect x="264" y="372" width="196" height="96" rx="8" fill="#e9eff3" stroke="#879ca3" stroke-width="1.6" stroke-dasharray="5 4"/>
+<text x="362.0" y="414.2" font-size="16" font-weight="bold" fill="#153449" text-anchor="middle" >Backtests 2014–2022</text>
+<text x="362.0" y="437.8" font-size="15" fill="#153449" text-anchor="middle" >residual band</text>
+<rect x="500" y="372" width="196" height="96" rx="8" fill="#e9eff3" stroke="#b03a2e" stroke-width="1.6"/>
+<text x="598.0" y="414.2" font-size="16" font-weight="bold" fill="#153449" text-anchor="middle" >8  Calibrated test</text>
+<text x="598.0" y="437.8" font-size="15" fill="#153449" text-anchor="middle" >effect or bound</text>
+<rect x="736" y="372" width="196" height="96" rx="8" fill="#e9eff3" stroke="#879ca3" stroke-width="1.6"/>
+<text x="834.0" y="414.2" font-size="16" font-weight="bold" fill="#153449" text-anchor="middle" >7  Residuals</text>
+<text x="834.0" y="437.8" font-size="15" fill="#153449" text-anchor="middle" >per campus-semester</text>
+<line x1="224.0" y1="148.0" x2="262.0" y2="148.0" stroke="#153449" stroke-width="2" marker-end="url(#ah)"/>
+<line x1="460.0" y1="148.0" x2="498.0" y2="148.0" stroke="#153449" stroke-width="2" marker-end="url(#ah)"/>
+<line x1="598.0" y1="196.0" x2="598.0" y2="234.0" stroke="#153449" stroke-width="2" marker-end="url(#ah)"/>
+<line x1="834.0" y1="196.0" x2="834.0" y2="234.0" stroke="#153449" stroke-width="2" marker-end="url(#ah)"/>
+<line x1="460.0" y1="284.0" x2="498.0" y2="284.0" stroke="#153449" stroke-width="2" marker-end="url(#ah)"/>
+<line x1="696.0" y1="284.0" x2="734.0" y2="284.0" stroke="#153449" stroke-width="2" marker-end="url(#ah)"/>
+<line x1="834.0" y1="332.0" x2="834.0" y2="370.0" stroke="#153449" stroke-width="2" marker-end="url(#ah)"/>
+<line x1="736.0" y1="420.0" x2="698.0" y2="420.0" stroke="#153449" stroke-width="2" marker-end="url(#ah)"/>
+<line x1="460.0" y1="420.0" x2="498.0" y2="420.0" stroke="#879ca3" stroke-width="2" marker-end="url(#ahg)"/>
+</g></svg>

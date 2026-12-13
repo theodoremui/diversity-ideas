@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="420" viewBox="0 0 960 420" role="img" aria-labelledby="title desc">
+  <title id="title">Slope inflates, curvature homogenizes</title>
+  <desc id="desc">Schematic with no data, three panels; B and C show a case where feasible change is aligned with the position axes. Open circles are drafts and filled dots expected revisions. A, slope inflates: on axes of substance and signals, a writer's draft sits inside a tall ellipse of feasible change G. The judge's slope beta points mostly toward substance, about 27 degrees above horizontal, but the mean response, approximately t times G times beta, points mostly toward signals, about 75 degrees above horizontal. B, concavity contracts: five drafts around a preferred essay, drawn as a star inside contour rings, each move inward, so writers end closer. C, rarity expands: five drafts around the peer average each move outward, so writers end farther apart.</desc>
+  <rect width="960" height="420" fill="#fcfdfb"/>
+  <defs>
+    <marker id="ah" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#153449"/></marker>
+    <marker id="at" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#086452"/></marker>
+    <marker id="ag" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#879ca3"/></marker>
+  </defs>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="24" y="44" font-size="22" font-weight="bold" fill="#153449">Slope inflates, curvature homogenizes</text>
+    <text x="24" y="72" font-size="16" fill="#153449">Schematic, no data; B and C show an aligned case</text>
+    <circle cx="664" cy="67" r="7" fill="#fcfdfb" stroke="#879ca3" stroke-width="2"/>
+    <text x="678" y="72" font-size="15" fill="#153449">Draft</text>
+    <circle cx="742" cy="67" r="5" fill="#086452"/>
+    <text x="754" y="72" font-size="15" fill="#153449">Expected revision</text>
+
+    <!-- Panel titles -->
+    <g font-size="17" font-weight="bold" fill="#153449">
+      <text x="24" y="108">A. Slope inflates</text>
+      <text x="336" y="108">B. Concavity contracts</text>
+      <text x="648" y="108">C. Rarity expands</text>
+    </g>
+
+    <!-- Axes -->
+    <g stroke="#879ca3" stroke-width="1.5" fill="none">
+      <line x1="58" y1="350" x2="300" y2="350" marker-end="url(#ag)"/>
+      <line x1="58" y1="350" x2="58" y2="128" marker-end="url(#ag)"/>
+      <line x1="370" y1="350" x2="608" y2="350" marker-end="url(#ag)"/>
+      <line x1="370" y1="350" x2="370" y2="128" marker-end="url(#ag)"/>
+      <line x1="682" y1="350" x2="920" y2="350" marker-end="url(#ag)"/>
+      <line x1="682" y1="350" x2="682" y2="128" marker-end="url(#ag)"/>
+    </g>
+    <g font-size="15" fill="#153449">
+      <text x="300" y="374" text-anchor="end">Substance</text>
+      <text x="608" y="374" text-anchor="end">Position 1</text>
+      <text x="920" y="374" text-anchor="end">Position 1</text>
+      <text x="0" y="0" text-anchor="middle" transform="translate(40 240) rotate(-90)">Signals</text>
+      <text x="0" y="0" text-anchor="middle" transform="translate(352 240) rotate(-90)">Position 2</text>
+      <text x="0" y="0" text-anchor="middle" transform="translate(664 240) rotate(-90)">Position 2</text>
+    </g>
+
+    <!-- Panel A -->
+    <ellipse cx="146" cy="240" rx="32" ry="96" transform="rotate(3 146 240)" fill="#f6eee8" stroke="#864824" stroke-width="1.5"/>
+    <line x1="146" y1="240" x2="244" y2="190.1" stroke="#879ca3" stroke-width="2.5" marker-end="url(#ag)"/>
+    <line x1="146" y1="240" x2="169.8" y2="151.1" stroke="#086452" stroke-width="2.5" marker-end="url(#at)"/>
+    <circle cx="146" cy="240" r="7" fill="#fcfdfb" stroke="#879ca3" stroke-width="2"/>
+    <text x="146" y="268" font-size="15" fill="#153449" text-anchor="middle">Draft</text>
+    <text x="196" y="240" font-size="15" fill="#153449">Judge pays β</text>
+    <text x="182" y="158" font-size="15" font-weight="bold" fill="#086452">Response ≈ tGβ</text>
+    <g font-size="15" fill="#864824">
+      <text x="190" y="300">Feasible</text>
+      <text x="190" y="318">change G</text>
+    </g>
+
+    <!-- Panel B -->
+    <g fill="none" stroke="#a8babe" stroke-width="1.5">
+      <circle cx="490" cy="236" r="16"/>
+      <circle cx="490" cy="236" r="32"/>
+      <circle cx="490" cy="236" r="48"/>
+    </g>
+    <polygon points="490,226 492.35,232.76 499.51,232.91 493.8,237.24 495.88,244.09 490,240 484.12,244.09 486.2,237.24 480.49,232.91 487.65,232.76" fill="#b03a2e"/>
+    <text x="490" y="138" font-size="15" font-weight="bold" fill="#b03a2e" text-anchor="middle">Preferred essay</text>
+    <g stroke="#086452" stroke-width="2" marker-end="url(#at)">
+      <line x1="439.4" y1="166.4" x2="453.6" y2="185.8"/>
+      <line x1="540.6" y1="166.4" x2="526.4" y2="185.8"/>
+      <line x1="571.8" y1="262.6" x2="549.0" y2="255.2"/>
+      <line x1="490" y1="322" x2="490" y2="298"/>
+      <line x1="408.2" y1="262.6" x2="431.0" y2="255.2"/>
+    </g>
+    <g fill="#fcfdfb" stroke="#879ca3" stroke-width="2">
+      <circle cx="434.7" cy="159.9" r="7"/><circle cx="545.3" cy="159.9" r="7"/><circle cx="579.4" cy="265.0" r="7"/><circle cx="490" cy="330" r="7"/><circle cx="400.6" cy="265.0" r="7"/>
+    </g>
+    <g fill="#086452">
+      <circle cx="456.8" cy="190.4" r="5"/><circle cx="523.2" cy="190.4" r="5"/><circle cx="543.6" cy="253.4" r="5"/><circle cx="490" cy="292.4" r="5"/><circle cx="436.4" cy="253.4" r="5"/>
+    </g>
+    <text x="489" y="398" font-size="15" font-weight="bold" fill="#086452" text-anchor="middle">Writers end closer</text>
+
+    <!-- Panel C -->
+    <g stroke="#153449" stroke-width="2.5">
+      <line x1="794" y1="236" x2="810" y2="236"/>
+      <line x1="802" y1="228" x2="802" y2="244"/>
+    </g>
+    <text x="802" y="264" font-size="15" fill="#153449" text-anchor="middle">Peer average</text>
+    <g stroke="#086452" stroke-width="2" marker-end="url(#at)">
+      <line x1="802" y1="159" x2="802" y2="144"/>
+      <line x1="875.2" y1="212.2" x2="889.5" y2="207.6"/>
+      <line x1="847.3" y1="298.3" x2="856.1" y2="310.4"/>
+      <line x1="756.7" y1="298.3" x2="747.9" y2="310.4"/>
+      <line x1="728.8" y1="212.2" x2="714.5" y2="207.6"/>
+    </g>
+    <g fill="#fcfdfb" stroke="#879ca3" stroke-width="2">
+      <circle cx="802" cy="166" r="7"/><circle cx="868.6" cy="214.4" r="7"/><circle cx="843.1" cy="292.6" r="7"/><circle cx="760.9" cy="292.6" r="7"/><circle cx="735.4" cy="214.4" r="7"/>
+    </g>
+    <g fill="#086452">
+      <circle cx="802" cy="138" r="5"/><circle cx="895.2" cy="205.7" r="5"/><circle cx="859.6" cy="315.3" r="5"/><circle cx="744.4" cy="315.3" r="5"/><circle cx="708.8" cy="205.7" r="5"/>
+    </g>
+    <text x="801" y="398" font-size="15" font-weight="bold" fill="#086452" text-anchor="middle">Writers end farther apart</text>
+  </g>
+</svg>

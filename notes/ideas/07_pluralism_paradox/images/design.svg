@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="480" viewBox="0 0 960 480" role="img" aria-labelledby="title desc">
+  <title id="title">Score-only feedback, three rounds</title>
+  <desc id="desc">The E4 protocol. A writer drafts, then for three rounds writes three revisions, sees their scores (the control sees none) and keeps one, and two weeks later writes an unaided essay with no feedback. Ten op-ed arms: control, linear-signal, concave, rarity, desired-gains and reversal, plus four variants of the real judge J-open: score only, corrected, rubric-repaired, and the same score beside a critique, the only arm that adds text. The control, linear-signal and concave arms are crossed with a free or evidence-only revision constraint. Students write on 16 debates and adults on 8; a second task uses evidence summaries. A machine twin runs best-of-n or GRPO on the same drafts.</desc>
+  <rect width="960" height="480" fill="#fcfdfb"/>
+  <defs>
+    <marker id="ah" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#153449"/></marker>
+    <marker id="ag" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#879ca3"/></marker>
+  </defs>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="24" y="44" font-size="22" font-weight="bold" fill="#153449">Score-only feedback, three rounds</text>
+    <text x="24" y="72" font-size="16" fill="#153449">Writers choose among their own revisions; only the critique arm adds text</text>
+
+    <!-- Protocol band -->
+    <rect x="24" y="122" width="120" height="56" rx="8" fill="#e9eff3" stroke="#879ca3" stroke-width="1.5"/>
+    <text x="84" y="156" font-size="16" font-weight="bold" fill="#153449" text-anchor="middle">Draft</text>
+    <line x1="144" y1="150" x2="172" y2="150" stroke="#153449" stroke-width="2" marker-end="url(#ah)"/>
+
+    <rect x="176" y="94" width="540" height="116" rx="10" fill="#fcfdfb" stroke="#879ca3" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="192" y="115" font-size="15" font-weight="bold" fill="#153449">×3 rounds</text>
+    <g fill="#eef4f1" stroke="#086452" stroke-width="1.5">
+      <rect x="194" y="126" width="136" height="48" rx="6"/>
+      <rect x="360" y="126" width="172" height="48" rx="6"/>
+      <rect x="562" y="126" width="136" height="48" rx="6"/>
+    </g>
+    <g font-size="15" fill="#153449" text-anchor="middle">
+      <text x="262" y="155">3 revisions</text>
+      <text x="446" y="146">Scores</text>
+      <text x="446" y="165" font-size="14">none for control</text>
+      <text x="630" y="155">Keep 1</text>
+    </g>
+    <g stroke="#153449" stroke-width="2" marker-end="url(#ah)">
+      <line x1="330" y1="150" x2="356" y2="150"/>
+      <line x1="532" y1="150" x2="558" y2="150"/>
+    </g>
+    <path d="M630,174 C630,204 262,204 262,180" fill="none" stroke="#879ca3" stroke-width="2" marker-end="url(#ag)"/>
+    <line x1="716" y1="150" x2="744" y2="150" stroke="#153449" stroke-width="2" marker-end="url(#ah)"/>
+    <rect x="748" y="122" width="188" height="56" rx="8" fill="#e9eff3" stroke="#879ca3" stroke-width="1.5"/>
+    <g font-size="15" fill="#153449" text-anchor="middle">
+      <text x="842" y="146" font-weight="bold">Unaided essay</text>
+      <text x="842" y="166">at 2 weeks</text>
+    </g>
+
+    <!-- Arms, row 1 -->
+    <rect x="24" y="232" width="136" height="38" rx="19" fill="#ffffff" stroke="#153449" stroke-width="1.5"/>
+    <rect x="176" y="232" width="136" height="38" rx="19" fill="#e9eff3" stroke="#879ca3" stroke-width="1.5"/>
+    <rect x="328" y="232" width="136" height="38" rx="19" fill="#f6eee8" stroke="#864824" stroke-width="1.5"/>
+    <rect x="480" y="232" width="136" height="38" rx="19" fill="#eef4f1" stroke="#086452" stroke-width="1.5"/>
+    <rect x="632" y="232" width="136" height="38" rx="19" fill="#eef4f1" stroke="#086452" stroke-width="1.5"/>
+    <g font-size="15" fill="#153449" text-anchor="middle">
+      <text x="92" y="256">Control</text>
+      <text x="244" y="256">Linear-signal</text>
+      <text x="396" y="256">Concave</text>
+      <text x="548" y="256">Rarity</text>
+      <text x="700" y="256">Desired-gains</text>
+    </g>
+    <polyline points="24,276 24,284 464,284 464,276" fill="none" stroke="#b03a2e" stroke-width="1.5"/>
+    <text x="244" y="303" font-size="15" fill="#b03a2e" text-anchor="middle">× free or evidence-only revision</text>
+
+    <!-- Arms, row 2 -->
+    <rect x="24" y="316" width="136" height="38" rx="19" fill="#e9eff3" stroke="#879ca3" stroke-width="1.5"/>
+    <rect x="176" y="316" width="136" height="38" rx="19" fill="#e9eff3" stroke="#879ca3" stroke-width="1.5"/>
+    <rect x="328" y="316" width="136" height="38" rx="19" fill="#eef4f1" stroke="#086452" stroke-width="1.5"/>
+    <rect x="480" y="316" width="136" height="38" rx="19" fill="#e9eff3" stroke="#879ca3" stroke-width="1.5"/>
+    <rect x="632" y="316" width="136" height="38" rx="19" fill="#e9eff3" stroke="#879ca3" stroke-width="1.5"/>
+    <g font-size="15" fill="#153449" text-anchor="middle">
+      <text x="92" y="340">Reversal</text>
+      <text x="244" y="340">Score only</text>
+      <text x="396" y="340">Corrected</text>
+      <text x="548" y="340">Repaired</text>
+      <text x="700" y="340">+ Critique</text>
+    </g>
+    <polyline points="176,360 176,368 768,368 768,360" fill="none" stroke="#879ca3" stroke-width="1.5"/>
+    <text x="472" y="388" font-size="15" font-weight="bold" fill="#153449" text-anchor="middle">Real judge J-open</text>
+
+    <!-- Populations -->
+    <line x1="784" y1="232" x2="784" y2="392" stroke="#a8babe" stroke-width="1.5"/>
+    <g font-size="15" fill="#153449">
+      <text x="800" y="250" font-weight="bold">Students</text>
+      <text x="800" y="270">16 debates</text>
+      <text x="800" y="306" font-weight="bold">Adults</text>
+      <text x="800" y="326">8 debates</text>
+      <text x="800" y="362" font-weight="bold">Second task</text>
+      <text x="800" y="382">summaries</text>
+    </g>
+
+    <!-- Machine twin -->
+    <rect x="24" y="410" width="912" height="40" rx="8" fill="#fcfdfb" stroke="#879ca3" stroke-width="1.5"/>
+    <text x="480" y="436" font-size="16" fill="#153449" text-anchor="middle"><tspan font-weight="bold">Machine twin:</tspan> same drafts, best-of-n or GRPO</text>
+  </g>
+</svg>

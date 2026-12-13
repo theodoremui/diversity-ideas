@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="560" viewBox="0 0 900 560" role="img" aria-labelledby="title desc">
+<title id="title">Retention and leakage frontier</title>
+<desc id="desc">Toy simulation with seven communities and a gate that is right 85 percent of the time. Retention is plotted against leakage. Pool-Aware Merging with an abstaining hard gate traces a frontier from argmax routing (leakage 0.021, retention 0.85) down to zero leakage as its threshold rises. The posterior mixture (0.070, 0.556) and a soft weight-space gate (0.006, 0.239) lie inside the frontier, and arrows point to PAM settings that beat them on both axes. Slightly negative leakage estimates are drawn at zero. The uniform merge (0.012, 0.012) lies on the diagonal, where static merges sit when their experts are context-blind, as in this toy.</desc>
+<rect width="900" height="560" fill="#fcfdfb"/>
+<defs>
+<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#879ca3"/></marker>
+</defs>
+<g font-family="Arial, Helvetica, sans-serif">
+<text x="450" y="42" text-anchor="middle" font-size="23" font-weight="bold" fill="#153449">Keeping a voice is a detection problem</text>
+<text x="450" y="70" text-anchor="middle" font-size="16" fill="#153449">Toy simulation, not corpus data (K = 7; all gated rules share one 85%-correct gate)</text>
+<!-- grid -->
+<g stroke="#a8babe" stroke-dasharray="4 4">
+<line x1="110" y1="120" x2="760" y2="120"/>
+<line x1="110" y1="290" x2="760" y2="290"/>
+<line x1="435" y1="120" x2="435" y2="460"/>
+<line x1="760" y1="120" x2="760" y2="460"/>
+</g>
+<g stroke="#879ca3" stroke-width="1.5"><line x1="110" y1="120" x2="110" y2="460"/><line x1="110" y1="460" x2="760" y2="460"/></g>
+<g font-size="15" fill="#153449" text-anchor="end"><text x="100" y="465">0</text><text x="100" y="295">0.5</text><text x="100" y="125">1</text></g>
+<g font-size="15" fill="#153449" text-anchor="middle"><text x="110" y="482">0</text><text x="435" y="482">0.05</text><text x="760" y="482">0.10</text></g>
+<text x="435" y="512" text-anchor="middle" font-size="15" fill="#153449">leakage, averaged over other communities (probability scale)</text>
+<text x="48" y="290" text-anchor="middle" font-size="15" fill="#153449" transform="rotate(-90 48 290)">retention (share of routed excess mass)</text>
+<!-- static diagonal -->
+<line x1="110" y1="460" x2="760" y2="426" stroke="#864824" stroke-width="2.5" stroke-dasharray="8 5"/>
+<text x="540" y="386" font-size="15" font-weight="bold" fill="#864824">static, context-blind:</text><text x="540" y="405" font-size="15" font-weight="bold" fill="#864824">retention = leakage</text>
+<circle cx="188" cy="455.9" r="6" fill="#864824"/>
+<text x="196" y="440" font-size="15" fill="#864824">uniform merge</text>
+<!-- PAM frontier -->
+<polyline points="246.5,171 214,179.5 158.1,208.1 117.2,248.9 110,299.9 110,350.5 110,402.9 110,444" fill="none" stroke="#086452" stroke-width="3"/>
+<g fill="#086452"><circle cx="214" cy="179.5" r="4.5"/><circle cx="158.1" cy="208.1" r="4.5"/><circle cx="117.2" cy="248.9" r="4.5"/><circle cx="110" cy="299.9" r="4.5"/><circle cx="110" cy="350.5" r="4.5"/><circle cx="110" cy="402.9" r="4.5"/></g>
+<circle cx="246.5" cy="171" r="6.5" fill="#153449"/>
+<text x="260" y="166" font-size="15" font-weight="bold" fill="#153449">argmax routing</text>
+<text x="175" y="322" font-size="15" font-weight="bold" fill="#086452">PAM: abstain threshold τ rises downward</text>
+<line x1="160" y1="238" x2="124" y2="247" stroke="#086452" stroke-width="1.5"/>
+<text x="165" y="242" font-size="15" fill="#086452">τ = 0.5</text>
+<!-- dominated rules -->
+<circle cx="565" cy="271" r="6.5" fill="#b03a2e"/>
+<text x="580" y="276" font-size="15" font-weight="bold" fill="#b03a2e">posterior mixture</text>
+<line x1="556" y1="267" x2="258" y2="175" stroke="#879ca3" stroke-width="2" marker-end="url(#ah)"/>
+<circle cx="149" cy="378.7" r="6.5" fill="#b03a2e"/>
+<text x="164" y="384" font-size="15" font-weight="bold" fill="#b03a2e">soft weight-space gate</text>
+<line x1="146" y1="369" x2="121" y2="259" stroke="#879ca3" stroke-width="2" marker-end="url(#ah)"/>
+</g>
+</svg>

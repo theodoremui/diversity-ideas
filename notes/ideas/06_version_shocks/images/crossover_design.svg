@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="520" viewBox="0 0 940 520" role="img" aria-labelledby="title desc">
+  <title id="title">Exposure-reversal crossover study</title>
+  <desc id="desc">Proposed study with three randomized arms of 60 students. Week 0 is an unaided baseline for all. Arm 1 uses pluralistic assistant style A in weeks 1 to 3 and decisive style B in weeks 4 to 6; arm 2 uses B then A; arm 3 has no assistant. Weeks 7 and 8 have no assistant for anyone, followed by unaided follow-ups 1 and 3 months after week 8. A red dashed line marks the style reversal. Week 0 has two unaided pieces and weeks 1 to 8 one unaided piece each; arms 1 and 2 also write one or two (randomized) assisted pieces weekly in weeks 1 to 6, with exposure logged.</desc>
+  <rect width="940" height="520" fill="#fcfdfb"/>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#153449"/></marker>
+  </defs>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="24" y="42" font-size="23" fill="#153449" text-anchor="start" font-weight="bold">Exposure-reversal crossover study</text>
+    <text x="24" y="68" font-size="16" fill="#153449" text-anchor="start">Proposed study. Three randomized arms of 60 students.</text>
+    <text x="24" y="112" font-size="16" fill="#153449" text-anchor="start" font-weight="bold">Week</text>
+    <text x="190" y="112" font-size="15" fill="#153449" text-anchor="middle">0</text>
+    <text x="282" y="112" font-size="15" fill="#153449" text-anchor="middle">1</text>
+    <text x="348" y="112" font-size="15" fill="#153449" text-anchor="middle">2</text>
+    <text x="414" y="112" font-size="15" fill="#153449" text-anchor="middle">3</text>
+    <text x="480" y="112" font-size="15" fill="#153449" text-anchor="middle">4</text>
+    <text x="546" y="112" font-size="15" fill="#153449" text-anchor="middle">5</text>
+    <text x="612" y="112" font-size="15" fill="#153449" text-anchor="middle">6</text>
+    <text x="678" y="112" font-size="15" fill="#153449" text-anchor="middle">7</text>
+    <text x="744" y="112" font-size="15" fill="#153449" text-anchor="middle">8</text>
+    <text x="854" y="112" font-size="15" fill="#153449" text-anchor="middle">After week 8</text>
+    <text x="24" y="166" font-size="16" fill="#153449" text-anchor="start" font-weight="bold">Arm 1</text>
+    <rect x="140" y="130" width="100" height="60" rx="8" fill="#e9eff3" stroke="#879ca3" stroke-width="1.6"/>
+    <text x="190.0" y="165.5" font-size="15" fill="#153449" text-anchor="middle">Baseline</text>
+    <rect x="252" y="130" width="192" height="60" rx="8" fill="#eef4f1" stroke="#086452" stroke-width="1.6"/>
+    <text x="348.0" y="165.5" font-size="16" fill="#086452" text-anchor="middle" font-weight="bold">A: pluralistic</text>
+    <rect x="450" y="130" width="192" height="60" rx="8" fill="#f6eee8" stroke="#864824" stroke-width="1.6"/>
+    <text x="546.0" y="165.5" font-size="16" fill="#864824" text-anchor="middle" font-weight="bold">B: decisive</text>
+    <rect x="648" y="130" width="126" height="60" rx="8" fill="#e9eff3" stroke="#879ca3" stroke-width="1.6"/>
+    <text x="711.0" y="165.5" font-size="15" fill="#153449" text-anchor="middle">No assistant</text>
+    <rect x="792" y="130" width="124" height="60" rx="8" fill="#e9eff3" stroke="#879ca3" stroke-width="1.6"/>
+    <text x="854.0" y="165.5" font-size="15" fill="#153449" text-anchor="middle">+1, +3 mo</text>
+    <text x="24" y="256" font-size="16" fill="#153449" text-anchor="start" font-weight="bold">Arm 2</text>
+    <rect x="140" y="220" width="100" height="60" rx="8" fill="#e9eff3" stroke="#879ca3" stroke-width="1.6"/>
+    <text x="190.0" y="255.5" font-size="15" fill="#153449" text-anchor="middle">Baseline</text>
+    <rect x="252" y="220" width="192" height="60" rx="8" fill="#f6eee8" stroke="#864824" stroke-width="1.6"/>
+    <text x="348.0" y="255.5" font-size="16" fill="#864824" text-anchor="middle" font-weight="bold">B: decisive</text>
+    <rect x="450" y="220" width="192" height="60" rx="8" fill="#eef4f1" stroke="#086452" stroke-width="1.6"/>
+    <text x="546.0" y="255.5" font-size="16" fill="#086452" text-anchor="middle" font-weight="bold">A: pluralistic</text>
+    <rect x="648" y="220" width="126" height="60" rx="8" fill="#e9eff3" stroke="#879ca3" stroke-width="1.6"/>
+    <text x="711.0" y="255.5" font-size="15" fill="#153449" text-anchor="middle">No assistant</text>
+    <rect x="792" y="220" width="124" height="60" rx="8" fill="#e9eff3" stroke="#879ca3" stroke-width="1.6"/>
+    <text x="854.0" y="255.5" font-size="15" fill="#153449" text-anchor="middle">+1, +3 mo</text>
+    <text x="24" y="366" font-size="16" fill="#153449" text-anchor="start" font-weight="bold">Arm 3</text>
+    <rect x="140" y="330" width="100" height="60" rx="8" fill="#e9eff3" stroke="#879ca3" stroke-width="1.6"/>
+    <text x="190.0" y="365.5" font-size="15" fill="#153449" text-anchor="middle">Baseline</text>
+    <rect x="252" y="330" width="390" height="60" rx="8" fill="#e9eff3" stroke="#879ca3" stroke-width="1.6"/>
+    <text x="447.0" y="365.5" font-size="15" fill="#153449" text-anchor="middle">No assistant (control)</text>
+    <rect x="648" y="330" width="126" height="60" rx="8" fill="#e9eff3" stroke="#879ca3" stroke-width="1.6"/>
+    <text x="711.0" y="365.5" font-size="15" fill="#153449" text-anchor="middle">No assistant</text>
+    <rect x="792" y="330" width="124" height="60" rx="8" fill="#e9eff3" stroke="#879ca3" stroke-width="1.6"/>
+    <text x="854.0" y="365.5" font-size="15" fill="#153449" text-anchor="middle">+1, +3 mo</text>
+    <line x1="447" y1="124" x2="447" y2="290" stroke="#b03a2e" stroke-width="2" stroke-dasharray="6 4"/>
+    <text x="447" y="310" font-size="15" fill="#b03a2e" text-anchor="middle" font-weight="bold">Style reverses</text>
+    <text x="711" y="424" font-size="15" fill="#153449" text-anchor="middle" font-weight="bold">Washout</text>
+    <text x="854" y="424" font-size="15" fill="#153449" text-anchor="middle" font-weight="bold">Durability</text>
+    <text x="470" y="474" font-size="16" fill="#153449" text-anchor="middle">Week 0: two unaided pieces. Weeks 1 to 8: one unaided piece weekly.</text>
+    <text x="470" y="500" font-size="16" fill="#153449" text-anchor="middle">Arms 1 and 2 also write one or two assisted pieces weekly (randomized).</text>
+  </g>
+</svg>

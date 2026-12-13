@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="372" viewBox="0 0 900 372" role="img" aria-labelledby="title desc">
+<title id="title">From frozen references to a decision</title>
+<desc id="desc">Six steps in two rows. Screen the frame and draw a random sample of events, freeze their reference arguments, and generate 64 responses per checkpoint. Then the matcher judges every target and response, readers judge all 64 responses or a random 16 of them, and the interval for the distortion is compared with a margin of plus or minus 5 points.</desc>
+<rect width="900" height="372" fill="#fcfdfb"/>
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+    <path d="M0 0 L10 5 L0 10 z" fill="#153449"/>
+  </marker>
+</defs>
+<g font-family="Arial, Helvetica, sans-serif" fill="#153449">
+  <text x="24" y="38" font-size="22" font-weight="bold">From frozen references to a decision</text>
+  <text x="24" y="66" font-size="16">References are frozen before any response is generated.</text>
+
+  <rect x="24" y="96" width="260" height="92" rx="8" fill="#e9eff3" stroke="#879ca3" stroke-width="1.5"/>
+  <text x="40" y="132" font-size="17" font-weight="bold">1. Sample events</text>
+  <text x="40" y="162" font-size="15">random draw from the frame</text>
+
+  <rect x="320" y="96" width="260" height="92" rx="8" fill="#e9eff3" stroke="#879ca3" stroke-width="1.5"/>
+  <text x="336" y="132" font-size="17" font-weight="bold">2. Freeze references</text>
+  <text x="336" y="162" font-size="15">claims, reasons, weights</text>
+
+  <rect x="616" y="96" width="260" height="92" rx="8" fill="#e9eff3" stroke="#879ca3" stroke-width="1.5"/>
+  <text x="632" y="132" font-size="17" font-weight="bold">3. Generate pools</text>
+  <text x="632" y="162" font-size="15">64 responses per checkpoint</text>
+
+  <rect x="24" y="252" width="260" height="92" rx="8" fill="#eef4f1" stroke="#086452" stroke-width="1.5"/>
+  <text x="40" y="288" font-size="17" font-weight="bold" fill="#086452">4. Matcher judges</text>
+  <text x="40" y="318" font-size="15">every target and response</text>
+
+  <rect x="320" y="252" width="260" height="92" rx="8" fill="#f6eee8" stroke="#864824" stroke-width="1.5"/>
+  <text x="336" y="288" font-size="17" font-weight="bold" fill="#864824">5. Readers judge</text>
+  <text x="336" y="318" font-size="15">all 64, or a random 16</text>
+
+  <rect x="616" y="252" width="260" height="92" rx="8" fill="#e9eff3" stroke="#153449" stroke-width="2"/>
+  <text x="632" y="288" font-size="17" font-weight="bold">6. Decide</text>
+  <text x="632" y="318" font-size="15">interval against ±5 points</text>
+</g>
+<g stroke="#153449" stroke-width="2" fill="none">
+  <path d="M286 142 H316" marker-end="url(#arrow)"/>
+  <path d="M582 142 H612" marker-end="url(#arrow)"/>
+  <path d="M746 190 V220 H154 V248" marker-end="url(#arrow)"/>
+  <path d="M286 298 H316" marker-end="url(#arrow)"/>
+  <path d="M582 298 H612" marker-end="url(#arrow)"/>
+</g>
+</svg>
