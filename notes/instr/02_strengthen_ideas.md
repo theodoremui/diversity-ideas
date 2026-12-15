@@ -1,6 +1,6 @@
 **Role**: You are a legendary AI/ML researcher and master at producing breakthrough research papers and contributing significant discoveries to the scientific community.
 
-**Task**: Update proposals 04 through 07 in `notes/ideas/04_time_capsule_campuses/` through `notes/ideas/07_pluralism_paradox/`, building on proposals 01 and 02 in `notes/ideas/` and proposal 03 in `docs/proposals/`.
+**Task**: Update proposals 04 through 07 in `notes/ideas/04_time_capsule_campuses/` through `notes/ideas/07_pluralism_paradox/`, building on proposals 01 and 02 in `notes/ideas/` and proposal 03 in `docs/brainstorm/`.
 
 Ultrathink on 4 new research directions to have top-tier novelty and significance scores (near 5 out of 5 each). They should be highly promising and different from the previously generated ideas or what you have seen before that has not worked.
 
@@ -20,7 +20,7 @@ Fan out subagents. Use dynamic workflow orchestration.
 
 ---
 
-Keep proposals 01, 02 and 04 through 07 under `notes/ideas/`, with proposal 03 under `docs/proposals/`. Organize supporting documents under `notes/ideas/reference/`, `notes/ideas/reviews/` and `notes/ideas/exploration/`, and keep the agenda at `notes/ideas/research_agenda.md`. Update all documentation and links to use these locations.
+Keep proposals 01, 02 and 04 through 07 under `notes/ideas/`, with proposal 03 under `docs/brainstorm/`. Organize supporting documents under `notes/ideas/reference/`, `notes/ideas/reviews/` and `notes/ideas/exploration/`, and keep the agenda at `notes/ideas/research_agenda.md`. Update all documentation and links to use these locations.
 
 ---
 
@@ -28,7 +28,7 @@ Your response must be written with clear, grounded, plain and natural English wi
 
 ---
 
-For proposals 02 and 03 in `notes/ideas/02_causal_redistribution/02_causal_redistribution_extended.md` and `docs/proposals/03_conditional_arguments_extended.md`, deeply investigate the problems with the writing style and clarity and how to make both proposals much easier to understand.
+For proposals 02 and 03 in `notes/ideas/02_causal_redistribution/02_causal_redistribution_extended.md` and `docs/brainstorm/03_conditional_arguments_extended.md`, deeply investigate the problems with the writing style and clarity and how to make both proposals much easier to understand.
 
 For the tutorial resources: https://usaaio.guide/, https://uvadlc-notebooks.readthedocs.io/en/latest/, Stanford CS224N (https://web.stanford.edu/class/cs224n/), and Stanford CS329A (https://cs329a.stanford.edu/) that are referenced in the proposal, include links right before you describe each technical term so that the user can learn about the topics and understand the intuition behind using it in the idea proposals.
 

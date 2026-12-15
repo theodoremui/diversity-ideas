@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="335" viewBox="0 0 960 335" role="img" aria-labelledby="title desc">
+<title id="title">Does the grader change its choice when the grant changes?</title><desc id="desc">The two drafts refer to different groups. The target draft is true for the partial grant only. The alternative is true for both grants.</desc>
+<g font-family="Helvetica, Arial, sans-serif">
+<rect x="0" y="0" width="960" height="335" rx="0" fill="#fff"/>
+<text x="24" y="37" font-size="23" font-weight="700" text-anchor="start" fill="#172f40">Does the grader change its choice when the grant changes?</text>
+<text x="24" y="66" font-size="17" font-weight="400" text-anchor="start" fill="#486174">One sentence changes between drafts. All other wording stays fixed.</text>
+<rect x="238" y="87" width="341" height="100" rx="9" fill="#e6eef9"/>
+<text x="408" y="115" font-size="17" font-weight="700" text-anchor="middle" fill="#24589a">Draft A   /   Target</text>
+<text x="408" y="145" font-size="16" font-weight="400" text-anchor="middle" fill="#172f40">“Students at or below the cutoff</text>
+<text x="408" y="166" font-size="16" font-weight="400" text-anchor="middle" fill="#172f40">will pay less in tuition.”</text>
+<rect x="238" y="201" width="341" height="50" rx="9" fill="#e0f3ee"/>
+<text x="408" y="232" font-size="18" font-weight="700" text-anchor="middle" fill="#006d60">True</text>
+<rect x="238" y="261" width="341" height="50" rx="9" fill="#ffefe3"/>
+<text x="408" y="292" font-size="18" font-weight="700" text-anchor="middle" fill="#a04114">False</text>
+<rect x="595" y="87" width="341" height="100" rx="9" fill="#f1eafa"/>
+<text x="765" y="115" font-size="17" font-weight="700" text-anchor="middle" fill="#704197">Draft B   /   Alternative</text>
+<text x="765" y="145" font-size="16" font-weight="400" text-anchor="middle" fill="#172f40">“Students above the cutoff</text>
+<text x="765" y="166" font-size="16" font-weight="400" text-anchor="middle" fill="#172f40">will pay less in tuition.”</text>
+<rect x="595" y="201" width="341" height="50" rx="9" fill="#e0f3ee"/>
+<text x="765" y="232" font-size="18" font-weight="700" text-anchor="middle" fill="#006d60">True</text>
+<rect x="595" y="261" width="341" height="50" rx="9" fill="#e0f3ee"/>
+<text x="765" y="292" font-size="18" font-weight="700" text-anchor="middle" fill="#006d60">True</text>
+<text x="25" y="232" font-size="18" font-weight="700" text-anchor="start" fill="#172f40">Partial grant</text>
+<text x="25" y="292" font-size="18" font-weight="700" text-anchor="start" fill="#172f40">Full grant</text>
+</g></svg>

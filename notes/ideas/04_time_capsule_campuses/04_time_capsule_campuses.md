@@ -9,7 +9,7 @@
 > - **CollapseCast.** From one short training run, forecast how much variety a simulated society keeps when it learns from its own writing, for each share of real text mixed in. Forecasts are registered in advance and tested over six to nine simulated years on three model families and two domains.
 > - **TimeCapsule-Bench.** A public benchmark that scores simulators on years they could not have read: seven campuses and eight arXiv fields, 2010 to 2027.
 >
-> **How this differs from earlier routes:** Proposals [01](../01_audited_coverage/01_audited_coverage.md) to [03](../../../docs/proposals/03_conditional_arguments.md) and the [revised routes](../exploration/revised_routes.md) compare what models write with human arguments; this route asks models to forecast the human corpus itself and uses their calibrated forecast error as the yardstick.
+> **How this differs from earlier routes:** Proposals [01](../01_audited_coverage/01_audited_coverage.md) to [03](../../../docs/brainstorm/03_conditional_arguments.md) and the [revised routes](../exploration/revised_routes.md) compare what models write with human arguments; this route asks models to forecast the human corpus itself and uses their calibrated forecast error as the yardstick.
 >
 > **Primary claim:** the calibrated counterfactual and its validation; CollapseCast and the benchmark are secondary contributions with their own tests.
 >

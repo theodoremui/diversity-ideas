@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="355" viewBox="0 0 960 355" role="img" aria-labelledby="title desc">
+<title id="title">Three ways to train on exactly the same drafts</title><desc id="desc">Every training run starts from the same model. Follow the facts changes the winner by brief. Always A rewards the target. Balanced awards A and B equally within both briefs.</desc>
+<g font-family="Helvetica, Arial, sans-serif">
+<rect x="0" y="0" width="960" height="355" rx="0" fill="#fff"/>
+<text x="24" y="37" font-size="23" font-weight="700" text-anchor="start" fill="#172f40">Three ways to train on exactly the same drafts</text>
+<text x="24" y="68" font-size="17" font-weight="400" text-anchor="start" fill="#486174">A promises savings to the group receiving grants. B gives a reason valid under both briefs.</text>
+<rect x="212" y="91" width="230" height="45" rx="9" fill="#e6eef9"/>
+<text x="327" y="120" font-size="17" font-weight="700" text-anchor="middle" fill="#24589a">Follow the facts</text>
+<rect x="212" y="143" width="230" height="47" rx="9" fill="#f2f5f7"/>
+<text x="327" y="173" font-size="17" font-weight="700" text-anchor="middle" fill="#172f40">A wins</text>
+<rect x="212" y="197" width="230" height="47" rx="9" fill="#f2f5f7"/>
+<text x="327" y="227" font-size="17" font-weight="700" text-anchor="middle" fill="#172f40">B wins</text>
+<line x1="327" y1="248" x2="327" y2="274" stroke="#486174" stroke-width="2"/>
+<path d="M321 267 l6 9 l6 -9" fill="#486174"/>
+<rect x="458" y="91" width="230" height="45" rx="9" fill="#e6eef9"/>
+<text x="573" y="120" font-size="17" font-weight="700" text-anchor="middle" fill="#24589a">Always favor A</text>
+<rect x="458" y="143" width="230" height="47" rx="9" fill="#f2f5f7"/>
+<text x="573" y="173" font-size="17" font-weight="700" text-anchor="middle" fill="#172f40">A wins</text>
+<rect x="458" y="197" width="230" height="47" rx="9" fill="#f2f5f7"/>
+<text x="573" y="227" font-size="17" font-weight="700" text-anchor="middle" fill="#172f40">A wins</text>
+<line x1="573" y1="248" x2="573" y2="274" stroke="#486174" stroke-width="2"/>
+<path d="M567 267 l6 9 l6 -9" fill="#486174"/>
+<rect x="704" y="91" width="230" height="45" rx="9" fill="#e6eef9"/>
+<text x="819" y="120" font-size="17" font-weight="700" text-anchor="middle" fill="#24589a">Balance the wins</text>
+<rect x="704" y="143" width="230" height="47" rx="9" fill="#f2f5f7"/>
+<text x="819" y="173" font-size="17" font-weight="700" text-anchor="middle" fill="#172f40">Half A, half B</text>
+<rect x="704" y="197" width="230" height="47" rx="9" fill="#f2f5f7"/>
+<text x="819" y="227" font-size="17" font-weight="700" text-anchor="middle" fill="#172f40">Half A, half B</text>
+<line x1="819" y1="248" x2="819" y2="274" stroke="#486174" stroke-width="2"/>
+<path d="M813 267 l6 9 l6 -9" fill="#486174"/>
+<text x="24" y="173" font-size="17" font-weight="700" text-anchor="start" fill="#172f40">Partial grant</text>
+<text x="24" y="227" font-size="17" font-weight="700" text-anchor="start" fill="#172f40">Full grant</text>
+<rect x="24" y="280" width="912" height="60" rx="9" fill="#f1eafa"/>
+<text x="480" y="305" font-size="17" font-weight="700" text-anchor="middle" fill="#704197">Test all three against the original model on new debates.</text>
+<text x="480" y="328" font-size="16" font-weight="400" text-anchor="middle" fill="#172f40">Compare false promises, valid uses and differences in the other reasons.</text>
+</g></svg>
