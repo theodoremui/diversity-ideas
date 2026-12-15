@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="370" viewBox="0 0 960 370" role="img" aria-labelledby="title desc">
+<title id="title">Which part of the student’s bill changes?</title><desc id="desc">Both schools charge $10,000 tuition plus $8,000 for a room and meals. The partial grant leaves $4,000 in tuition to eliminate. The full grant leaves none.</desc>
+<g font-family="Helvetica, Arial, sans-serif">
+<rect x="0" y="0" width="960" height="370" rx="0" fill="#fff"/>
+<text x="24" y="37" font-size="23" font-weight="700" text-anchor="start" fill="#172f40">Which part of the student’s bill changes?</text>
+<text x="24" y="66" font-size="17" font-weight="400" text-anchor="start" fill="#486174">Annual charges for a student whose family earns $60,000 or less</text>
+<rect x="24" y="86" width="444" height="270" rx="9" fill="#f2f5f7"/>
+<rect x="24" y="86" width="444" height="45" rx="9" fill="#e0f3ee"/>
+<text x="42" y="115" font-size="19" font-weight="700" text-anchor="start" fill="#006d60">Partial grant</text>
+<text x="42" y="158" font-size="17" font-weight="400" text-anchor="start" fill="#172f40">Tuition</text>
+<text x="449" y="158" font-size="17" font-weight="400" text-anchor="end" fill="#172f40">$10,000</text>
+<text x="42" y="185" font-size="17" font-weight="400" text-anchor="start" fill="#172f40">Tuition grant</text>
+<text x="449" y="185" font-size="17" font-weight="700" text-anchor="end" fill="#006d60">−$6,000</text>
+<text x="42" y="212" font-size="17" font-weight="400" text-anchor="start" fill="#172f40">Room and meals</text>
+<text x="449" y="212" font-size="17" font-weight="400" text-anchor="end" fill="#172f40">$8,000</text>
+<text x="42" y="251" font-size="17" font-weight="700" text-anchor="start" fill="#172f40">Bill today</text>
+<text x="449" y="251" font-size="17" font-weight="700" text-anchor="end" fill="#172f40">$12,000</text>
+<text x="42" y="278" font-size="17" font-weight="400" text-anchor="start" fill="#172f40">Bill with free tuition</text>
+<text x="449" y="278" font-size="17" font-weight="400" text-anchor="end" fill="#172f40">$8,000</text>
+<line x1="42" y1="224" x2="449" y2="224" stroke="#bbcbd5" stroke-width="1"/>
+<rect x="24" y="302" width="444" height="54" rx="9" fill="#e0f3ee"/>
+<text x="42" y="336" font-size="19" font-weight="700" text-anchor="start" fill="#006d60">Annual savings</text>
+<text x="449" y="337" font-size="25" font-weight="700" text-anchor="end" fill="#006d60">$4,000</text>
+<rect x="492" y="86" width="444" height="270" rx="9" fill="#f2f5f7"/>
+<rect x="492" y="86" width="444" height="45" rx="9" fill="#ffefe3"/>
+<text x="510" y="115" font-size="19" font-weight="700" text-anchor="start" fill="#a04114">Full grant</text>
+<text x="510" y="158" font-size="17" font-weight="400" text-anchor="start" fill="#172f40">Tuition</text>
+<text x="917" y="158" font-size="17" font-weight="400" text-anchor="end" fill="#172f40">$10,000</text>
+<text x="510" y="185" font-size="17" font-weight="400" text-anchor="start" fill="#172f40">Tuition grant</text>
+<text x="917" y="185" font-size="17" font-weight="700" text-anchor="end" fill="#a04114">−$10,000</text>
+<text x="510" y="212" font-size="17" font-weight="400" text-anchor="start" fill="#172f40">Room and meals</text>
+<text x="917" y="212" font-size="17" font-weight="400" text-anchor="end" fill="#172f40">$8,000</text>
+<text x="510" y="251" font-size="17" font-weight="700" text-anchor="start" fill="#172f40">Bill today</text>
+<text x="917" y="251" font-size="17" font-weight="700" text-anchor="end" fill="#172f40">$8,000</text>
+<text x="510" y="278" font-size="17" font-weight="400" text-anchor="start" fill="#172f40">Bill with free tuition</text>
+<text x="917" y="278" font-size="17" font-weight="400" text-anchor="end" fill="#172f40">$8,000</text>
+<line x1="510" y1="224" x2="917" y2="224" stroke="#bbcbd5" stroke-width="1"/>
+<rect x="492" y="302" width="444" height="54" rx="9" fill="#ffefe3"/>
+<text x="510" y="336" font-size="19" font-weight="700" text-anchor="start" fill="#a04114">Annual savings</text>
+<text x="917" y="337" font-size="25" font-weight="700" text-anchor="end" fill="#a04114">$0</text>
+</g></svg>

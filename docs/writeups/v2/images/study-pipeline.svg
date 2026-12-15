@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="322" viewBox="0 0 960 322" role="img" aria-labelledby="title desc">
+<title id="title">The study in six steps</title>
+<desc id="desc">Six boxes in a snake. Row one, left to right: two models find arguments in real campus opinion articles, a script builds scenarios with a rule checked by code, and the SFT and DPO checkpoints write editorials. Row two, right to left: three AI judges label assertions without seeing the brief, we test the judges on known examples and compare reason use and false claims before and after training.</desc>
+<defs><marker id="arr-line" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 z" fill="#8796a5"/></marker></defs>
+<rect width="960" height="322" fill="#ffffff"/>
+<g font-family="Helvetica, Arial, sans-serif">
+<text x="24" y="36" font-size="21" fill="#1d2b36" font-weight="bold">The study in six steps</text>
+<rect x="40" y="64" width="260" height="92" rx="8" fill="#f2f5f7" stroke="#1d2b36" stroke-width="1.5"/>
+<text x="170.0" y="95.0" font-size="16" fill="#1d2b36" font-weight="bold" text-anchor="middle">1. Find arguments</text>
+<text x="170.0" y="118.0" font-size="14" fill="#1d2b36" text-anchor="middle">two models read campus opinion</text>
+<text x="170.0" y="138.0" font-size="14" fill="#1d2b36" text-anchor="middle">articles and check each case</text>
+<rect x="350" y="64" width="260" height="92" rx="8" fill="#f2f5f7" stroke="#1d2b36" stroke-width="1.5"/>
+<text x="480.0" y="95.0" font-size="16" fill="#1d2b36" font-weight="bold" text-anchor="middle">2. Build scenarios</text>
+<text x="480.0" y="118.0" font-size="14" fill="#1d2b36" text-anchor="middle">a script checks the rule</text>
+<text x="480.0" y="138.0" font-size="14" fill="#1d2b36" text-anchor="middle">and changes one number</text>
+<rect x="660" y="64" width="260" height="92" rx="8" fill="#f2f5f7" stroke="#1d2b36" stroke-width="1.5"/>
+<text x="790.0" y="95.0" font-size="16" fill="#1d2b36" font-weight="bold" text-anchor="middle">3. Write editorials</text>
+<text x="790.0" y="118.0" font-size="14" fill="#1d2b36" text-anchor="middle">SFT and DPO checkpoints,</text>
+<text x="790.0" y="138.0" font-size="14" fill="#1d2b36" text-anchor="middle">many samples per brief</text>
+<rect x="660" y="212" width="260" height="92" rx="8" fill="#f2f5f7" stroke="#1d2b36" stroke-width="1.5"/>
+<text x="790.0" y="243.0" font-size="16" fill="#1d2b36" font-weight="bold" text-anchor="middle">4. Identify reasons</text>
+<text x="790.0" y="266.0" font-size="14" fill="#1d2b36" text-anchor="middle">three AI judges,</text>
+<text x="790.0" y="286.0" font-size="14" fill="#1d2b36" text-anchor="middle">brief hidden</text>
+<rect x="350" y="212" width="260" height="92" rx="8" fill="#f2f5f7" stroke="#1d2b36" stroke-width="1.5"/>
+<text x="480.0" y="243.0" font-size="16" fill="#1d2b36" font-weight="bold" text-anchor="middle">5. Test the judges</text>
+<text x="480.0" y="266.0" font-size="14" fill="#1d2b36" text-anchor="middle">check known examples and</text>
+<text x="480.0" y="286.0" font-size="14" fill="#1d2b36" text-anchor="middle">look for missed claims</text>
+<rect x="40" y="212" width="260" height="92" rx="8" fill="#f2f5f7" stroke="#1d2b36" stroke-width="1.5"/>
+<text x="170.0" y="243.0" font-size="16" fill="#1d2b36" font-weight="bold" text-anchor="middle">6. Compare stages</text>
+<text x="170.0" y="266.0" font-size="14" fill="#1d2b36" text-anchor="middle">compare the mix of reasons</text>
+<text x="170.0" y="286.0" font-size="14" fill="#1d2b36" text-anchor="middle">and the rate of false claims</text>
+<line x1="302" y1="110" x2="346" y2="110" stroke="#8796a5" stroke-width="2" marker-end="url(#arr-line)"/>
+<line x1="612" y1="110" x2="656" y2="110" stroke="#8796a5" stroke-width="2" marker-end="url(#arr-line)"/>
+<line x1="790" y1="158" x2="790" y2="208" stroke="#8796a5" stroke-width="2" marker-end="url(#arr-line)"/>
+<line x1="658" y1="258" x2="614" y2="258" stroke="#8796a5" stroke-width="2" marker-end="url(#arr-line)"/>
+<line x1="348" y1="258" x2="304" y2="258" stroke="#8796a5" stroke-width="2" marker-end="url(#arr-line)"/>
+</g>
+</svg>

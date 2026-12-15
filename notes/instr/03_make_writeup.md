@@ -19,3 +19,19 @@ Ultrathink on what other elements of the proposal make it hard to read or unders
 **Output**: Your revision should be in `docs/writeups` as a markdown file.
 
 Illustrate frequently and abundantly with vector graphics and flowcharts to illuminate ideas and concepts, saving the images in the "images" subfolders. Use adversarial review of your generated vector graphics and workflow to ensure that they are not cluttered, and that no excessive text or line overlaps. Each generated image should be easy to understand and with minimal clutter.
+
+---
+
+**Role**: You are an expert AI/ML research scientist, lead reviewer for top AI/ML conferences, and master at communicating complex technical and scientific ideas in a logical and understandable way.
+
+**Task**: You are to carefully and systematically rewrite the proposal from `docs/brainstorm/03_conditional_arguments_computational.md` to be much clear and easier to understand, as well as emphasize the significance and impact much more directly.
+
+Ultrathink to use `docs/plans/03_conditional_arguments_acl2027_rewrite.md`, as well as your ideas above on the current flaws with the proposal and potential contributions to ACL 2027 on how to make the ideas underpinning the research direction more useful, technically sound, and concrete.
+
+Keep the tutorial elements of the current proposal, along with the visual illustrations and other aspects that make it user-friendly and easy to comphehend. Thoughtfully reduce dense paragraphs into shorter prose or bullet points when appropriate.
+
+Use adversarial review to thoroughly ensure that all elements of the writeup are clear, explained in detail, and use logical reasoning and arguments. The writeup must clearly state the research question and outline the core experiments and methods.
+
+Use fan out subagents with dynamic workflows.
+
+**Output**: Your revision should be in `docs/writeups/v2/` as a markdown file. Move the current files in `docs/writeups` into `docs/writeups/v1/`.

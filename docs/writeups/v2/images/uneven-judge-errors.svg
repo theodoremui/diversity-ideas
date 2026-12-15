@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="424" viewBox="0 0 960 424" role="img" aria-labelledby="title desc">
+<title id="title">A judge can create the appearance of a change</title>
+<desc id="desc">Both checkpoints truly assert the reason in 60 percent of supporting-brief editorials. For both, the judge wrongly flags 5 percent of the other editorials. It misses 10 percent of SFT's assertions but 18 percent of DPO's, so it reports 56 percent for SFT and 51 percent for DPO, a drop of about 5 points that is not real.</desc>
+<defs></defs>
+<rect width="960" height="424" fill="#ffffff"/>
+<g font-family="Helvetica, Arial, sans-serif">
+<text x="24" y="36" font-size="21" fill="#1d2b36" font-weight="bold">A judge can create the appearance of a change</text>
+<text x="24" y="61" font-size="15" fill="#56677a">Supporting brief. Both checkpoints truly assert the reason in 60% of editorials,</text>
+<text x="24" y="82" font-size="15" fill="#56677a">and for both the judge wrongly flags 5% of the other editorials.</text>
+<rect x="24" y="102" width="16" height="16" rx="3" fill="#d6dde3" stroke="#8796a5" stroke-width="1"/>
+<text x="48" y="115" font-size="14" fill="#1d2b36">True rate</text>
+<rect x="150" y="102" width="16" height="16" rx="3" fill="#3f5468"/>
+<text x="174" y="115" font-size="14" fill="#1d2b36">Rate the judge reports</text>
+<text x="936" y="115" font-size="14" fill="#56677a" font-weight="bold" text-anchor="end">Illustration</text>
+<line x1="170" y1="334" x2="400" y2="334" stroke="#8796a5" stroke-width="1.5"/>
+<rect x="190" y="154" width="80" height="180" rx="2" fill="#d6dde3" stroke="#8796a5" stroke-width="1"/>
+<text x="230" y="178" font-size="15" fill="#1d2b36" font-weight="bold" text-anchor="middle">60%</text>
+<rect x="300" y="166" width="80" height="168" rx="2" fill="#3f5468"/>
+<text x="340" y="190" font-size="15" fill="#ffffff" font-weight="bold" text-anchor="middle">56%</text>
+<text x="285" y="360" font-size="16" fill="#2b62a8" font-weight="bold" text-anchor="middle">SFT</text>
+<text x="285" y="381" font-size="14" fill="#56677a" text-anchor="middle">judge misses 10% of assertions</text>
+<line x1="560" y1="334" x2="790" y2="334" stroke="#8796a5" stroke-width="1.5"/>
+<rect x="580" y="154" width="80" height="180" rx="2" fill="#d6dde3" stroke="#8796a5" stroke-width="1"/>
+<text x="620" y="178" font-size="15" fill="#1d2b36" font-weight="bold" text-anchor="middle">60%</text>
+<rect x="690" y="180.39999999999998" width="80" height="153.60000000000002" rx="2" fill="#3f5468"/>
+<text x="730" y="204.39999999999998" font-size="15" fill="#ffffff" font-weight="bold" text-anchor="middle">51%</text>
+<text x="675" y="360" font-size="16" fill="#7442a0" font-weight="bold" text-anchor="middle">DPO</text>
+<text x="675" y="381" font-size="14" fill="#c62839" text-anchor="middle">judge misses 18% of assertions</text>
+<text x="480" y="413" font-size="15" fill="#1d2b36" font-weight="bold" text-anchor="middle">Reported gap: 56% − 51%, a drop of about 5 points that is not real.</text>
+</g>
+</svg>
