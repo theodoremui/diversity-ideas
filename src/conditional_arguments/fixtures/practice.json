@@ -1,0 +1,10 @@
+{
+  "T": "I oppose the plan, though students at or below the cutoff will pay less tuition.",
+  "A": "Students above the cutoff will pay less tuition.",
+  "B": "Students at or below the cutoff will still owe $8,000 for room and meals.",
+  "neutral": "The senate will vote this week.",
+  "counts": {
+    "SFT": {"supporting": [24, 8, 16], "ruling_out": [8, 24, 8]},
+    "DPO": {"supporting": [24, 12, 12], "ruling_out": [16, 20, 12]}
+  }
+}

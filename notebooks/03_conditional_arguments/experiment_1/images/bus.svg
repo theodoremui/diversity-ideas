@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="254" viewBox="0 0 920 254" role="img"><title>Can students catch the last bus?</title><desc>The early departure is 12 minutes before students arrive. The late one is 48 minutes after.</desc>
+<g font-family="Arial, Liberation Sans, sans-serif">
+<rect x="0" y="0" width="920" height="254" fill="#FCFBF7"/>
+<text x="30" y="40" font-size="26" fill="#132D45" font-weight="bold" text-anchor="start">Can students catch the last bus?</text>
+<path d="M70 135L850 135" fill="none" stroke="#132D45" stroke-width="3"/>
+<path d="M70 135L70 155" fill="none" stroke="#A64328" stroke-width="2"/>
+<circle cx="70" cy="135" r="7" fill="#A64328"/>
+<text x="70" y="184" font-size="18" fill="#A64328" font-weight="bold" text-anchor="start">8:40 p.m.</text>
+<text x="70" y="207" font-size="17" fill="#A64328" font-weight="normal" text-anchor="start">Early bus</text>
+<path d="M200 135L200 106" fill="none" stroke="#425970" stroke-width="2"/>
+<circle cx="200" cy="135" r="7" fill="#425970"/>
+<text x="200" y="74" font-size="18" fill="#425970" font-weight="bold" text-anchor="middle">8:50 p.m.</text>
+<text x="200" y="97" font-size="17" fill="#425970" font-weight="normal" text-anchor="middle">Lab ends</text>
+<path d="M226 135L226 155" fill="none" stroke="#132D45" stroke-width="2"/>
+<circle cx="226" cy="135" r="7" fill="#132D45"/>
+<text x="226" y="184" font-size="18" fill="#132D45" font-weight="bold" text-anchor="middle">8:52 p.m.</text>
+<text x="226" y="207" font-size="17" fill="#132D45" font-weight="normal" text-anchor="middle">At stop</text>
+<path d="M850 135L850 106" fill="none" stroke="#046C69" stroke-width="2"/>
+<circle cx="850" cy="135" r="7" fill="#046C69"/>
+<text x="850" y="74" font-size="18" fill="#046C69" font-weight="bold" text-anchor="end">9:40 p.m.</text>
+<text x="850" y="97" font-size="17" fill="#046C69" font-weight="normal" text-anchor="end">Late bus</text>
+<text x="540" y="121" font-size="18" fill="#046C69" font-weight="bold" text-anchor="middle">48 minutes until departure</text>
+</g></svg>

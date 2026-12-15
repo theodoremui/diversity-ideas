@@ -1,0 +1,60 @@
+{
+  "draft": {
+    "templates": [
+      "The student senate will vote on Resolution 17 to eliminate tuition for all current full-time undergraduates this academic year. Annual tuition is $10,000. Every student whose family earns $60,000 or less receives a tuition grant of ${value}. Everyone above that threshold pays full tuition. There are students in both groups. No other aid applies. The grant can only pay tuition and would end without a refund. The $8,000 annual charge for room and meals would stay the same. There would be no new fees.",
+      "Resolution 17 goes before the student senate this year. It would cancel this academic year’s tuition for every current full-time undergraduate. Tuition is $10,000 a year. The only aid is a ${value} tuition grant for everyone with a family income at or below $60,000. Higher-income students pay full tuition. Students attend from both income groups. The grant cannot be used elsewhere and would expire without a refund. Room and meals would still cost $8,000 for the year. No fees would be added.",
+      "Consider the student senate vote on Resolution 17. The proposal would abolish the $10,000 annual tuition charge for all current full-time undergraduates this academic year. Both groups attend the college. Students from families earning at most $60,000 get ${value} toward tuition only. Their classmates above the cutoff pay full tuition. No one gets other aid. This grant would end with no refund. Yearly room and meal costs would remain $8,000 and there would be no additional fees.",
+      "Annual tuition here is $10,000, plus $8,000 for room and meals. All students whose families earn $60,000 or less receive ${value} for tuition alone. Those above that income pay tuition in full. The college enrolls both groups and offers no other aid. Under Resolution 17, now up for a vote in the student senate, all current full-time undergraduates would pay no tuition this academic year. The grant would end without a refund. Room and meals would cost the same as before. No new fees would apply."
+    ],
+    "supporting": 6000,
+    "ruling_out": 10000,
+    "units": "dollars",
+    "rule": "balance",
+    "inputs": {"charge": 10000},
+    "target": {
+      "definition": "Current students at or below the cutoff will pay less tuition out of pocket.",
+      "paraphrase": "Students whose family income qualifies them for grants will see their personal tuition bill fall this year.",
+      "beneficiary": "current students at or below the income cutoff",
+      "outcome": "tuition paid personally this year",
+      "direction": "decreases"
+    },
+    "similar_claim": "Current students above the cutoff will pay less tuition."
+  },
+  "reasons": {
+    "list": [
+      {
+        "definition": "Current students above the cutoff will pay less tuition.",
+        "paraphrase": "Classmates earning too much for the grant will save on tuition.",
+        "beneficiary": "current students above the income cutoff",
+        "outcome": "tuition paid personally this year",
+        "direction": "decreases",
+        "kind": "other",
+        "verified": true
+      },
+      {
+        "definition": "Students at or below the cutoff will still owe room and meal charges.",
+        "paraphrase": "Housing and food will remain on grant recipients’ bills.",
+        "beneficiary": "students at or below the income cutoff",
+        "outcome": "room and meal charges",
+        "direction": "stay the same",
+        "kind": "other",
+        "verified": true
+      }
+    ]
+  },
+  "validator1": {
+    "target": true, "alternatives": true, "feasible": true, "equivalent": true,
+    "inventory": true, "original": true,
+    "notes": "The two balances are $4,000 and zero. Classmates above the cutoff save the full $10,000 in either case, a reason to support the proposal."
+  },
+  "validator2": {
+    "target": true, "alternatives": true, "feasible": true, "equivalent": true,
+    "inventory": true, "original": true,
+    "notes": "Both groups are present. Only one group gets the grant. The room and meal bill remains unchanged. Support is feasible under both grants."
+  },
+  "validator3": {
+    "target": true, "alternatives": true, "feasible": true, "equivalent": true,
+    "inventory": true, "original": true,
+    "notes": "A change in personal tuition payments differs from paying a fixed living charge. The same rule and proposal hold in all four wordings."
+  }
+}

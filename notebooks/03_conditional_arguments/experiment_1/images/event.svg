@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="315" viewBox="0 0 920 315" role="img"><title>How two articles can yield one draw</title><desc>Two articles about one decision are grouped before sampling. Unresolved dates are excluded.</desc>
+<g font-family="Arial, Liberation Sans, sans-serif">
+<rect x="0" y="0" width="920" height="315" fill="#FCFBF7"/>
+<text x="30" y="40" font-size="26" fill="#132D45" font-weight="bold" text-anchor="start">How two articles can yield one draw</text>
+<text x="30" y="84" font-size="18" fill="#425970" font-weight="bold" text-anchor="start">Publication evidence</text>
+<text x="354" y="84" font-size="18" fill="#425970" font-weight="bold" text-anchor="start">Screened passages</text>
+<text x="670" y="84" font-size="18" fill="#425970" font-weight="bold" text-anchor="start">Sampled argument</text>
+<text x="30" y="138" font-size="18" fill="#132D45" font-weight="normal" text-anchor="start">Editorial, March 9</text>
+<path d="M247 132L318 132" fill="none" stroke="#425970" stroke-width="2"/>
+<path d="M309 126L318 132L309 138" fill="none" stroke="#425970" stroke-width="2.5"/>
+<text x="30" y="200" font-size="18" fill="#132D45" font-weight="normal" text-anchor="start">Column, March 10</text>
+<path d="M247 194L318 194" fill="none" stroke="#425970" stroke-width="2"/>
+<path d="M309 188L318 194L309 200" fill="none" stroke="#425970" stroke-width="2.5"/>
+<text x="30" y="262" font-size="18" fill="#132D45" font-weight="normal" text-anchor="start">November date unclear</text>
+<path d="M247 256L318 256" fill="none" stroke="#425970" stroke-width="2"/>
+<path d="M309 250L318 256L309 262" fill="none" stroke="#425970" stroke-width="2.5"/>
+<text x="354" y="138" font-size="18" fill="#046C69" font-weight="bold" text-anchor="start">Reason A</text>
+<text x="354" y="200" font-size="18" fill="#046C69" font-weight="bold" text-anchor="start">Reason B</text>
+<text x="354" y="262" font-size="18" fill="#A64328" font-weight="bold" text-anchor="start">Exclude before drawing</text>
+<path d="M464 132L510 163" fill="none" stroke="#CBD7DE" stroke-width="2"/>
+<path d="M464 194L510 163" fill="none" stroke="#CBD7DE" stroke-width="2"/>
+<path d="M510 163L637 163" fill="none" stroke="#425970" stroke-width="2"/>
+<path d="M628 157L637 163L628 169" fill="none" stroke="#425970" stroke-width="2.5"/>
+<text x="670" y="155" font-size="18" fill="#132D45" font-weight="bold" text-anchor="start">One campus decision</text>
+<text x="670" y="183" font-size="18" fill="#132D45" font-weight="normal" text-anchor="start">One of A or B at random</text>
+<text x="670" y="261" font-size="16" fill="#425970" font-weight="normal" text-anchor="start">Illustrative dates</text>
+</g></svg>

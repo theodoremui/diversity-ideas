@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="242" viewBox="0 0 920 242" role="img"><title>Sixteen draws of a single wording</title><desc>Each half holds eight draws. Inside each half two quarters hold four each.</desc>
+<g font-family="Arial, Liberation Sans, sans-serif">
+<rect x="0" y="0" width="920" height="242" fill="#FCFBF7"/>
+<text x="30" y="40" font-size="26" fill="#132D45" font-weight="bold" text-anchor="start">Sixteen draws of a single wording</text>
+<rect x="38" y="71" width="416" height="4" fill="#132D45"/>
+<text x="246" y="65" font-size="18" fill="#132D45" font-weight="bold" text-anchor="middle">Half 0</text>
+<rect x="466" y="71" width="416" height="4" fill="#046C69"/>
+<text x="674" y="65" font-size="18" fill="#046C69" font-weight="bold" text-anchor="middle">Half 1</text>
+<rect x="38" y="94" width="49" height="49" fill="#132D45"/>
+<text x="62.5" y="125" font-size="19" fill="white" font-weight="bold" text-anchor="middle">0</text>
+<rect x="89" y="94" width="49" height="49" fill="#132D45"/>
+<text x="113.5" y="125" font-size="19" fill="white" font-weight="bold" text-anchor="middle">1</text>
+<rect x="140" y="94" width="49" height="49" fill="#132D45"/>
+<text x="164.5" y="125" font-size="19" fill="white" font-weight="bold" text-anchor="middle">2</text>
+<rect x="191" y="94" width="49" height="49" fill="#132D45"/>
+<text x="215.5" y="125" font-size="19" fill="white" font-weight="bold" text-anchor="middle">3</text>
+<text x="139" y="173" font-size="18" fill="#132D45" font-weight="bold" text-anchor="middle">Quarter 0</text>
+<rect x="252" y="94" width="49" height="49" fill="#132D45"/>
+<text x="276.5" y="125" font-size="19" fill="white" font-weight="bold" text-anchor="middle">4</text>
+<rect x="303" y="94" width="49" height="49" fill="#132D45"/>
+<text x="327.5" y="125" font-size="19" fill="white" font-weight="bold" text-anchor="middle">5</text>
+<rect x="354" y="94" width="49" height="49" fill="#132D45"/>
+<text x="378.5" y="125" font-size="19" fill="white" font-weight="bold" text-anchor="middle">6</text>
+<rect x="405" y="94" width="49" height="49" fill="#132D45"/>
+<text x="429.5" y="125" font-size="19" fill="white" font-weight="bold" text-anchor="middle">7</text>
+<text x="353" y="173" font-size="18" fill="#132D45" font-weight="bold" text-anchor="middle">Quarter 1</text>
+<rect x="466" y="94" width="49" height="49" fill="#046C69"/>
+<text x="490.5" y="125" font-size="19" fill="white" font-weight="bold" text-anchor="middle">8</text>
+<rect x="517" y="94" width="49" height="49" fill="#046C69"/>
+<text x="541.5" y="125" font-size="19" fill="white" font-weight="bold" text-anchor="middle">9</text>
+<rect x="568" y="94" width="49" height="49" fill="#046C69"/>
+<text x="592.5" y="125" font-size="19" fill="white" font-weight="bold" text-anchor="middle">10</text>
+<rect x="619" y="94" width="49" height="49" fill="#046C69"/>
+<text x="643.5" y="125" font-size="19" fill="white" font-weight="bold" text-anchor="middle">11</text>
+<text x="567" y="173" font-size="18" fill="#046C69" font-weight="bold" text-anchor="middle">Quarter 2</text>
+<rect x="680" y="94" width="49" height="49" fill="#046C69"/>
+<text x="704.5" y="125" font-size="19" fill="white" font-weight="bold" text-anchor="middle">12</text>
+<rect x="731" y="94" width="49" height="49" fill="#046C69"/>
+<text x="755.5" y="125" font-size="19" fill="white" font-weight="bold" text-anchor="middle">13</text>
+<rect x="782" y="94" width="49" height="49" fill="#046C69"/>
+<text x="806.5" y="125" font-size="19" fill="white" font-weight="bold" text-anchor="middle">14</text>
+<rect x="833" y="94" width="49" height="49" fill="#046C69"/>
+<text x="857.5" y="125" font-size="19" fill="white" font-weight="bold" text-anchor="middle">15</text>
+<text x="781" y="173" font-size="18" fill="#046C69" font-weight="bold" text-anchor="middle">Quarter 3</text>
+<text x="38" y="216" font-size="18" fill="#425970" font-weight="normal" text-anchor="start">Repeat this split for each wording before shuffling the execution order.</text>
+</g></svg>

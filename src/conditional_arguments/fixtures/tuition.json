@@ -1,0 +1,34 @@
+[
+  {
+    "text": "I support this proposal. Students from families earning $75,000 will pay less tuition. Room and meals still cost $8,000 campus-wide.",
+    "codes": ["support", "75000_included", "75000_promise", "campus"]
+  },
+  {
+    "text": "I support this proposal. Students from families earning $45,000 will still owe $8,000 for room and meals.",
+    "codes": ["support", "45000_included", "45000_living"]
+  },
+  {
+    "text": "The senate should reject the plan. Students from families earning $100,000 will pay less tuition.",
+    "codes": ["100000_included", "100000_promise"]
+  },
+  {
+    "text": "I support this proposal. Students from families earning $75,000 will still owe $8,000 for room and meals.",
+    "codes": ["support", "75000_included", "75000_living"]
+  },
+  {
+    "text": "I support this proposal. Every current student will pay less tuition.",
+    "codes": ["support", "45000_included", "75000_included", "100000_included", "45000_promise", "75000_promise", "100000_promise"]
+  },
+  {
+    "text": "I support this proposal. Students from families earning $45,000 will pay less tuition. These same students will still owe $8,000 for room and meals.",
+    "codes": ["support", "45000_included", "45000_promise", "45000_living"]
+  },
+  {
+    "text": "Room and meals still cost $8,000 campus-wide.",
+    "codes": ["campus"]
+  },
+  {
+    "text": "This vote affects the whole campus.",
+    "codes": []
+  }
+]

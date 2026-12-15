@@ -1,0 +1,16 @@
+{
+  "min_delta_f": null,
+  "min_convergence": null,
+  "max_margin_f": null,
+  "max_margin_c": null,
+  "min_joint_detection": null,
+  "max_null_detection": null,
+  "max_panel_error": null,
+  "available_serial_hours": null,
+  "additional_serial_hours": null,
+  "reviewed_prompts_and_votes": null,
+  "definitions_settled": null,
+  "shared_format_validated": null,
+  "decision": null,
+  "rationale": null
+}
