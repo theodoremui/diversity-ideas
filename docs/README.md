@@ -4,11 +4,11 @@ This folder holds the proposal we are currently developing. It asks whether a la
 
 | Document | What it is |
 |---|---|
-| [Short report](proposals/03_conditional_arguments.md) | The idea, why it matters and how it will be tested, in about 2,200 words |
-| [Complete version](proposals/03_conditional_arguments_extended.md) | The full research plan, including the comparison with human writers |
-| [Computational version](proposals/03_conditional_arguments_computational.md) | A version that runs entirely on models and code, with no human writers or readers |
-| [Roadmap](proposals/03_conditional_arguments_roadmap.md) | Rubric scores for the complete version and the changes that would raise each one |
+| [Short report](brainstorm/03_conditional_arguments.md) | The idea, why it matters and how it will be tested, in about 2,200 words |
+| [Complete version](brainstorm/03_conditional_arguments_extended.md) | The full research plan, including the comparison with human writers |
+| [Computational version](brainstorm/03_conditional_arguments_computational.md) | A version that runs entirely on models and code, with no human writers or readers |
+| [Roadmap](brainstorm/03_conditional_arguments_roadmap.md) | Rubric scores for the complete version and the changes that would raise each one |
 
-Figures are in [proposals/images/03_conditional_arguments/](proposals/images/03_conditional_arguments/). The power simulation for the computational version is [scripts/proposal03_computational_power.py](../scripts/proposal03_computational_power.py).
+Figures are in [brainstorm/images/03_conditional_arguments/](brainstorm/images/03_conditional_arguments/). The power simulation for the computational version is [scripts/proposal03_computational_power.py](../scripts/proposal03_computational_power.py).
 
 The other six proposals, the shared protocol, the literature map, the review records and the exploratory notes are kept in [notes/ideas](../notes/ideas/README.md).

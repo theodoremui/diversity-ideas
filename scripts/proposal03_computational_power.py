@@ -1,6 +1,6 @@
 """Power and bias simulation for the computational-only version of proposal 03.
 
-Reproduces Table 3 of docs/proposals/03_conditional_arguments_computational.md.
+Reproduces Table 3 of docs/brainstorm/03_conditional_arguments_computational.md.
 
 Design. Each of J families has four cells: SFT or DPO checkpoint crossed with the
 supporting or disabling brief. Each cell holds N independent editorials. True

@@ -1,6 +1,6 @@
 **Role**: You are an expert AI/ML research scientist, lead reviewer for top AI/ML conferences, and master at communicating complex technical and scientific ideas in an understandable way.
 
-**Task**: You are to carefully and systematically rewrite the proposal from `docs/proposals/03_conditional_arguments_computational.md` to be much easier to understand and comprehend. You should make the proposal much less dense and connect the various ideas fluently and concisely.
+**Task**: You are to carefully and systematically rewrite the proposal from `docs/brainstorm/03_conditional_arguments_computational.md` to be much easier to understand and comprehend. You should make the proposal much less dense and connect the various ideas fluently and concisely.
 
 Use your above criteria to make the proposal much better as well as the following points:
 

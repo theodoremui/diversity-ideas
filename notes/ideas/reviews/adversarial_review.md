@@ -23,7 +23,7 @@ Three published examples gave reviewers specific comparisons to demand.
 | **3. A model may stop favoring the policy while its reasons conditional on that policy are intact.** A lower rate of an argument in free writing has both interpretations. | Add a crossed assigned-position writing arm. Readers code stance, use of the particular reason, compliance and factual support separately. Report the supporting and disabling fact conditions individually and inspect floor and ceiling effects. | A reproducible interaction over independently held-out scenario families and a discernible response to the fact among human writers. |
 | **3. Counting endpoint words cannot establish linkage, and two different reading tasks do not measure reader agreement.** | Balance endpoint co-occurrence as well as marginal frequencies. Test on fresh pools for the same brief. Include a co-mention with no link. Duplicate a sample of both assertion and factual-support readings and budget adjudication separately. | Agreement under alternative defensible interpretations and sufficient overlap for the reweighting analysis. |
 
-The route documents give the full statistical comparisons and decision rules. [Audited coverage](../01_audited_coverage/01_audited_coverage.md) · [Preference training](../02_causal_redistribution/02_causal_redistribution.md) · [Conditional arguments](../../../docs/proposals/03_conditional_arguments.md)
+The route documents give the full statistical comparisons and decision rules. [Audited coverage](../01_audited_coverage/01_audited_coverage.md) · [Preference training](../02_causal_redistribution/02_causal_redistribution.md) · [Conditional arguments](../../../docs/brainstorm/03_conditional_arguments.md)
 
 ## Data, figures and feasibility
 

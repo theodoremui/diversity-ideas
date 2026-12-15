@@ -16,8 +16,8 @@ Two reviews do not settle small differences. Proposal 01's original short report
 | | [Complete version](../01_audited_coverage/01_audited_coverage_extended.md) | 3.25 | 3.25 | 2.5 | 4.5 | 4.0 | 3 | 2.5 |
 | [02 Causal redistribution](../02_causal_redistribution/02_causal_redistribution.md) | Short report | 3.5 | 3.5 | 3.5 | 4.5 | 4.0 | 4 | 3.5 |
 | | [Complete version](../02_causal_redistribution/02_causal_redistribution_extended.md) | 3.5 | 3.0 | 3.5 | 4.5 | 4.0 | 3 | 3.0 |
-| [03 Conditional arguments](../../../docs/proposals/03_conditional_arguments.md) | Short report | 4.0 | 3.5 | 3.5 | 4.5 | 4.0 | 4 | 3.5 |
-| | [Complete version](../../../docs/proposals/03_conditional_arguments_extended.md) | 4.0 | 3.5 | 3.5 | 4.5 | 4.0 | 4 | 3.5 |
+| [03 Conditional arguments](../../../docs/brainstorm/03_conditional_arguments.md) | Short report | 4.0 | 3.5 | 3.5 | 4.5 | 4.0 | 4 | 3.5 |
+| | [Complete version](../../../docs/brainstorm/03_conditional_arguments_extended.md) | 4.0 | 3.5 | 3.5 | 4.5 | 4.0 | 4 | 3.5 |
 
 For comparison, the four full research plans scored between 2.25 and 2.75 in soundness and between 2.5 and 3 overall when they were last reviewed with the same rubric.
 
@@ -31,7 +31,7 @@ Originality is the hardest score to move by writing. The reviewers credit each p
 
 ## The most valuable next steps
 
-The full roadmaps give three to five ranked actions for every criterion. Each action names the section it applies to, the exact change, and whether it is a writing change, a design change, or something that needs results or partners. They are in [roadmaps/audited_coverage.md](../01_audited_coverage/01_audited_coverage_roadmap.md), [roadmaps/causal_redistribution.md](../02_causal_redistribution/02_causal_redistribution_roadmap.md) and [roadmaps/conditional_arguments.md](../../../docs/proposals/03_conditional_arguments_roadmap.md). The actions that would do the most for each proposal are summarized below.
+The full roadmaps give three to five ranked actions for every criterion. Each action names the section it applies to, the exact change, and whether it is a writing change, a design change, or something that needs results or partners. They are in [roadmaps/audited_coverage.md](../01_audited_coverage/01_audited_coverage_roadmap.md), [roadmaps/causal_redistribution.md](../02_causal_redistribution/02_causal_redistribution_roadmap.md) and [roadmaps/conditional_arguments.md](../../../docs/brainstorm/03_conditional_arguments_roadmap.md). The actions that would do the most for each proposal are summarized below.
 
 ### 01 Audited coverage
 

@@ -12,7 +12,7 @@
 >
 > **The ML contribution:** empirical and methods. Primary: that test (estimand: differentiation, concave arm over no-feedback control, after three rounds). Secondary: an inflation law, measured feasible change against between-writer variation, a two-moment evaluator design and judge correction, and transfer to two model families and unseen judge updates.
 >
-> **How this differs from earlier routes:** Routes [01](../01_audited_coverage/01_audited_coverage.md) to [03](../../../docs/proposals/03_conditional_arguments.md) and [revised routes](../exploration/revised_routes.md) ask which human reasons a model recovers, loses or inherits; this one asks what optimizing against an AI evaluator does to people and models, and predicts it.
+> **How this differs from earlier routes:** Routes [01](../01_audited_coverage/01_audited_coverage.md) to [03](../../../docs/brainstorm/03_conditional_arguments.md) and [revised routes](../exploration/revised_routes.md) ask which human reasons a model recovers, loses or inherits; this one asks what optimizing against an AI evaluator does to people and models, and predicts it.
 >
 > **Status:** Research proposal. No results yet. Figures marked "illustrative" show hypothetical patterns.
 

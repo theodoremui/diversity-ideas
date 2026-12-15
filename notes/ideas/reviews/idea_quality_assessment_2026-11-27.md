@@ -75,7 +75,7 @@ The gradient identity is valid for fixed classes and the specified sampling dist
 
 ## 03 — Conditional arguments
 
-Sources: [summary](../../../docs/proposals/03_conditional_arguments.md), [extended plan](../../../docs/proposals/03_conditional_arguments_extended.md), especially §§3, 5.1–5.6, 6.1, 6.5 and 8.
+Sources: [summary](../../../docs/brainstorm/03_conditional_arguments.md), [extended plan](../../../docs/brainstorm/03_conditional_arguments_extended.md), especially §§3, 5.1–5.6, 6.1, 6.5 and 8.
 
 **Novelty — 3.5.** [Argument Collapse](https://arxiv.org/abs/2606.01736) already documents repeated supporting arguments, and [PairPref](https://arxiv.org/abs/2609.34526) already changes contextual applicability while comparing selection and free generation. Those precedents narrow the claim. The contribution here is the conjunction of an *unannounced argumentative reason*, randomized enabling/disabling facts, freely chosen positions, lineage-stage comparisons and same-information human writing. It is a clear new evaluation target, although most experimental components are established.
 
