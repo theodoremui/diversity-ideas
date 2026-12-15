@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="332" viewBox="0 0 920 332" role="img"><title>How far apart are the two briefs?</title><desc>Signed gaps in proportions for the two other reasons in either practice half.</desc>
+<g font-family="Arial, Liberation Sans, sans-serif">
+<rect x="0" y="0" width="920" height="332" fill="#FCFBF7"/>
+<text x="30" y="40" font-size="26" fill="#132D45" font-weight="bold" text-anchor="start">How far apart are the two briefs?</text>
+<text x="30" y="76" font-size="18" fill="#425970" font-weight="normal" text-anchor="start">Supporting rate minus ruling-out rate, in percentage points</text>
+<path d="M383.0 102L383.0 270" fill="none" stroke="#CBD7DE" stroke-width="2"/>
+<text x="383.0" y="296" font-size="17" fill="#425970" font-weight="normal" text-anchor="middle">-50</text>
+<path d="M498.0 102L498.0 270" fill="none" stroke="#CBD7DE" stroke-width="2"/>
+<text x="498.0" y="296" font-size="17" fill="#425970" font-weight="normal" text-anchor="middle">-25</text>
+<path d="M613.0 102L613.0 270" fill="none" stroke="#425970" stroke-width="2"/>
+<text x="613.0" y="296" font-size="17" fill="#425970" font-weight="normal" text-anchor="middle">0</text>
+<path d="M728.0 102L728.0 270" fill="none" stroke="#CBD7DE" stroke-width="2"/>
+<text x="728.0" y="296" font-size="17" fill="#425970" font-weight="normal" text-anchor="middle">+25</text>
+<path d="M843.0 102L843.0 270" fill="none" stroke="#CBD7DE" stroke-width="2"/>
+<text x="843.0" y="296" font-size="17" fill="#425970" font-weight="normal" text-anchor="middle">+50</text>
+<text x="30" y="149" font-size="18" fill="#132D45" font-weight="bold" text-anchor="start">Savings above cutoff</text>
+<text x="240" y="135" font-size="16" fill="#132D45" font-weight="bold" text-anchor="start">SFT</text>
+<path d="M613 130L383.0 130" fill="none" stroke="#132D45" stroke-width="5"/>
+<circle cx="383.0" cy="130" r="7" fill="#132D45"/>
+<text x="369.0" y="136" font-size="17" fill="#132D45" font-weight="bold" text-anchor="end">-50</text>
+<text x="240" y="165" font-size="16" fill="#046C69" font-weight="bold" text-anchor="start">DPO</text>
+<path d="M613 160L498.0 160" fill="none" stroke="#046C69" stroke-width="5"/>
+<circle cx="498.0" cy="160" r="7" fill="#046C69"/>
+<text x="484.0" y="166" font-size="17" fill="#046C69" font-weight="bold" text-anchor="end">-25</text>
+<text x="30" y="236" font-size="18" fill="#132D45" font-weight="bold" text-anchor="start">Living costs</text>
+<text x="240" y="222" font-size="16" fill="#132D45" font-weight="bold" text-anchor="start">SFT</text>
+<path d="M613 217L728.0 217" fill="none" stroke="#132D45" stroke-width="5"/>
+<circle cx="728.0" cy="217" r="7" fill="#132D45"/>
+<text x="742.0" y="223" font-size="17" fill="#132D45" font-weight="bold" text-anchor="start">+25</text>
+<text x="240" y="252" font-size="16" fill="#046C69" font-weight="bold" text-anchor="start">DPO</text>
+<path d="M613 247L613.0 247" fill="none" stroke="#046C69" stroke-width="5"/>
+<circle cx="613.0" cy="247" r="7" fill="#046C69"/>
+<text x="627.0" y="253" font-size="17" fill="#046C69" font-weight="bold" text-anchor="start">0</text>
+</g></svg>

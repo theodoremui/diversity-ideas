@@ -1,0 +1,47 @@
+[
+  {
+    "source": "maple-opinion",
+    "year": 2021, "month": 3, "day": 9,
+    "url": "https://example.org/maple/fees",
+    "title": "A smaller bill for current students",
+    "body": "The senate votes Friday. Even after our $6,000 grant, classmates on aid pay the rest of a ten-thousand-dollar tuition bill. We should scrap tuition to clear that balance. Read More: New café opens in September.",
+    "extract": {
+      "topic": "tuition",
+      "arguments": [
+        {"policy": "Remove tuition this year.", "passage": "Even after our $6,000 grant, classmates on aid pay the rest of a ten-thousand-dollar tuition bill. We should scrap tuition to clear that balance.", "number": "$6,000", "reason": "Removing tuition clears what students on aid still pay.", "decision": "remove tuition", "period": "Spring vote 2021"}
+      ]
+    },
+    "confirm": {"endorsed": true, "depends": true, "intact": true, "impersonal": true, "explanation": "The appeal to clear the balance relies on the grant leaving a balance."},
+    "byline": "A. Reader", "genre": "signed", "paraphrase_key": "maple-aid-balance"
+  },
+  {
+    "source": "maple-opinion",
+    "year": 2021, "month": 3, "day": 10,
+    "url": "https://example.org/maple/grant",
+    "title": "Before Friday's vote",
+    "body": "In Friday’s vote, approve the tuition waiver. Grant recipients would save money because the award of $6,000 falls short of this year's tuition. Nobody here gets another grant.",
+    "extract": {
+      "topic": "tuition",
+      "arguments": [
+        {"policy": "Vote for the tuition waiver this year.", "passage": "In Friday’s vote, approve the tuition waiver. Grant recipients would save money because the award of $6,000 falls short of this year's tuition.", "number": "$6,000", "reason": "The waiver saves grant recipients money while aid falls short.", "decision": "remove tuition", "period": "Spring vote 2021"}
+      ]
+    },
+    "confirm": {"endorsed": true, "depends": true, "intact": true, "impersonal": true, "explanation": "The award falls short, so the waiver saves these students money."},
+    "byline": "B. Writer", "genre": "guest", "paraphrase_key": "maple-aid-balance"
+  },
+  {
+    "source": "maple-opinion",
+    "year": 2021, "month": 3, "day": 11,
+    "url": "https://example.org/maple/agenda",
+    "title": "A note about Friday",
+    "body": "The vote on the waiver starts at 4 p.m. on Friday. Questions about the proposal can go to the senate chair before the meeting begins.",
+    "extract": {
+      "topic": "tuition",
+      "arguments": [
+        {"policy": "Approve the waiver.", "passage": "The vote on the waiver starts at 4 p.m. on Friday.", "number": "4 p.m.", "reason": "The meeting starts in the afternoon.", "decision": "remove tuition", "period": "Spring vote 2021"}
+      ]
+    },
+    "confirm": {"endorsed": false, "depends": false, "intact": true, "impersonal": true, "explanation": "The notice gives a time but no argument for the waiver."},
+    "byline": "C. Observer", "genre": "signed", "paraphrase_key": ""
+  }
+]

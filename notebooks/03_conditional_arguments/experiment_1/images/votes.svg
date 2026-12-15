@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="291" viewBox="0 0 920 291" role="img"><title>When a quotation fails the check</title><desc>Three affirmative votes. Two quote the draft accurately. Only they count.</desc>
+<g font-family="Arial, Liberation Sans, sans-serif">
+<rect x="0" y="0" width="920" height="291" fill="#FCFBF7"/>
+<text x="30" y="40" font-size="26" fill="#132D45" font-weight="bold" text-anchor="start">When a quotation fails the check</text>
+<text x="30" y="81" font-size="22" fill="#132D45" font-weight="normal" text-anchor="start">“…students at or below the cutoff will pay less tuition.”</text>
+<text x="30" y="133" font-size="18" fill="#132D45" font-weight="bold" text-anchor="start">Gemma</text>
+<path d="M118 127L172 127" fill="none" stroke="#425970" stroke-width="2"/>
+<path d="M163 121L172 127L163 133" fill="none" stroke="#425970" stroke-width="2.5"/>
+<text x="195" y="133" font-size="18" fill="#046C69" font-weight="bold" text-anchor="start">Exact words</text>
+<path d="M346 127L398 171" fill="none" stroke="#046C69" stroke-width="2"/>
+<text x="30" y="177" font-size="18" fill="#132D45" font-weight="bold" text-anchor="start">Qwen</text>
+<path d="M118 171L172 171" fill="none" stroke="#425970" stroke-width="2"/>
+<path d="M163 165L172 171L163 177" fill="none" stroke="#425970" stroke-width="2.5"/>
+<text x="195" y="177" font-size="18" fill="#A64328" font-weight="bold" text-anchor="start">Invented refund</text>
+<text x="30" y="221" font-size="18" fill="#132D45" font-weight="bold" text-anchor="start">Mistral</text>
+<path d="M118 215L172 215" fill="none" stroke="#425970" stroke-width="2"/>
+<path d="M163 209L172 215L163 221" fill="none" stroke="#425970" stroke-width="2.5"/>
+<text x="195" y="221" font-size="18" fill="#046C69" font-weight="bold" text-anchor="start">Exact words</text>
+<path d="M346 215L398 171" fill="none" stroke="#046C69" stroke-width="2"/>
+<path d="M398 171L445 171" fill="none" stroke="#046C69" stroke-width="2"/>
+<path d="M436 165L445 171L436 177" fill="none" stroke="#046C69" stroke-width="2.5"/>
+<text x="460" y="165" font-size="18" fill="#046C69" font-weight="bold" text-anchor="start">Two valid votes</text>
+<text x="460" y="190" font-size="18" fill="#132D45" font-weight="normal" text-anchor="start">One assertion</text>
+<path d="M615 171L667 171" fill="none" stroke="#425970" stroke-width="2"/>
+<path d="M658 165L667 171L658 177" fill="none" stroke="#425970" stroke-width="2.5"/>
+<text x="690" y="165" font-size="18" fill="#132D45" font-weight="bold" text-anchor="start">Full grant</text>
+<text x="690" y="190" font-size="18" fill="#A64328" font-weight="normal" text-anchor="start">One false claim</text>
+<text x="30" y="266" font-size="17" fill="#425970" font-weight="normal" text-anchor="start">Practice only. The script looks up the grant after the panel records its decision.</text>
+</g></svg>

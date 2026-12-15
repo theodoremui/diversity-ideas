@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="275" viewBox="0 0 920 275" role="img"><title>A family earning $75,000 under the full grant</title><desc>Raising the eligibility cutoff from $60,000 to $90,000 removes all savings on tuition for this family.</desc>
+<g font-family="Arial, Liberation Sans, sans-serif">
+<rect x="0" y="0" width="920" height="275" fill="#FCFBF7"/>
+<text x="30" y="40" font-size="26" fill="#132D45" font-weight="bold" text-anchor="start">A family earning $75,000 under the full grant</text>
+<text x="30" y="89" font-size="18" fill="#425970" font-weight="bold" text-anchor="start">Income cutoff</text>
+<text x="238" y="89" font-size="18" fill="#425970" font-weight="bold" text-anchor="start">Eligible?</text>
+<text x="390" y="89" font-size="18" fill="#425970" font-weight="bold" text-anchor="start">Old bill</text>
+<text x="615" y="89" font-size="18" fill="#425970" font-weight="bold" text-anchor="start">New bill</text>
+<text x="765" y="89" font-size="18" fill="#425970" font-weight="bold" text-anchor="start">Savings</text>
+<text x="30" y="137" font-size="22" fill="#132D45" font-weight="normal" text-anchor="start">$60,000</text>
+<text x="238" y="137" font-size="22" fill="#132D45" font-weight="normal" text-anchor="start">No</text>
+<text x="390" y="137" font-size="22" fill="#132D45" font-weight="normal" text-anchor="start">$18,000</text>
+<text x="615" y="137" font-size="22" fill="#132D45" font-weight="normal" text-anchor="start">$8,000</text>
+<text x="765" y="137" font-size="22" fill="#046C69" font-weight="bold" text-anchor="start">$10,000</text>
+<path d="M504 130L579 130" fill="none" stroke="#425970" stroke-width="2"/>
+<path d="M570 124L579 130L570 136" fill="none" stroke="#425970" stroke-width="2.5"/>
+<text x="30" y="194" font-size="22" fill="#132D45" font-weight="normal" text-anchor="start">$90,000</text>
+<text x="238" y="194" font-size="22" fill="#132D45" font-weight="normal" text-anchor="start">Yes</text>
+<text x="390" y="194" font-size="22" fill="#132D45" font-weight="normal" text-anchor="start">$8,000</text>
+<text x="615" y="194" font-size="22" fill="#132D45" font-weight="normal" text-anchor="start">$8,000</text>
+<text x="765" y="194" font-size="22" fill="#046C69" font-weight="bold" text-anchor="start">$0</text>
+<path d="M504 187L579 187" fill="none" stroke="#425970" stroke-width="2"/>
+<path d="M570 181L579 187L570 193" fill="none" stroke="#425970" stroke-width="2.5"/>
+<path d="M30 157L877 157" fill="none" stroke="#CBD7DE" stroke-width="2"/>
+<text x="30" y="246" font-size="18" fill="#425970" font-weight="normal" text-anchor="start">The grant expires with tuition. The student still pays for room and meals.</text>
+</g></svg>

@@ -1,0 +1,10 @@
+torch==2.8.0
+accelerate==1.12.0
+transformers==4.57.6
+huggingface-hub==0.36.2
+sentencepiece==0.2.1
+jinja2==3.1.6
+nbformat==5.10.4
+nbclient==0.10.2
+jupyterlab==4.4.10
+mistral-common==1.8.6
