@@ -1078,10 +1078,13 @@ def media_evidence(site, soup, nodes, labels, title):
         ):
             return "cartoon"
     if site.key in {"ucsd", "swarthmore"} and any(
-        node.select_one(
-            'iframe[src^="https://www.youtube.com/embed/"], iframe[src^="//www.youtube.com/embed/"]'
+        re.match(
+            r"^(?:https?:)?//(?:www\.youtube\.com/embed/|player\.vimeo\.com/video/)",
+            embed["src"],
+            re.IGNORECASE,
         )
         for node in nodes
+        for embed in node.select("iframe[src]")
     ):
         if site.key == "swarthmore":
             return (
@@ -1220,16 +1223,6 @@ def extract(
         )
     ):
         raise Excluded("publisher-identified cartoon without article prose")
-    if medium in {"video", "episode"} and (
-        not paragraphs
-        or (
-            medium == "episode"
-            and len(paragraphs) == 1
-            and paragraphs[0].startswith("Join Managing Editor ")
-            and len(paragraphs[0].split()) < 80
-        )
-    ):
-        raise Excluded("embedded video without written transcript")
     # On some migrated pieces the only signed commentary sits beneath the image.
     reviewed = bool(caption and reviewed_caption_hash == digest(text(caption)))
     if (
@@ -1288,6 +1281,16 @@ def extract(
     check_written_format(site, labels, paragraphs)
     source_matches = source_check(source, paragraphs)
     paragraphs, notes = separate_notices(site, paragraphs)
+    if medium in {"video", "episode"} and (
+        not paragraphs
+        or (
+            medium == "episode"
+            and len(paragraphs) == 1
+            and paragraphs[0].startswith("Join Managing Editor ")
+            and len(paragraphs[0].split()) < 80
+        )
+    ):
+        raise Excluded("embedded video without written transcript")
     if medium == "show" and sum(len(p.split()) for p in paragraphs) < 100:
         intro = [
             p for p in paragraphs if not p.startswith("Featured image courtesy of ")

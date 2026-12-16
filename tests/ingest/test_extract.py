@@ -974,3 +974,24 @@ def test_swarthmore_video_introduction_requires_embed_and_no_transcript(title, i
             "paragraphs"
         ]
     )
+
+
+def test_republication_note_is_not_a_swarthmore_video_transcript():
+    notice = (
+        "<p>Editor’s note: This article was initially published in The Daily Gazette, "
+        "the former student paper. Read more about the DG.</p>"
+    )
+    embed = '<iframe src="http://player.vimeo.com/video/12345"></iframe>'
+    site = SITES["swarthmore"]
+    with pytest.raises(Excluded, match="embedded video"):
+        extract(site, article(site.key, contents=notice + embed))
+    out = extract(site, article(site.key, contents=notice + embed + CONTENT))
+    assert out["paragraphs"] == [START, END] and len(out["publisher_notes"]) == 1
+    with pytest.raises(ParseError, match="missing or truncated"):
+        extract(
+            site,
+            article(
+                site.key,
+                contents=notice + embed.replace("vimeo.com", "vimeo.com.example"),
+            ),
+        )
