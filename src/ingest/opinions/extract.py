@@ -42,6 +42,12 @@ OPINION = re.compile(
     r"\b(?:opini[oó]ns?|editorials?|guest[ -](?:columns?|room|essays?|contributions?|submissions?|viewpoints?)|open letters?|letter[s]? (?:to|from)|op[ -]?eds?|columns?|viewpoints?|commentary|rebuttals?|perspectives?|submissions?)\b",
     re.IGNORECASE,
 )
+# Some migrated City on a Hill Press articles have no category at all.
+# Check the actual publisher heading a second time on the article page.
+LETTER_HEADING = re.compile(
+    r"^(?:(?:an? )?(?:letters? (?:to|from) the editors?\b|open letter\b)|letters?(?=\s*:))",
+    re.IGNORECASE,
+)
 NOISE = re.compile(
     r"^(?:advertisement|advertising|sponsored content|share this:?|related (?:stories|articles)|read more(?: here)?|"
     r"click here to subscribe|leave a reply|most read|sign up for (?:our|the) [^.!?]{0,50}newsletter[.!]?|"
@@ -221,6 +227,10 @@ def structured(soup):
 
 
 def genre(title, subsection, byline):
+    if subsection.casefold() in {"humor", "satire"}:
+        return "satire"
+    if subsection.casefold() in {"debates", "debate", "highlander write-off"}:
+        return "debate"
     label = title + " " + subsection
     for name, pattern in (
         ("open_letter", r"\bopen letter\b"),
@@ -387,9 +397,10 @@ def merge_sections(site, record, sections):
     """Use later discovery from a more specific category without another GET."""
     valid_labels = set(site.sections.values()) | set(site.api_categories.values())
     for section in sections:
-        if section not in valid_labels or section in record["section_labels"]:
+        if section not in valid_labels:
             continue
-        record["section_labels"].append(section)
+        if section not in record["section_labels"]:
+            record["section_labels"].append(section)
         if not record["subsection"] and section.lower() != record["section"].lower():
             record["subsection"] = section
     byline = record["byline"] or ""
@@ -412,9 +423,46 @@ def source_check(source, paragraphs):
     return bool(paragraphs)
 
 
-def paragraphs_from(nodes, site):
+def check_written_format(site, labels, paragraphs):
+    """Exclude publisher-identified artwork and video credits, not transcripts."""
+    if site.key == "ucdavis" and any(
+        re.match(r"^Disclaimer:\s*\(?This cartoon is humor\b", p, re.IGNORECASE)
+        for p in paragraphs
+    ):
+        prose = [
+            p
+            for p in paragraphs
+            if not re.match(
+                r"^(?:Disclaimer:|Drawn by\b|Illustrated by\b|Original:)", p, re.IGNORECASE
+            )
+        ]
+        if not prose or (len(prose) == 1 and len(prose[0].split()) < 5):
+            raise Excluded("cartoon credits and disclaimer without prose")
+    if site.key == "cornell" and any(x.lower() == "video" for x in labels):
+        credits = sum(
+            bool(re.match(r"^(?:Hosted|Filmed|Edited|Produced) by\b", p, re.IGNORECASE))
+            for p in paragraphs
+        )
+        if (
+            credits >= 2
+            and len(paragraphs) - credits <= 2
+            and sum(len(p.split()) for p in paragraphs) < 100
+        ):
+            raise Excluded("video introduction and credits without transcript")
+
+
+def paragraphs_from(nodes, site, title=""):
     chunks = []
     for node in nodes:
+        if site.key == "ucsantacruz" and re.match(r"^Public Discourse\b", title, re.IGNORECASE):
+            # In this feature the participants' answers are the captions.
+            # Keep quoted answers in document order alongside any question.
+            for figure in node.select("figure.wp-caption"):
+                caption = figure.select_one("figcaption")
+                if caption and text(caption).startswith(("“", '"')):
+                    figure.replace_with(caption)
+                    caption.name = "p"
+                    caption.attrs = {}
         for remove in node.select(REMOVE):
             remove.decompose()
         if site.layout == "snworks":
@@ -437,10 +485,22 @@ def paragraphs_from(nodes, site):
                 ].strip()
                 if p and not NOISE.fullmatch(p) and not BOILERPLATE.search(p):
                     chunks.append(p)
+    if site.key == "ucsantacruz" and LETTER_HEADING.match(title):
+        for index, p in enumerate(chunks):
+            if re.match(
+                r"^(?:We are eager to hear your opinions|City on a Hill Press welcomes your feedback|"
+                r"Please note that letters to the editor are published at the discretion)",
+                p,
+                re.IGNORECASE,
+            ):
+                chunks = chunks[:index]
+                if chunks and re.fullmatch(r"~{3,}", chunks[-1]):
+                    chunks.pop()
+                break
     return chunks
 
 
-def classify(site, soup, info, title, label, origin):
+def classify(site, soup, info, title, label, origin, flags):
     keywords = info.get("keywords") or []
     if isinstance(keywords, str):
         keywords = keywords.split(",")
@@ -480,9 +540,24 @@ def classify(site, soup, info, title, label, origin):
         if OPINION.search(x) or x.lower() in {v.lower() for v in site.sections.values()}
     ]
     if not targeted and origin in {"legacy", "sitemap"}:
-        if labels:
+        if site.key == "ucsantacruz" and re.match(r"^Correction\s*:", title, re.IGNORECASE):
+            raise Excluded("correction notice")
+        heading = LETTER_HEADING.match(title)
+        if (
+            site.key == "ucsantacruz"
+            and heading
+            and all(
+                re.fullmatch(r"primer(?:[\s-]?\d{2,4})?(?:[\s-]op)?", item, re.IGNORECASE)
+                for item in labels
+            )
+        ):
+            targeted = [heading.group()]
+            labels.extend(targeted)
+            flags.append("classified_by_headline")
+        elif labels:
             raise Excluded("publisher section outside opinion")
-        raise ParseError("opinion classification unverified")
+        else:
+            raise ParseError("opinion classification unverified")
     if (
         site.layout == "snworks"
         and not targeted
@@ -502,7 +577,10 @@ def classify(site, soup, info, title, label, origin):
         (
             x
             for x in targeted
-            if not re.fullmatch(r"opini[oó]ns?", x, re.IGNORECASE) and "," not in x
+            if not re.fullmatch(r"opini[oó]ns?", x, re.IGNORECASE)
+            and "," not in x
+            # This is the umbrella Opinion category's URL slug, not a byline genre.
+            and not (site.key == "ucsantacruz" and x == "op ed")
         ),
         "",
     )
@@ -669,7 +747,7 @@ def extract(
     }
     byline, names = bylines(site, soup, info)
     section, sub, labels = classify(
-        site, soup, info, title, label or site.section, origin
+        site, soup, info, title, label or site.section, origin, flags
     )
     if site.personal:
         notices = unique(
@@ -703,7 +781,7 @@ def extract(
     ) and any(n.select_one("figure iframe") for n in nodes)
     if site.key == "ucsb" and soup.select_one(".custom-layout-post iframe"):
         interactive = True
-    paragraphs = paragraphs_from(nodes, site)
+    paragraphs = paragraphs_from(nodes, site, title)
     cleaned_words = sum(len(n.get_text().split()) for n in nodes)
     if cleaned_words > 40 + 1.15 * sum(len(p.split()) for p in paragraphs):
         flags.append("possible_omission")
@@ -736,6 +814,7 @@ def extract(
         paragraphs.pop(0)
     if site.key == "cornell" and nodes[0].select_one("p:first-of-type > :is(i,em)"):
         names = named_guest(byline, paragraphs) or names
+    check_written_format(site, labels, paragraphs)
     source_matches = source_check(source, paragraphs)
     return build_record(
         site,

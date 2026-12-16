@@ -3,13 +3,14 @@
 import json
 import re
 from dataclasses import dataclass, field
-from urllib.parse import parse_qs, urlsplit
+from html import unescape
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 from bs4 import BeautifulSoup
 from defusedxml import ElementTree
 from defusedxml.common import DefusedXmlException
 
-from .extract import ParseError, meta, parsed_date, text
+from .extract import LETTER_HEADING, ParseError, meta, parsed_date, text
 from .http import Page
 from .sites import Site, api_url, year_month_day
 from .store import digest
@@ -169,6 +170,59 @@ def wordpress(site, page, index):
     return result
 
 
+def letter_index_url(site, index):
+    """Supplement the incomplete category index with title-only metadata."""
+    if site.key != "ucsantacruz" or site.access != "full":
+        raise ValueError("no letter index for this publisher")
+    return (
+        site.base
+        + "/wp-json/wp/v2/posts?"
+        + urlencode(
+            {
+                "search": "letter",
+                "search_columns[]": "post_title",
+                "per_page": 100,
+                "page": index,
+                "after": "2009-12-31T23:59:59",
+                "_fields": "link,title,modified_gmt",
+            }
+        )
+    )
+
+
+def letters(site, page, index):
+    if page.url != letter_index_url(site, index):
+        raise ParseError("letter index redirected")
+    try:
+        rows = json.loads(page.body)
+        total = int(page.headers.get("x-wp-totalpages", "0"))
+    except (ValueError, TypeError) as exc:
+        raise ParseError("invalid letter index") from exc
+    if not isinstance(rows, list) or not rows or total < index:
+        raise ParseError("empty or incomplete letter index")
+    result = Listing(inspected=len(rows))
+    for row in rows:
+        if not (
+            isinstance(row, dict)
+            and isinstance(row.get("title"), dict)
+            and isinstance(row["title"].get("rendered"), str)
+            and isinstance(row.get("link"), str)
+            and site.is_article(row["link"])
+            and isinstance(row.get("modified_gmt"), str)
+        ):
+            raise ParseError("changed letter index schema")
+        if LETTER_HEADING.match(unescape(row["title"]["rendered"]).strip()):
+            # Do not extend the coverage of category-based month checks.
+            result.links.append(
+                Link(row["link"], site.section, row["modified_gmt"] + "Z")
+            )
+    if total > index:
+        result.next_url = letter_index_url(site, index + 1)
+    else:
+        result.terminal = "last letter index page"
+    return result
+
+
 def sitemap(site, page):
     try:
         root = ElementTree.fromstring(page.body)
@@ -273,7 +327,9 @@ def discover(site: Site, page: Page, row, start):
         return sitemap(site, page)
     if kind == "issues":
         return crimson_issues(site, page)
-    if kind in {"api", "month"}:
+    if kind == "letters":
+        result = letters(site, page, row["page"])
+    elif kind in {"api", "month"}:
         result = wordpress(site, page, row["page"])
     else:
         result = listing(site, page, row["series"], row["page"], row["section"])

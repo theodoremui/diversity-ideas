@@ -525,3 +525,40 @@ def test_timestamp_comparisons_and_conditional_refresh(store):
     }
     final = store.lookup(site.key, page.url)
     assert final["status"] == "accepted" and final["article_id"] == before
+
+
+def test_santa_cruz_letter_search_is_evidence_only_for_discovery(store):
+    import json
+
+    from src.ingest.opinions.crawl import seed
+    from src.ingest.opinions.discover import letter_index_url
+
+    site = SITES["ucsantacruz"]
+    seed(store, site, 2010, 2026)
+    index = letter_index_url(site, 1)
+    row = store.lookup(site.key, index)
+    assert "post_title" in index and "content" not in index
+    assert row["kind"] == "letters"
+    first = site.url("/2010/03/31/gardens-at-school/")
+    other = site.url("/2010/03/31/exhibit/")
+    data = [
+        {
+            "title": {"rendered": title},
+            "link": url,
+            "modified_gmt": "2013-05-10T00:15:33",
+        }
+        for title, url in [
+            ("Letters to the Editor", first),
+            ("Rare letters on display", other),
+        ]
+    ]
+    page = Page(index, 200, json.dumps(data).encode(), {"x-wp-totalpages": "2"})
+    process_page(store, site, row, page, 2010, 2026)
+    assert store.lookup(site.key, first)["priority"] == 14
+    assert not store.lookup(site.key, other)
+    assert store.lookup(site.key, letter_index_url(site, 2))["kind"] == "letters"
+    assert not store.db.execute("SELECT 1 FROM listing_dates").fetchone()
+    with pytest.raises(ValueError):
+        letter_index_url(SITES["stanford"], 1)
+    with pytest.raises(ParseError, match="incomplete letter index"):
+        process_page(store, site, row, Page(index, 200, b"[]", {}), 2010, 2026)

@@ -355,3 +355,79 @@ def test_secondary_utc_label_requires_exact_local_corroboration():
         flags,
     )
     assert flags == ["conflicting_dates"]
+
+
+def test_migrated_letter_requires_explicit_publisher_heading():
+    site = SITES["ucsantacruz"]
+    page = article(
+        site.key,
+        contents=CONTENT
+        + "<p>~~~~~~</p><p>We are eager to hear your opinions, please write.</p>",
+        author="Staff",
+    )
+    with pytest.raises(ParseError, match="classification unverified"):
+        extract(site, page, origin="sitemap")
+    page.body = page.body.replace(
+        b"Editorial: Support the garden", b"Letter to the Editors 10/20/12"
+    )
+    result = extract(site, page, origin="sitemap")
+    assert result["genre"] == "letter"
+    assert result["paragraphs"] == [START, END]
+    assert result["subsection"] == "Letter to the Editors"
+    assert "classified_by_headline" in result["review_flags"]
+    page.body = page.body.replace(
+        b"<head>", b'<head><meta property="article:section" content="News">'
+    )
+    with pytest.raises(Excluded, match="outside opinion"):
+        extract(site, page, origin="sitemap")
+
+
+def test_uncategorized_correction_is_not_the_original_editorial():
+    page = article("ucsantacruz")
+    page.body = page.body.replace(b"Editorial:", b"Correction: Editorial Opinion,")
+    with pytest.raises(Excluded, match="correction notice"):
+        extract(SITES["ucsantacruz"], page, origin="sitemap")
+
+
+def test_quoted_responses_in_santa_cruz_opinion_feature_only():
+    site = SITES["ucsantacruz"]
+    page = article(
+        site.key,
+        author="Staff",
+        contents=(
+            '<figure class="wp-caption"><figcaption class="wp-caption-text">“'
+            + START
+            + "”</figcaption></figure>"
+            '<figure class="wp-caption"><figcaption>Photo by Staff</figcaption></figure>'
+            '<p><figure class="wp-caption"><figcaption>“'
+            + END
+            + "”</figcaption></figure></p>"
+        ),
+    )
+    with pytest.raises(ParseError, match="missing or truncated body"):
+        extract(site, page)
+    page.body = page.body.replace(
+        b"Editorial: Support the garden", b"Public Discourse 10.15.15"
+    )
+    page.body = page.body.replace(
+        b"<body>", b'<body><article class="post category-op-ed"></article>'
+    )
+    out = extract(site, page)
+    assert out["paragraphs"] == [f"“{START}”", f"“{END}”"]
+    assert out["source_matches"] and out["genre"] == "opinion"
+
+
+def test_cartoon_disclaimer_and_video_credits_are_not_articles():
+    caption = "<p>Drawn by: Test Staff</p><p>Disclaimer: (This cartoon is humor and features fictional places.)</p>"
+    with pytest.raises(Excluded, match="cartoon credits"):
+        extract(SITES["ucdavis"], article("ucdavis", contents=caption))
+    out = extract(SITES["ucdavis"], article("ucdavis", contents=CONTENT + caption))
+    assert out["paragraphs"][:2] == [START, END]
+    trailer = "<p>Today's interview will be about the garden.</p><p>Hosted by Test</p><p>Filmed by Test</p>"
+    head = '<meta property="article:section" content="Video">'
+    with pytest.raises(Excluded, match="without transcript"):
+        extract(SITES["cornell"], article("cornell", head=head, contents=trailer))
+    out = extract(
+        SITES["cornell"], article("cornell", head=head, contents=CONTENT + trailer)
+    )
+    assert out["paragraphs"][:2] == [START, END]

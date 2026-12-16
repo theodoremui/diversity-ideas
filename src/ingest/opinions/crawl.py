@@ -6,7 +6,7 @@ from collections import Counter
 from dataclasses import asdict
 
 from . import FIRST, LAST, VERSION
-from .discover import discover, senior_columns
+from .discover import discover, letter_index_url, senior_columns
 from .extract import Excluded, ParseError, extract, merge_sections
 from .http import Client, FetchError, backoff
 from .months import check_month, month_url, seed_month_checks
@@ -136,6 +136,16 @@ def seed(store, site, start, end, incremental=False):
                 series="wordpress/" + digest(api_url(site, 1))[:12],
                 parent="config",
                 priority=0 if site.key in {"ucr", "ucsb"} else 1,
+                refresh=incremental,
+            )
+        if site.key == "ucsantacruz" and site.access == "full":
+            store.enqueue(
+                site,
+                letter_index_url(site, 1),
+                kind="letters",
+                series="letter-index",
+                parent="config",
+                priority=2,
                 refresh=incremental,
             )
         if site.sitemap:
@@ -300,9 +310,13 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
             if link.exclusion and not site.url(link.href, page.url):
                 store.note(site.key, "external permalink", link.href, link.exclusion)
                 continue
-            priority = {"listing": 10, "api": 11, "month": 11, "sitemap": 14}.get(
-                row["kind"], 10
-            )
+            priority = {
+                "listing": 10,
+                "api": 11,
+                "month": 11,
+                "sitemap": 14,
+                "letters": 14,
+            }.get(row["kind"], 10)
             if link.kind == "sitemap":
                 priority = 3
             store.enqueue(
