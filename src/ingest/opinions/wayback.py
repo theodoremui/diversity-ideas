@@ -482,14 +482,19 @@ def save(store, site, row, page, retrieved):
         raise ParseError("missing archived article body")
     source = "".join(clean(body[0].get_text()).split())
     paragraphs = paragraphs_from(body, site, title)
-    if not source_check(source, paragraphs):
-        raise ParseError("archived paragraph order mismatch")
-    if alias := migrated_copy(
-        store, site, row, title, evidence, paragraphs, page, retrieved
-    ):
-        return alias
+    matched = source_check(source, paragraphs)
+    if matched:
+        alias = migrated_copy(
+            store, site, row, title, evidence, paragraphs, page, retrieved
+        )
+        if alias:
+            return alias
     if section not in {LETTERS, "Opinion"} and not (explicit or signed):
         raise Excluded("no independent opinion label on archived story")
+    if not paragraphs:
+        raise ParseError("missing archived article body")
+    if not matched:
+        raise ParseError("archived paragraph order mismatch")
     if explicit:
         labels.append(explicit[0][:-1].strip())
     if signed:

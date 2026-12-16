@@ -362,3 +362,20 @@ def test_curly_apostrophe_in_surname_matches_straight_byline_without_rewriting_e
     assert (
         a["byline"] == "Jo O'Connor" and a["title"] == title and a["genre"] == "column"
     )
+
+
+@pytest.mark.parametrize("label", [False, True])
+def test_embed_in_mixed_desk_is_not_a_failed_opinion_article_unless_labeled(db, label):
+    import re
+
+    title = TITLE if label else "Send us your photographs"
+    process(db, index(title))
+    p = article(title)
+    p.body = re.sub(
+        rb'<div class="entry-content">.*?</div></article>',
+        b'<div class="entry-content"><p><iframe></iframe></p></div></article>',
+        p.body,
+        flags=re.DOTALL,
+    )
+    with pytest.raises(ParseError if label else Excluded):
+        process(db, p)
