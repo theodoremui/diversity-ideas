@@ -282,7 +282,7 @@ def genre(title, subsection, byline, notices=()):
     for p in notices:
         if re.fullmatch(AGGIE_SENIOR_NOTE, p, re.IGNORECASE):
             return "column"
-        if p.casefold() == "staff editorial":
+        if p.casefold() == "staff editorial" or EMERALD_BOARD.fullmatch(p):
             return "editorial"
         if re.match(
             r"Editor['’]s note: (?:For this regular column,|This column was submitted\b)",
@@ -1275,9 +1275,18 @@ EMERALD_NAMED = (
 )
 EMERALD_DIVIDER = re.compile(r"[—–-]{3,}")
 EMERALD_BOARD = re.compile(
-    r"^The following is the opinion of the Emerald editorial board and not the organization as a whole\. "
-    r"The editorial board is: .{5,600}\.$",
+    r"^(?:The following is the opinion of the Emerald(?:['’]s)? editorial board and not "
+    r"(?:the organization|Emerald Media Group) as a whole"
+    r"|This editorial reflects the views of the Emerald['’]s editorial board)\. "
+    r"The editorial board is(?::| comprised of:| composed of) .{5,600}\.$",
     re.IGNORECASE,
+)
+EMERALD_BOARD_SIGNATURE = re.compile(
+    r"^(?:[—–-]\s*)?(?:The )?(?:Daily )?Emerald Editorial Board$"
+)
+EMERALD_BOARD_ROSTER = re.compile(
+    r"^The Emerald Editorial Board is composed of the \d{4}-\d{4} management staff "
+    r"and opinion editor: .{5,600}\.$"
 )
 EMERALD_MARK = re.compile(r"@@(?:(?!@@).){1,300}@@")
 EMERALD_EMBED = re.compile(
@@ -1789,7 +1798,7 @@ def migrated_heading(site, title, labels):
     return None
 
 
-def emerald_archive_genre(soup, title, byline, labels, canonical):
+def emerald_archive_genre(site, soup, title, byline, labels, canonical):
     """Use a printed format and the author's own words on migrated Emerald pages."""
     desks = {t.casefold() for t in labels}
     if "ethos" in desks or "/ethos/" in canonical or byline.casefold() == "ethos":
@@ -1824,6 +1833,14 @@ def emerald_archive_genre(soup, title, byline, labels, canonical):
         return None
     if EMERALD_BOARD.fullmatch(text(node.select_one("p > em:first-child"))):
         return "Editorials", "signed_by_editorial_board"
+    if "editorial board" in body.casefold():
+        # Some migrated editorials use one <p> with line breaks throughout.
+        paragraphs = paragraphs_from([copy(node)], site, title)
+        if len(paragraphs) > 1 and (
+            any(EMERALD_BOARD.fullmatch(p) for p in (paragraphs[0], paragraphs[-1]))
+            or EMERALD_BOARD_SIGNATURE.fullmatch(paragraphs[-1])
+        ):
+            return "Editorials", "signed_by_editorial_board"
     if re.match(r"^Blrbs\s*:", title, re.IGNORECASE) and "archives" in desks:
         return "Blrbs", "archived_opinion_series"
     if re.match(r"^Commentary\s*:", title, re.IGNORECASE):
@@ -2084,7 +2101,7 @@ def classify(site, soup, info, title, label, origin, flags, canonical, byline):
     if not targeted and origin in {"legacy", "sitemap"}:
         if site.key == "uoregon":
             if inference := emerald_archive_genre(
-                soup, title, byline, labels, canonical
+                site, soup, title, byline, labels, canonical
             ):
                 sub, flag = inference
                 flags.append(flag)
@@ -2290,13 +2307,24 @@ def build_record(
                 authors = [signed[1]]
                 flags.append("author_in_signature")
     if site.key == "uoregon" and source_matches:
-        if (
-            "signed_by_editorial_board" in flags
-            and len(paragraphs) > 1
-            and EMERALD_BOARD.fullmatch(paragraphs[0])
-        ):
-            publisher_notes = [paragraphs[0], *publisher_notes]
-            paragraphs = paragraphs[1:]
+        if len(paragraphs) > 1:
+            # A named editor sometimes uploaded the board's position. Keep
+            # the published byline and require an actual collective credit.
+            if EMERALD_BOARD_SIGNATURE.fullmatch(paragraphs[-1]):
+                flags.append("signed_by_editorial_board")
+                if EMERALD_BOARD_ROSTER.fullmatch(paragraphs[0]):
+                    publisher_notes = [paragraphs[0], *publisher_notes]
+                    paragraphs = paragraphs[1:]
+            for pos in (0, -1):
+                if EMERALD_BOARD.fullmatch(paragraphs[pos]):
+                    flags.append("signed_by_editorial_board")
+                    if pos == 0:
+                        publisher_notes = [paragraphs[0], *publisher_notes]
+                        paragraphs = paragraphs[1:]
+                    else:
+                        publisher_notes = [*publisher_notes, paragraphs[-1]]
+                        paragraphs = paragraphs[:-1]
+                    break
         if (
             "signed_opinion_blog" in flags
             and len(paragraphs) > 2

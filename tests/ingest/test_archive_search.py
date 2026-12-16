@@ -660,6 +660,95 @@ def test_emerald_byline_and_board_statement_are_distinct():
         )
 
 
+def test_emerald_late_board_credit_separated_by_line_breaks():
+    statement = (
+        "This editorial reflects the views of the Emerald’s editorial board. "
+        "The editorial board is composed of Managing Editor Jo Lee and News Editor Alex Kim."
+    )
+    body = f"<p>It is time for students to help the garden grow.<br>We welcome comments.<br>{statement}</p>"
+    a = recover(
+        sample(
+            "uoregon", body, "Uncategorized", "Our Stance: Gardens", "Daily Emerald"
+        ),
+        "uoregon",
+    )
+    assert a["section"] == "Uncategorized" and a["genre"] == "editorial"
+    assert a["author_type"] == "editorial_board"
+    assert (
+        a["publisher_notes"] == [statement]
+        and a["paragraphs"][-1] == "We welcome comments."
+    )
+    with pytest.raises(Excluded):
+        recover(
+            sample(
+                "uoregon",
+                body.replace("reflects", "does not reflect"),
+                "Uncategorized",
+                "Our Stance: Gardens",
+                "Daily Emerald",
+            ),
+            "uoregon",
+        )
+
+
+def test_emerald_page_can_have_an_editor_byline_and_a_board_signature():
+    roster = "The Emerald Editorial Board is composed of the 2015-2016 management staff and opinion editor: Alex Lee and Dana West."
+    a = recover(
+        sample(
+            "uoregon",
+            f"<p>{roster}</p>" + CONTENT + "<p>The Emerald Editorial Board</p>",
+            "Opinion",
+            "Editorial: Gardens",
+            "Alex Lee",
+        ),
+        "uoregon",
+    )
+    assert a["byline"] == "Alex Lee" and a["author_type"] == "editorial_board"
+    assert (
+        a["publisher_notes"] == [roster]
+        and a["paragraphs"][-1] == "The Emerald Editorial Board"
+    )
+    a = recover(
+        sample(
+            "uoregon",
+            CONTENT + "<p>– Daily Emerald Editorial Board</p>",
+            "Opinion",
+            "An Open Letter to Neighbors",
+            "Daily Emerald",
+        ),
+        "uoregon",
+    )
+    assert a["genre"] == "open_letter" and a["author_type"] == "editorial_board"
+    a = recover(
+        sample(
+            "uoregon",
+            "<p>These views are mine and are independent of the Daily Emerald Editorial Board.</p>"
+            + CONTENT,
+            "Opinion",
+            "Editorial: Gardens",
+            "Alex Lee",
+        ),
+        "uoregon",
+    )
+    assert a["author_type"] == "unknown"
+
+
+def test_emerald_verified_position_retains_original_desk():
+    credit = "The following is the opinion of the Emerald’s editorial board and not Emerald Media Group as a whole. The editorial board is comprised of: Jo Lane, Alex Green, and Tom Hill."
+    a = recover(
+        sample(
+            "uoregon",
+            f"<p>{credit}</p>" + CONTENT,
+            "Opinion",
+            "Our stance: Gardens",
+            "Jo Lane",
+        ),
+        "uoregon",
+    )
+    assert a["genre"] == "editorial" and a["section"] == "Opinion"
+    assert a["author_type"] == "editorial_board" and a["publisher_notes"] == [credit]
+
+
 def test_emerald_signed_author_requires_matching_self_reference():
     p = sample(
         "uoregon",
