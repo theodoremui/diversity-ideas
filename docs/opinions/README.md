@@ -126,6 +126,25 @@ These checks cover calendar evidence alone. They do not establish whether a
 historical record is an opinion article, whether its text is complete or
 whether it can be reproduced.
 
+The [publisher date comparison](source_dates.csv) matches historical rows
+to accepted articles by institution and normalized URL. A link to multiple
+distinct articles is ambiguous and supplies no date. The private legacy
+table records the unique match in `article_id`. Each old row counts once,
+including repeated links in the old files.
+
+* `confirmed_first` and `changed_first` compare the complete recorded date
+  against the matched publisher date. Rows without two complete dates go
+  into `unresolved_first` when the recorded day was the first. These counts
+  change as new matches arrive.
+* `other_date_changes` counts differences when the recorded day was another
+  day of the month.
+* `compared_evidence` counts rows with day-level dates on both the accepted
+  article and the independent historical calendar check. `different_evidence`
+  counts disagreements within this group. `publisher_one_day_earlier` measures
+  a common discrepancy between an older permalink and a displayed dateline.
+  A difference alone cannot identify the cause. Inspect `date_evidence`
+  before using either day in a time-sensitive analysis.
+
 ## Access review in December 2026
 
 | Paper | Source and finding |
