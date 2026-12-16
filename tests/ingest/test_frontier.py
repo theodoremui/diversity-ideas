@@ -752,3 +752,29 @@ def test_nofollow_is_recorded_and_requires_an_independent_link(store):
         store.enqueue(site, held, parent="independent", priority=14)
     row = store.lookup(site.key, held)
     assert row["status"] == "queued" and row["priority"] == 14
+
+
+def test_utaustin_mixed_directory_follows_only_the_opinion_panel(store):
+    site = SITES["utaustin"]
+    url = site.url("/2025/08/20/guide/")
+    sections = "".join(
+        f'<div class="segment-overlay"><div class="segment-heading">{section}</div>'
+        '<div class="segment-body"><div class="sno-collection">'
+        f'<a href="/2025/08/19/{section.lower()}/">Item</a></div></div></div>'
+        for section in ["Sports", "Opinion", "News"]
+    )
+    page = Page(
+        url,
+        200,
+        f'<main><div class="sno-format-slideshow">{sections}</div></main>'.encode(),
+        {},
+    )
+    with store.change():
+        store.enqueue(site, url)
+    assert (
+        process_page(store, site, store.lookup(site.key, url), page, 2010, 2026)
+        == "excluded"
+    )
+    assert [
+        r[0] for r in store.db.execute("select url from urls where status='queued'")
+    ] == [site.url("/2025/08/19/opinion/")]

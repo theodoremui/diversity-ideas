@@ -354,6 +354,34 @@ def crimson_issues(site, page):
     return result
 
 
+def texan_opinions(site, page):
+    """Follow the Opinion panel alone in a multi-section slideshow directory."""
+    if site.key != "utaustin" or b"sno-format-slideshow" not in page.body:
+        return None
+    soup = BeautifulSoup(page.body, "lxml", from_encoding="utf-8")
+    headings = soup.select(
+        "main .sno-format-slideshow .segment-overlay > .segment-heading"
+    )
+    if not any(text(h) in {"Sports", "News", "Life&Arts"} for h in headings):
+        return None
+    panels = [h.parent for h in headings if text(h) in {"Opinion", "Opinión"}]
+    if not panels:
+        return None
+    if page.forbids("nofollow", soup):
+        raise ParseError("publisher nofollow directive")
+    links = list(
+        dict.fromkeys(
+            site.url(a["href"], page.url)
+            for panel in panels
+            for a in panel.select(".segment-body .sno-collection a[href]")
+            if not nofollow(a) and site.is_article(site.url(a["href"], page.url))
+        )
+    )
+    if not links:
+        raise ParseError("special edition has no recognized opinion links")
+    return links
+
+
 def senior_columns(site, page):
     """Some article URLs redirect to a special edition linking individual columns."""
     if site.key != "upenn" or not urlsplit(page.url).path.startswith(

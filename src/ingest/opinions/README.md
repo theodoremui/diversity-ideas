@@ -26,6 +26,15 @@ uv run python -m src.ingest.opinions backup "/Volumes/Your Drive"
 
 ## Recovery
 
+The queue also tracks publisher supplements. A paginated Highlander guide must
+match the original opening text and every section heading in the full post.
+For an embedded Guardian letter, install Poppler for `pdftotext`. The collector
+requires a single dated attachment from the same post, a matching title and
+signatures named in the introduction. Until then the parent URL has an explicit
+gap. After verification the article keeps its original ID, publication evidence
+and byline. The complete text source is in `source_archive`, and `metadata/notes.parquet`
+retains the header page hash.
+
 When publisher access fails, `recover-legacy --school yale --school ucsb --school ucsantacruz` checks
 the original file hashes and separates usable text under `historical/` at the
 next validation. These records have no known retrieval time. They remain

@@ -12,12 +12,15 @@ from .discover import (
     letter_index_url,
     migrated_index_url,
     senior_columns,
+    texan_opinions,
 )
 from .extract import Excluded, ParseError, extract, merge_sections
 from .http import Client, FetchError, backoff
 from .months import check_categories, check_month, month_url, seed_month_checks
 from .sites import SITES, api_url, today, year_month_day, years
 from .store import MAX_PAGE, Store, digest, space, stamp
+from .supplements import KINDS as SUPPLEMENT_KINDS
+from .supplements import enqueue_supplement, save_supplement
 from .wordpress import members, prepare_batch, save_batch
 
 PERIODS = ("early", "middle", "recent")
@@ -267,16 +270,20 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
             return "accepted"
         if row["kind"] == "batch":
             return save_batch(store, site, row, page, retrieved)
+        if row["kind"] in SUPPLEMENT_KINDS:
+            return save_supplement(store, site, row, page, retrieved)
         if row["kind"] == "article":
-            if columns := senior_columns(site, page):
+            columns = senior_columns(site, page) or texan_opinions(site, page)
+            if columns:
                 if row["article_id"]:
                     raise ParseError("article now redirects to a column index")
+                label = "Columns" if site.key == "upenn" else site.section
                 for href in columns:
                     store.enqueue(
-                        site, href, section="Columns", parent=page.url, priority=10
+                        site, href, section=label, parent=page.url, priority=10
                     )
                 db.execute(
-                    "UPDATE urls SET status='excluded',reason='special edition column index',canonical=? WHERE id=?",
+                    "UPDATE urls SET status='excluded',reason='special edition index',canonical=? WHERE id=?",
                     (page.url, row["id"]),
                 )
                 return "excluded"
@@ -296,6 +303,8 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
                 (site.key, row["url"]),
             )
             merge_sections(site, a, (r[0] for r in labels))
+            if enqueue_supplement(store, site, row, page, a):
+                return "done"
             return store.save_article(a, row["url"])
         if row["kind"] == "month" and check_month(store, site, row, page, retrieved):
             return "done"

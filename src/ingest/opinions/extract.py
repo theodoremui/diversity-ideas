@@ -654,6 +654,32 @@ def separate_notices(site, paragraphs):
     return prose, notes
 
 
+def unpack_nested_lists(node):
+    """Make the text around a nested list into its own ordered blocks."""
+    for item in node.select("li:has(> ol), li:has(> ul), li:has(> p)"):
+        wrapper = None
+        for child in list(item.children):
+            if child.name in {
+                "ol",
+                "ul",
+                "p",
+                "blockquote",
+                "h2",
+                "h3",
+                "h4",
+                "h5",
+                "h6",
+            }:
+                wrapper = None
+                continue
+            if wrapper is None:
+                if child.name is None and not clean(child):
+                    continue
+                wrapper = BeautifulSoup("", "html.parser").new_tag("p")
+                child.insert_before(wrapper)
+            wrapper.append(child.extract())
+
+
 def paragraphs_from(nodes, site, title=""):
     chunks = []
     for node in nodes:
@@ -681,6 +707,7 @@ def paragraphs_from(nodes, site, title=""):
         for blank in node.select("li p"):
             if not text(blank):
                 blank.replace_with("\n\n")
+        unpack_nested_lists(node)
         # Some migrated posts mix headings or greetings with DIV paragraphs.
         # A fallback only for pages with no P nodes loses the main text.
         candidates = BLOCKS
@@ -990,6 +1017,46 @@ def build_record(
     }
 
 
+def media_evidence(site, soup, nodes, labels, title):
+    """An illustration is only decisive when there is no accompanying prose."""
+    if site.key == "ucr":
+        images = [i for node in nodes for i in node.select("img[src]")]
+        if images and (
+            any(
+                label.casefold() in {"comic", "comics", "cartoon", "cartoons"}
+                for label in labels
+            )
+            or any(
+                re.search(
+                    r"(?:^|[^a-z])(?:comic|cartoon)s?(?:$|[^a-z])",
+                    i["src"],
+                    re.IGNORECASE,
+                )
+                for i in images
+            )
+        ):
+            return "cartoon"
+    if site.key == "dartmouth" and any(
+        re.search(r"\b(?:cartoon|comic)s?\b", img["alt"], re.IGNORECASE)
+        for img in soup.select("article.full-article img[alt]")
+    ):
+        return "cartoon"
+    if site.key == "uoregon":
+        caption = text(soup.select_one(".sno-story-wrap .sno-story-photo-caption"))
+        if re.match(r"^(?:Editorial )?Cartoon by\b", caption, re.IGNORECASE):
+            return "cartoon"
+    if site.key == "ucsd" and any(
+        node.select_one('iframe[src^="https://www.youtube.com/embed/"]')
+        for node in nodes
+    ):
+        return (
+            "episode"
+            if re.match(r"^Unhinged:\s*Episode \d+", title, re.IGNORECASE)
+            else "video"
+        )
+    return ""
+
+
 def extract(
     site: Site, page: Page, *, original="", label="", origin="listing", retrieved=None
 ):
@@ -1055,6 +1122,12 @@ def extract(
             break
     if not nodes:
         raise ParseError("article container missing")
+    medium = media_evidence(site, soup, nodes, labels, title)
+    caption = None
+    if site.key == "uoregon":
+        caption = soup.select_one(".sno-story-wrap .sno-story-photo-caption")
+        if caption:
+            caption.extract()
     # Hash the original source and compare every retained paragraph against
     # its visible text before discarding the page. Ignore formatting whitespace.
     source = "".join(n.get_text() for n in nodes)
@@ -1073,6 +1146,39 @@ def extract(
     ):
         interactive = True
     paragraphs = paragraphs_from(nodes, site, title)
+    if medium == "cartoon" and (
+        not paragraphs
+        or (
+            site.key == "uoregon"
+            and len(paragraphs) == 1
+            and len(paragraphs[0].split()) <= 20
+        )
+    ):
+        raise Excluded("publisher-identified cartoon without article prose")
+    if medium in {"video", "episode"} and (
+        not paragraphs
+        or (
+            medium == "episode"
+            and len(paragraphs) == 1
+            and paragraphs[0].startswith("Join Managing Editor ")
+            and len(paragraphs[0].split()) < 80
+        )
+    ):
+        raise Excluded("embedded video without written transcript")
+    # On some migrated pieces the only signed commentary sits beneath the image.
+    if (
+        caption
+        and not paragraphs
+        and byline
+        and len(text(caption).split()) >= 100
+        and text(caption).casefold().endswith(f"({byline}/Emerald)".casefold())
+        and any(t.casefold() == "columns" for t in labels)
+    ):
+        source = "".join(clean(caption.get_text()).split())
+        selector = ".sno-story-wrap .sno-story-photo-caption"
+        nodes = [caption]
+        paragraphs = paragraphs_from(nodes, site, title)
+        flags.append("signed_commentary_in_caption")
     cleaned_words = sum(len(n.get_text().split()) for n in nodes)
     if cleaned_words > 40 + 1.15 * sum(len(p.split()) for p in paragraphs):
         flags.append("possible_omission")
@@ -1106,6 +1212,10 @@ def extract(
         ):
             subtitle = paragraphs.pop(0)
         byline, names = aggie_byline(paragraphs, byline, names)
+        if not paragraphs and any(
+            t.casefold() in {"cartoon", "cartoons"} for t in labels
+        ):
+            raise Excluded("cartoon credit without article prose")
     if paragraphs and paragraphs[0] == title:
         paragraphs.pop(0)
     if site.key == "cornell" and nodes[0].select_one("p:first-of-type > :is(i,em)"):

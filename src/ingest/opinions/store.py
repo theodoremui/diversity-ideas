@@ -52,6 +52,8 @@ CREATE TABLE IF NOT EXISTS articles (
  year INTEGER, month INTEGER, published TEXT, genre TEXT, words INTEGER, hash TEXT, data BLOB NOT NULL,
  UNIQUE(school,canonical));
 CREATE INDEX IF NOT EXISTS year_school ON articles(school,year);
+CREATE TABLE IF NOT EXISTS incomplete_articles (
+ school TEXT, url TEXT, data BLOB NOT NULL, PRIMARY KEY(school,url));
 CREATE TABLE IF NOT EXISTS historical (
  file TEXT,ordinal INTEGER,sha256 TEXT,school TEXT,url TEXT,alias TEXT,year INTEGER,month INTEGER,
  data BLOB NOT NULL, PRIMARY KEY(file,ordinal), UNIQUE(school,url));

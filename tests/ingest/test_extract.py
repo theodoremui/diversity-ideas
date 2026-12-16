@@ -816,3 +816,60 @@ def test_joint_byline_text_survives_individual_name_parsing(credit, names):
     record = extract(SITES["swarthmore"], page)
     assert record["byline"] == credit
     assert record["authors"] == names
+
+
+def test_nested_lists_preserve_parent_prose_in_reading_order():
+    contents = f"""<p>{START}</p><ol><li><strong>Our first point</strong>
+        <ol><li>Second <i>point</i><ol><li>Third point</li></ol></li></ol>
+        A related thought.</li><li><p>Next item.</p></li></ol><p>{END}</p>"""
+    out = extract(SITES["swarthmore"], article("swarthmore", contents=contents))
+    assert out["paragraphs"] == [
+        START,
+        "Our first point",
+        "Second point",
+        "Third point",
+        "A related thought.",
+        "Next item.",
+        END,
+    ]
+    assert out["source_matches"]
+
+
+@pytest.mark.parametrize(
+    ("site", "html"),
+    [
+        ("ucr", '<p><img src="/media/OPS.Comic-2.jpg"></p>'),
+        ("dartmouth", '<img alt="Garden cartoon" src="image.jpg">'),
+        ("ucsd", '<iframe src="https://www.youtube.com/embed/12345"></iframe>'),
+        (
+            "uoregon",
+            '<div class="sno-story-wrap"><div class="sno-story-photo-caption">Editorial cartoon by Artist</div></div>',
+        ),
+    ],
+)
+def test_positive_media_evidence_without_prose_only(site, html):
+    with pytest.raises(Excluded):
+        extract(SITES[site], article(site, contents=html))
+    assert extract(SITES[site], article(site, contents=html + CONTENT))[
+        "paragraphs"
+    ] == [START, END]
+
+
+def test_only_long_signed_emerald_commentary_can_replace_an_empty_body():
+    capsule = (
+        '<div class="sno-story-wrap"><div class="sno-story-photo-caption"><p>'
+        + ("Our argument about the campus garden. " * 20)
+        + "(A. Author/Emerald)</p></div></div>"
+    )
+    page = article(
+        "uoregon",
+        head='<meta property="article:section" content="columns">',
+        author="A. Author",
+        contents=capsule,
+    )
+    out = extract(SITES["uoregon"], page)
+    assert "signed_commentary_in_caption" in out["review_flags"]
+    assert out["source_matches"] and out["word_count"] > 100
+    page.body = page.body.replace(b"(A. Author/Emerald)", b"(Someone Else/Emerald)")
+    with pytest.raises(ParseError):
+        extract(SITES["uoregon"], page)
