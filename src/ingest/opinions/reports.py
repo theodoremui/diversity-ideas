@@ -48,7 +48,7 @@ def inventory_reports(db, path):
         )
 
 
-def coverage_tables(store, groups, as_of):
+def coverage_tables(store, groups, as_of, audited=()):
     db = store.db
     counts = Counter()
     legacy = Counter()
@@ -64,6 +64,7 @@ def coverage_tables(store, groups, as_of):
     failed_kinds = Counter()
     extraction = Counter()
     historical = Counter()
+    reviewed = {row["article_id"]: row["review_flags"] for row in audited}
     for r in db.execute(
         "SELECT school,year,month,count(*) AS n FROM legacy_only GROUP BY school,year,month"
     ):
@@ -126,6 +127,7 @@ def coverage_tables(store, groups, as_of):
     for r in db.execute("SELECT school,year,month,id,data FROM articles ORDER BY id"):
         k, y, m = r["school"], r["year"], r["month"]
         a = unpack(r["data"])
+        issues = reviewed.get(r["id"], a["review_flags"])
         counts[k, y, m] += 1
         words[k, y].append(a["word_count"])
         if (
@@ -144,7 +146,9 @@ def coverage_tables(store, groups, as_of):
             "possible_syndication": "possible_syndication" in a["review_flags"],
             "first_day": a["published"].endswith("-01") and len(a["published"]) == 10,
             "short": a["word_count"] < 80,
-            "flagged": bool(a["review_flags"]),
+            "flagged": bool(issues),
+            "shorter_than_legacy": "shorter_than_legacy" in issues,
+            "longer_than_legacy": "longer_than_legacy" in issues,
             "duplicate_group": r["id"] in groups,
             "ocr": a["ocr_status"] != "none",
             "source_mismatch": not a["source_matches"],
@@ -230,6 +234,8 @@ def coverage_tables(store, groups, as_of):
                             "first_day",
                             "short",
                             "flagged",
+                            "shorter_than_legacy",
+                            "longer_than_legacy",
                             "duplicate_group",
                             "ocr",
                             "source_mismatch",
@@ -540,7 +546,7 @@ def write_reports(store, path, groups, audited):
         .isoformat()
     )
     inventory_reports(store.db, path)
-    tables = coverage_tables(store, groups, cutoff)
+    tables = coverage_tables(store, groups, cutoff, audited)
     results = defaultdict(Counter)
     for r in audited:
         counts = results[r["institution"], r["year"]]

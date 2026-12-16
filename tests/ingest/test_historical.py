@@ -114,3 +114,13 @@ def test_santa_cruz_flattened_baseline_preserves_uncertainty():
     row["title"] = "Other title"
     with pytest.raises(ValueError, match="header"):
         from_legacy(site, row, "archive", 4)
+
+
+def test_historical_print_notices_alone_are_not_an_article():
+    row = original("ucsb")
+    row["body"] = (
+        "New seeds | Daily Nexus\nA version of this article appeared in the Friday print edition. "
+        "Views expressed on the Opinion page do not necessarily reflect the views of the board."
+    )
+    with pytest.raises(ValueError, match="only print credit and disclaimer"):
+        from_legacy(SITES["ucsb"], row, "archive", 5)

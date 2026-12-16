@@ -17,7 +17,9 @@ from .checks import (
     NEAR_THRESHOLD,
     audit_article,
     audit_key,
+    baseline_lengths,
     check_frontier,
+    compare_length,
     duplicate_index,
     integrity,
 )
@@ -92,6 +94,8 @@ AUDIT = pa.schema(
         ("review_flags", L),
         ("source_hash", S),
         ("paragraphs", I),
+        ("body_characters", I),
+        ("legacy_characters", I),
         ("source_matches", B),
         ("date_source", S),
         ("outcome", S),
@@ -192,6 +196,7 @@ def write_historical(store, root):
 
 def write_articles(store, root, groups):
     audited = []
+    lengths = baseline_lengths(store)
     total = 0
     for school, year in store.db.execute(
         "SELECT DISTINCT school,year FROM articles ORDER BY school,year"
@@ -213,7 +218,9 @@ def write_articles(store, root, groups):
             for a in sorted(partition, key=lambda r: audit_key(r["article_id"]))[:3]
         }
         for a in partition:
-            record = audit_article(a, a["article_id"] in sampled)
+            before = lengths.get(a["article_id"])
+            compare_length(a, before)
+            record = audit_article(a, a["article_id"] in sampled, before)
             if record:
                 audited.append(record)
         total += write_table(
@@ -365,6 +372,7 @@ def materialize(store, stage):
             "sampled": sampled,
             "additional_review": reviewed - sampled,
             "method": "Lowest three SHA-256 ranks per institution-year plus flagged records. Automated source and integrity checks.",
+            "length_comparison": "Flag a loss over 25% and at least 750 characters including the deck and publisher notes, or body growth over 50% and at least 1,000 characters, against the longest matched legacy version.",
         },
         "duplicate_method": f"Canonical aliases, body SHA-256, 24 minimum shingle hashes and 5-word Jaccard >= {NEAR_THRESHOLD}",
         "baseline": [

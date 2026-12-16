@@ -156,7 +156,36 @@ def duplicate_index(store: Store):
     return groups, pairs
 
 
-def audit_article(a, random_pick):
+def baseline_lengths(store):
+    """Choose the longest old version when several addresses resolve together."""
+    return dict(
+        store.db.execute("""
+        SELECT u.article_id, max(l.chars) FROM urls u
+        JOIN legacy l ON l.school=u.school AND l.alias=u.alias
+        WHERE u.article_id IS NOT NULL AND l.chars>0 AND l.alias!=''
+        GROUP BY u.article_id""")
+    )
+
+
+def compare_length(a, before):
+    """Flag large changes for review without taking the older text as ground truth."""
+    if not before:
+        return
+    body = len(a["body"])
+    retained = (
+        body + len(a["subtitle"] or "") + sum(map(len, a.get("publisher_notes") or []))
+    )
+    flag = None
+    if retained < before * 0.75 and before - retained >= 750:
+        flag = "shorter_than_legacy"
+    elif body > before * 1.5 and body - before >= 1000:
+        flag = "longer_than_legacy"
+    if flag:
+        a["review_flags"] = sorted(set(a["review_flags"]) | {flag})
+        a["extraction_status"] = "review"
+
+
+def audit_article(a, random_pick, legacy_chars=None):
     evidence = json.loads(a["date_evidence"])
     issues = set(a["review_flags"])
     if not a["source_matches"]:
@@ -176,6 +205,8 @@ def audit_article(a, random_pick):
         "review_flags": sorted(issues),
         "source_hash": a["source_hash"],
         "paragraphs": len(a["paragraphs"]),
+        "body_characters": len(a["body"]),
+        "legacy_characters": legacy_chars,
         "source_matches": a["source_matches"],
         "date_source": a["date_source"],
         "outcome": "review" if issues else "passed",

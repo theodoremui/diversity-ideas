@@ -10,12 +10,21 @@ from collections import Counter
 import pyarrow.parquet as pq
 
 from . import PROJECT
-from .extract import NON_TEXT, Excluded, ParseError, build_record, clean, parsed_date
+from .extract import (
+    NON_TEXT,
+    Excluded,
+    ParseError,
+    build_record,
+    check_written_format,
+    clean,
+    parsed_date,
+)
 from .inventory import lfs_files
 from .sites import SITES, year_month_day
 from .store import digest, pack, space
 
 SUPPORTED = ("yale", "ucsb", "ucsantacruz")
+RECOVERY_REVISION = {"ucsb": "v2"}
 ROLE = re.compile(
     r"(?:& )?(?:Staff|Guest|Contributing) (?:Columnist|Reporter|Photographer|Producer|Writer)s?"
     r"(?: & (?:Staff|Guest|Contributing) (?:Columnist|Reporter|Writer)s?)?",
@@ -77,6 +86,14 @@ def from_legacy(site, row, filename, ordinal):
         body = [
             p for p in lines[1:] if not p.startswith("Views expressed on the Opinion")
         ]
+        if len(body) == 1 and re.fullmatch(
+            r"A version of this article appeared in .{1,160}Views expressed on the "
+            r"opinion page do not necessarily reflect.{1,180}",
+            body[0],
+            re.IGNORECASE,
+        ):
+            raise ParseError("only print credit and disclaimer")
+    check_written_format(site, [site.section], body)
     if NON_TEXT.match(title) or len(" ".join(body).split()) < 40:
         raise ParseError("insufficient historical prose")
     evidence["url"] = when
@@ -119,7 +136,11 @@ def recover_historical(store, schools, *, project=PROJECT, fetch=True):
         if not source:
             raise ValueError(f"Run inventory before historical recovery for {key}")
         prior = store.get(f"historical/{key}")
-        if prior == source["sha256"]:
+        revision = RECOVERY_REVISION.get(key, "")
+        if (
+            prior == source["sha256"]
+            and store.get(f"historical_revision/{key}", "") == revision
+        ):
             print(f"{key} historical file already processed")
             continue
         files = lfs_files(store, [path], project, fetch, reuse_inventory=False)
@@ -167,6 +188,7 @@ def recover_historical(store, schools, *, project=PROJECT, fetch=True):
                     ).rowcount
                     counts["retained" if n else "duplicate URL"] += 1
             store.set(f"historical/{key}", sha)
+            store.set(f"historical_revision/{key}", revision)
             store.note(
                 key,
                 "historical",

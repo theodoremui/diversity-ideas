@@ -201,3 +201,44 @@ def test_all_heatmap_measurements_match_the_annual_table(populated):
         )
         assert btn["data-values"].split(",") == [row[key] for key in columns]
     assert not html.select("script[src],img[src],iframe[src]")
+
+
+def test_baseline_discrepancies_reach_private_audit_and_quality_report(populated):
+    with populated.change() as db:
+        url = db.execute(
+            "select url from articles where school='ucsd' order by url limit 1"
+        ).fetchone()[0]
+        db.execute(
+            "INSERT INTO legacy VALUES(?,?,?,?,?,?,?,?,?)",
+            ("old.parquet", 1, "ucsd", url, SITES["ucsd"].alias(url), 2018, 4, 1, 8000),
+        )
+    validate(populated)
+    r = populated.root
+    private = pq.read_table(r / "articles/ucsd/2018.parquet").to_pylist()
+    matched = next(a for a in private if a["original_url"] == url)
+    assert "shorter_than_legacy" in matched["review_flags"]
+    assert matched["extraction_status"] == "review"
+    audit = pq.read_table(r / "metadata/audit.parquet").to_pylist()
+    result = next(a for a in audit if a["article_id"] == matched["article_id"])
+    assert result["outcome"] == "review"
+    assert result["legacy_characters"] == 8000
+    assert result["body_characters"] == len(matched["body"])
+    with (r / "reports/quality.csv").open() as f:
+        rows = list(csv.DictReader(f))
+    assert sum(int(x["shorter_than_legacy"]) for x in rows) == 1
+
+
+def test_length_comparison_accounts_for_subtitle_and_notices():
+    from src.ingest.opinions.checks import compare_length
+
+    a = {
+        "body": "a" * 1400,
+        "subtitle": "deck",
+        "publisher_notes": ["n" * 800],
+        "review_flags": [],
+    }
+    compare_length(a, 2300)
+    assert not a["review_flags"]
+    a["body"] = "b" * 5000
+    compare_length(a, 2300)
+    assert a["review_flags"] == ["longer_than_legacy"]

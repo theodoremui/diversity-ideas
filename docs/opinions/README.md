@@ -33,6 +33,12 @@ describes how to reproduce them. The research archive and comparison tables are 
   the fixed seed in the manifest and selects up to three per populated institution-year,
   plus every flagged record. This is an automated audit. The private audit table
   preserves source links and issues that merit human review.
+* The quality report flags large changes from the longest matching historical
+  record. A shorter record must lose over 25% and at least 750 characters, even
+  after adding back its subtitle and publisher notes. A longer article must
+  gain over 50% and at least 1,000 characters. Growth can indicate successful
+  recovery of a previously truncated text. The thresholds are review criteria,
+  and length alone never excludes a story.
 
 ## Access review in December 2026
 
