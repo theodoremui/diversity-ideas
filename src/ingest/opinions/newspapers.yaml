@@ -341,6 +341,7 @@ papers:
     sitemap: /sitemap.xml
   ucsd:
     archive: https://library.ucsd.edu/dc/collection/bb4847930p
+    sitemap: /wp-sitemap.xml
     name: The UCSD Guardian
     college: UC San Diego
     domain: ucsdguardian.org
@@ -370,6 +371,7 @@ papers:
       post_content: [Dear Editor, To the Editor, To the Editors, Guardian Editorial Board, my column, opinion editor]
   uoregon:
     archive: https://oregonnews.uoregon.edu/lccn/2004260239/
+    sitemap: /wp-sitemap.xml
     name: Daily Emerald
     college: University of Oregon
     domain: dailyemerald.com
@@ -391,6 +393,7 @@ papers:
     api_categories: {23: Opinion, 108: Columns, 105: Letters to the Editor, 137: Op-Ed}
   utaustin:
     name: The Daily Texan
+    sitemap: /wp-sitemap.xml
     college: UT Austin
     domain: thedailytexan.com
     layout: sno

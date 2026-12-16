@@ -74,6 +74,13 @@ describes how to reproduce them. The research archive and comparison tables are 
   records are older local copies without a current publisher check. They are
   shown on their own heatmap layer and omitted from current counts. Failure totals include articles held back for access
   reasons and separate counters identify actual extraction failures.
+* For Oregon, UC San Diego and UT Austin, the collector also checks the
+  publisher's post sitemaps. A matching phrase in the address or tags is a
+  lead. Acceptance still requires evidence on the page. Oregon uses numeric
+  addresses across decades, so the collector checks the public WordPress
+  publication date against both the post ID and the exact link before skipping
+  older material. An omitted entry still gets a page check. Sitemap modification
+  dates are used only to detect changes.
 * Each accepted paragraph is checked against the page during HTML extraction. The
   audit checks stored hashes, structure, dates and flags. Validation replays the
   publication date and its source using the original evidence. A visible dateline

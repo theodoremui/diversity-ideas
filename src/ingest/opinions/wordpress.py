@@ -7,6 +7,7 @@ Any omitted, ambiguous, short or abruptly ending item keeps its HTML queue entry
 import json
 import re
 from collections import Counter
+from datetime import datetime
 from urllib.parse import urlencode, urlsplit
 
 from bs4 import BeautifulSoup
@@ -34,6 +35,125 @@ def members(store, site, batch):
         WHERE u.school=? AND d.parent=? AND u.kind='article' ORDER BY u.id""",
         (site.key, batch["url"]),
     ).fetchall()
+
+
+DATE_BATCH = "sitemap_dates"
+
+
+def map_dates_url(site, post_ids):
+    if site.key != "uoregon" or site.access != "full" or not 1 <= len(post_ids) <= 100:
+        raise ValueError("unexpected date lookup")
+    return (
+        site.base
+        + "/wp-json/wp/v2/posts?"
+        + urlencode(
+            {
+                "include": ",".join(map(str, sorted(post_ids))),
+                "per_page": 100,
+                "_fields": "id,link,date",
+            }
+        )
+    )
+
+
+def enqueue_map_dates(store, site, parent):
+    """The Emerald sitemap mixes decades of undated numeric permalinks.
+
+    Check the publication dates of new candidates before requesting bodies.
+    A sitemap lastmod is not a publication timestamp.
+    """
+    if site.key != "uoregon" or site.access != "full":
+        return
+    rows = store.db.execute(
+        """SELECT DISTINCT u.url FROM urls u JOIN discoveries d USING(school,url)
+           WHERE u.school=? AND d.parent=? AND u.kind='article' AND u.priority=14
+           AND u.attempts=0 AND u.status='queued' AND u.article_id IS NULL
+           AND NOT EXISTS (
+               SELECT 1 FROM discoveries prior JOIN urls batch
+                 ON batch.school=prior.school AND batch.url=prior.parent
+               WHERE prior.school=u.school AND prior.url=u.url AND batch.kind=?
+           )
+           ORDER BY u.url""",
+        (site.key, parent, DATE_BATCH),
+    ).fetchall()
+    for i in range(0, len(rows), 100):
+        links = [r[0] for r in rows[i : i + 100]]
+        post_ids = {
+            int(part)
+            for link in links
+            if re.fullmatch(
+                r"[1-9][0-9]{2,18}", part := urlsplit(link).path.split("/")[1]
+            )
+        }
+        if len(post_ids) != len(links):
+            continue
+        target = map_dates_url(site, post_ids)
+        if store.lookup(site.key, target):
+            continue
+        store.enqueue(
+            site, target, kind=DATE_BATCH, priority=12, parent=parent, series=parent
+        )
+        store.db.executemany(
+            "INSERT OR IGNORE INTO discoveries VALUES(?,?,?,?,?,?)",
+            [(site.key, target, link, link, site.section, "") for link in links],
+        )
+
+
+def save_map_dates(store, site, row, page, start, end):
+    """Only exclude verified out-of-period IDs. All others still need HTML."""
+    batch = members(store, site, row)
+    expected = {int(urlsplit(r["url"]).path.split("/")[1]): r for r in batch}
+    if (
+        site.key != "uoregon"
+        or site.access != "full"
+        or not 1 <= len(expected) <= 100
+        or len(expected) != len(batch)
+        or page.url != row["url"]
+        or page.url != map_dates_url(site, expected)
+        or page.forbids("noarchive")
+    ):
+        raise ParseError("unrecognized or restricted date lookup")
+    try:
+        posts = json.loads(page.body)
+        if not isinstance(posts, list) or len(posts) > len(expected):
+            raise ValueError("unexpected date array")
+        dates = {}
+        for post in posts:
+            pid = post["id"]
+            if (
+                type(pid) is not int
+                or pid not in expected
+                or pid in dates
+                or post["link"] != expected[pid]["url"]
+            ):
+                raise ValueError("mismatched post identity")
+            dates[pid] = datetime.strptime(post["date"], "%Y-%m-%dT%H:%M:%S").date()
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ParseError("publisher date records do not match sitemap") from exc
+    outside = 0
+    for pid, day in dates.items():
+        article = expected[pid]
+        store.db.execute(
+            "INSERT OR REPLACE INTO listing_dates VALUES(?,?,?,?)",
+            (site.key, article["url"], page.url, day.isoformat()),
+        )
+        if not start <= day.year <= end:
+            outside += store.db.execute(
+                """UPDATE urls SET status='excluded',reason='outside requested range'
+                   WHERE id=? AND status='queued' AND priority=14 AND attempts=0 AND article_id IS NULL""",
+                (article["id"],),
+            ).rowcount
+    store.note(
+        site.key,
+        "sitemap dates",
+        page.url,
+        f"Checked {len(dates)} of {len(expected)} records. SHA-256 {digest(page.body)}",
+    )
+    store.db.execute(
+        "UPDATE urls SET status='done',reason=? WHERE id=?",
+        (f"{len(dates)} publisher dates, {outside} outside requested range", row["id"]),
+    )
+    return "done"
 
 
 def prepare_batch(store, site, row):

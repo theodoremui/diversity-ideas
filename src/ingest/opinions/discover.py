@@ -700,6 +700,8 @@ def migrated_index(site, page, phrase):
 
 
 def sitemap(site, page):
+    if page.forbids("nofollow"):
+        raise ParseError("publisher nofollow directive")
     try:
         root = ElementTree.fromstring(page.body)
     except (ElementTree.ParseError, DefusedXmlException, ValueError) as exc:
@@ -726,6 +728,13 @@ def sitemap(site, page):
             continue
         result.inspected += 1
         if is_index:
+            if site.key in {"ucsd", "utaustin", "uoregon"}:
+                if re.fullmatch(
+                    r"/(?:wp-sitemap-posts-post-\d+|post-sitemap\d*)\.xml",
+                    urlsplit(url).path,
+                ):
+                    result.links.append(Link(url, site.section, kind="sitemap"))
+                continue
             if re.search(
                 r"(?:post|opinion|article|news)[-\w]*\.xml$",
                 urlsplit(url).path,
@@ -742,7 +751,17 @@ def sitemap(site, page):
                     fields.get("genres", ""),
                 ]
             )
-            if re.search(
+            additional_format = site.key in {
+                "ucsd",
+                "utaustin",
+                "uoregon",
+            } and re.search(
+                r"(?:^|/)(?:viewpoints?|letters?-to-(?:our-|the-)?editors?|"
+                r"dear-editors?|guest-commentary|quick-takes|firing-lines?|30-column)(?:[-/]|$)",
+                urlsplit(url).path,
+                re.IGNORECASE,
+            )
+            if additional_format or re.search(
                 r"(?:^|[/ ,_-])(?:opinions?|editorials?|op-eds?|guest-columns?|open-letters?|letters?-(?:to|from)-the-editors?)(?:$|[/ ,_-])",
                 signal,
                 re.IGNORECASE,

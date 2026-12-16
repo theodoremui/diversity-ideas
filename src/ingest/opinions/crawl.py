@@ -43,7 +43,14 @@ from .sites import SITES, api_url, today, year_month_day, years
 from .store import MAX_PAGE, Store, digest, space, stamp
 from .supplements import KINDS as SUPPLEMENT_KINDS
 from .supplements import enqueue_supplement, save_supplement
-from .wordpress import members, prepare_batch, save_batch
+from .wordpress import (
+    DATE_BATCH,
+    enqueue_map_dates,
+    members,
+    prepare_batch,
+    save_batch,
+    save_map_dates,
+)
 
 PERIODS = ("early", "middle", "recent")
 TRIES = 4
@@ -395,6 +402,8 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
             return "accepted"
         if row["kind"] == "batch":
             return save_batch(store, site, row, page, retrieved)
+        if row["kind"] == DATE_BATCH:
+            return save_map_dates(store, site, row, page, start, end)
         if row["kind"] == guardian.KIND:
             return guardian.save(store, site, row, page, retrieved)
         if row["kind"] in SUPPLEMENT_KINDS:
@@ -522,6 +531,20 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
                 result.terminal = "incremental overlap reached"
         for link in result.links:
             when = link.published or year_month_day(link.href)
+            if (
+                not when
+                and site.key == "uoregon"
+                and row["kind"] == "sitemap"
+                and link.kind == "article"
+            ):
+                # A later sitemap scan must not reopen known historical posts
+                # solely because this layout omits dates from its URLs.
+                known = db.execute(
+                    "SELECT DISTINCT published FROM listing_dates WHERE school=? AND url=?",
+                    (site.key, link.href),
+                ).fetchall()
+                if len(known) == 1:
+                    when = known[0][0]
             outside = when and not start <= int(when[:4]) <= end
             if link.exclusion and not site.url(link.href, page.url):
                 store.note(site.key, "external permalink", link.href, link.exclusion)
@@ -582,6 +605,8 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
                         changed = True
                     if changed:
                         store.save_article(a, prior["url"])
+        if row["kind"] == "sitemap":
+            enqueue_map_dates(store, site, page.url)
         if result.next_url:
             if not site.url(result.next_url) or result.next_url in (
                 row["url"],
@@ -706,7 +731,7 @@ async def step(store, client, site, row, start, end, since=""):
             headers["If-Modified-Since"] = row["modified"]
     page = None
     try:
-        if row["kind"] == "batch":
+        if row["kind"] in {"batch", DATE_BATCH}:
             items = members(store, site, row)
             if not items or any(
                 item["article_id"] or item["status"] != "queued" for item in items
