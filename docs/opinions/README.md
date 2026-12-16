@@ -37,6 +37,11 @@ describes how to reproduce them. The research archive and comparison tables are 
   evidence only for these signed letters, with at least two names and class years
   spanning the publication year through five years later. Staff titles alone do
   not establish enrollment. An unknown author type can still have a known name.
+  For Penn group letters, the full signature list must match any stated
+  count. A separate faculty roster must associate every name with a printed
+  academic role. On Dartmouth letters, a series of class-year signatures
+  can be confirmed by the same names in the closing biography. A surname
+  alone does not identify an individual.
   Older California Aggie columns sometimes print a name only in a closing
   message. A lone emphasized name corroborated by the contact line or a named
   sign-off can supply an author, with a review flag. No name is built from an

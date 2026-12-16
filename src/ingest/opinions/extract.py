@@ -479,7 +479,7 @@ def author_type(
 
 def sun_contributors(title, byline, authors, paragraphs, published, flags):
     """Resolve a desk account only when the newspaper also credits contributors."""
-    if (
+    if (byline or authors) and (
         len(authors) != 1
         or authors[0] not in sun.DESK_ACCOUNTS
         or byline not in {authors[0], "By " + authors[0]}
@@ -500,6 +500,79 @@ def sun_contributors(title, byline, authors, paragraphs, published, flags):
     elif students:
         flags.append("mixed_author_roles")
     return unique(name for name, _ in credits)
+
+
+def unbylined_contributors(key, title, paragraphs, flags):
+    """An absent byline can coexist with a signed headline, biography or letter."""
+    if not paragraphs:
+        return []
+    heading, bar, _ = title.partition(" | ")
+    last = paragraphs[-1]
+    if (
+        key == "upenn"
+        and bar
+        and (names := penn.printed_signatures(heading, paragraphs, PRINTED_NAME))
+    ):
+        flags.append("author_in_signature")
+        if heading.startswith("Guest "):
+            flags.append("guest_submission")
+        return names
+    if (
+        key == "upenn"
+        and bar
+        and (m := re.fullmatch(rf"Guest [Cc]olumn by ({PRINTED_NAME})", heading))
+    ):
+        flags.extend(["author_in_headline", "guest_submission"])
+        return [m[1]]
+    if (
+        key == "upenn"
+        and bar
+        and re.fullmatch(PRINTED_NAME, heading)
+        and last.startswith(heading.upper() + " is ")
+    ):
+        flags.append("author_in_bio")
+        return [heading]
+    if key != "dartmouth" or len(paragraphs) < 3:
+        return []
+    if title in {"Editors' Note", "Editors’ Note"}:
+        editors = []
+        for p in reversed(paragraphs[1:]):
+            m = re.fullmatch(
+                rf"({PRINTED_NAME}), (Editor-in-Chief|Executive Editor)", p
+            )
+            if not m:
+                break
+            editors.append(m.groups())
+        if len(editors) > 1 and editors[-1][1] == "Editor-in-Chief":
+            flags.append("author_in_signature")
+            return [name for name, role in reversed(editors)]
+    if (
+        title.startswith("Vox Clamantis:")
+        and last.endswith(", The Dartmouth")
+        and "Editor" in last
+        and (m := re.fullmatch(rf"({PRINTED_NAME}) [’']\d\d", paragraphs[-2]))
+    ):
+        flags.append("author_in_signature")
+        return [m[1]]
+    if title.startswith("Letter to the Editor:"):
+        signed = []
+        for p in reversed(paragraphs[1:-1]):
+            if not (m := re.fullmatch(rf"({PRINTED_NAME}) [’']\d\d", p)):
+                break
+            signed.append(m[1])
+        signed.reverse()
+        if len(signed) >= 2 and last.startswith(
+            ", ".join(signed[:-1]) + " and " + signed[-1] + " "
+        ):
+            flags.append("author_in_signature")
+            return signed
+        if m := re.fullmatch(
+            rf"({PRINTED_NAME}) [’']\d\d is (?:an? )?(?:senior |managing )?editor at the Dartmouth [\w ]+\.",
+            last,
+        ):
+            flags.append("author_in_bio")
+            return [m[1]]
+    return []
 
 
 def individual_authors(names):
@@ -2867,6 +2940,8 @@ def build_record(
         flags.append("repeated_paragraphs")
     if site.key == "cornell" and source_matches:
         authors = sun_contributors(title, byline, authors, paragraphs, published, flags)
+    if not byline and not authors and source_matches:
+        authors = unbylined_contributors(site.key, title, paragraphs, flags)
     if (
         site.key == "uoregon"
         and (not authors or authors in (["Emerald Submissions"], ["Guest"]))

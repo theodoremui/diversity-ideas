@@ -2385,6 +2385,127 @@ def test_penn_video_needs_episode_summary_or_only_related_links():
     )
 
 
+def signed_page(key, title, closing, author=""):
+    signature = "".join(f"<p>{line}</p>" for line in closing)
+    page = article(key, author=author, contents=CONTENT + signature)
+    page.body = page.body.replace(b"Editorial: Support the garden", title.encode())
+    return extract(SITES[key], page)
+
+
+@pytest.mark.parametrize(
+    ("key", "title", "closing", "authors"),
+    [
+        ("upenn", "Guest Column by Lee Grant | A campus garden", [], ["Lee Grant"]),
+        (
+            "upenn",
+            "Your Voice | Letter to the Editor",
+            ["Dana King 2007 College graduate"],
+            ["Dana King"],
+        ),
+        (
+            "upenn",
+            "Dana King | Our gardens",
+            ["DANA KING is a College senior from Lane."],
+            ["Dana King"],
+        ),
+        (
+            "cornell",
+            "GUEST ROOM | Our gardens",
+            ["Dana King is a local volunteer. She can be reached at dk@example.org."],
+            ["Dana King"],
+        ),
+        (
+            "dartmouth",
+            "Editors' Note",
+            ["Lee Grant, Editor-in-Chief", "Kai Bell, Executive Editor"],
+            ["Lee Grant", "Kai Bell"],
+        ),
+        (
+            "dartmouth",
+            "Vox Clamantis: Campus life",
+            ["Lee Grant ’12", "Former Evening Managing Editor, The Dartmouth"],
+            ["Lee Grant"],
+        ),
+        (
+            "dartmouth",
+            "Letter to the Editor: The garden",
+            ["Ann Lee ’26 is a senior editor at the Dartmouth Garden Journal."],
+            ["Ann Lee"],
+        ),
+        (
+            "dartmouth",
+            "Letter to the Editor: The garden",
+            [
+                "Lee Grant ’17",
+                "Kai Bell ’18",
+                "Lee Grant and Kai Bell tended the garden.",
+            ],
+            ["Lee Grant", "Kai Bell"],
+        ),
+    ],
+)
+def test_signed_features_without_a_printed_byline(key, title, closing, authors):
+    a = signed_page(key, title, closing)
+    assert a["authors"] == authors
+    assert not a["byline"] and "missing_byline" in a["review_flags"]
+    assert a["paragraphs"] == [START, END, *closing]
+    assert signed_page(key, title, closing, "Other Author")["authors"] == [
+        "Other Author"
+    ]
+
+
+@pytest.mark.parametrize(
+    ("title", "closing", "authors"),
+    [
+        (
+            "Letter to the Editor by 2 Academic Advisors in the College | Our gardens",
+            ["Academic Advisors in the College", "Lee Grant", "Kai Bell"],
+            ["Lee Grant", "Kai Bell"],
+        ),
+        (
+            "Guest Column by 2 Penn Law faculty members | Open letter to our community",
+            [
+                "Sincerely,",
+                "Penn Law faculty listed in order:",
+                "Anne deRosa, Professor of Law",
+                "Lin Wu (Civic Fund), Senior Fellow",
+            ],
+            ["Anne deRosa", "Lin Wu"],
+        ),
+        (
+            "Guest Statement | An open letter to our community",
+            [
+                "Signatories as of May 2, 2017 follow in alphabetical order. Wharton faculty may join.",
+                "Sam (Jo) Park",
+                "Assistant Professor of Marketing",
+                "Director, Retail Center",
+                "Lee Wu, Jr.",
+                "Professor of Urban Studies",
+            ],
+            ["Sam (Jo) Park", "Lee Wu, Jr."],
+        ),
+    ],
+)
+def test_penn_signatures_require_the_entire_group(title, closing, authors):
+    a = signed_page("upenn", title, closing)
+    assert a["authors"] == authors
+    assert "author_in_signature" in a["review_flags"]
+    assert a["author_type"] == ("guest" if title.startswith("Guest") else "unknown")
+    for incomplete in (closing[:-1], closing + ["Read more here."]):
+        assert not signed_page("upenn", title, incomplete)["authors"]
+
+
+def test_unconfirmed_credits_leave_author_unknown():
+    assert not signed_page("upenn", "Jo Lee | Our gardens", ["KAI BELL is a teacher."])[
+        "authors"
+    ]
+    assert not signed_page(
+        "dartmouth",
+        "Letter to the Editor: Our gardens",
+        ["Jo Lee ’19", "Kai Bell ’21", "John Lee and Kai Bell planted trees."],
+    )["authors"]
+
+
 def test_missing_dartmouth_cartoon_needs_a_matching_signed_headline():
     def page(credit, content):
         source = {
