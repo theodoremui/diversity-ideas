@@ -66,6 +66,7 @@ papers:
       /section/meet-our-columnists: Meet Our Columnists
     archive: https://guides.library.cornell.edu/researchingcornell/news
   dartmouth:
+    archive: https://researchguides.dartmouth.edu/darthist/start
     name: The Dartmouth
     college: Dartmouth
     domain: www.thedartmouth.com
@@ -137,6 +138,7 @@ papers:
       /category/opinions/letters-to-the-community/: Letters to the Community
       /category/opinions/op-eds/: Op-Eds
   upenn:
+    archive: https://onlinebooks.library.upenn.edu/webbin/serial?id=dailypennsylvanian
     name: The Daily Pennsylvanian
     college: University of Pennsylvania
     domain: www.thedp.com
@@ -169,6 +171,7 @@ papers:
       - /blog/2024/12/13/meyers-a-serious-response-to-racial-idiocy/
     sections: {/blog/category/opinion/: Opinion}
   swarthmore:
+    archive: https://researchguides.swarthmore.edu/News/Phoenix
     name: The Phoenix
     college: Swarthmore
     domain: swarthmorephoenix.com
@@ -186,6 +189,7 @@ papers:
     api_categories: {28: Opinion, 11410: Editorials}
     sitemap: /sitemap_index.xml
   ucdavis:
+    archive: https://library.ucdavis.edu/archives-and-special-collections/collection/california-aggie-web-archives/
     name: The California Aggie
     college: UC Davis
     domain: theaggie.org
@@ -200,6 +204,7 @@ papers:
       /category/column: Column
       /category/guest: Guest
   ucr:
+    archive: https://calisphere.org/collections/82/
     name: The Highlander
     college: UC Riverside
     domain: www.highlandernews.org
@@ -239,6 +244,7 @@ papers:
       21763: Under the Lens
     sitemap: /sitemap_index.xml
   ucsantacruz:
+    archive: https://guides.library.ucsc.edu/ucsc-campus-history/articles
     name: City on a Hill Press
     college: UC Santa Cruz
     domain: cityonahillpress.com
@@ -312,6 +318,7 @@ papers:
     archive: https://www.library.ucsb.edu/special-collections/ucsb-daily-nexus-and-antecedent-newspapers
     sitemap: /sitemap.xml
   ucsd:
+    archive: https://library.ucsd.edu/dc/collection/bb4847930p
     name: The UCSD Guardian
     college: UC San Diego
     domain: ucsdguardian.org
@@ -324,6 +331,7 @@ papers:
     sections: {/category/opinion/: Opinion}
     api_categories: {8: Opinion}
   uoregon:
+    archive: https://oregonnews.uoregon.edu/lccn/2004260239/
     name: Daily Emerald
     college: University of Oregon
     domain: dailyemerald.com
