@@ -305,6 +305,26 @@ that still needs a check against known issues. The private
 catalog identifier, date evidence, release path and source record hash.
 These dates do not determine article dates or count toward article totals.
 
+For the Guardian, compare a newspaper page with a single same-day issue
+when a web label is missing or inconsistent. The comparison looks for an
+Opinion heading in the top tenth of the page and a unique matching headline.
+If prose is available at comparison time, require at least 30 shared
+seven-word sequences and at least half of the distinct web sequences.
+Headline-only matches require four words, 24 normalized letters or digits
+and a large Opinion heading. A competing web desk also requires a prominent
+title in print. See `print_opinion_page` and `print_headline_only` in the
+review flags. A heading alone does not establish board authorship.
+
+The private `Guardian print placement` notes contain the issue link, file
+hash, page number, heading measurements and match statistics. No library
+PDF or text from a library issue is included. The newspaper supplies the
+full text, including any separate opening that matches the article revision.
+For example, a June 2010 voting guide labeled Lifestyle online appeared on
+the print Opinion page. The original desk stays in `section`, and
+`section_labels` preserves both. A print section without a matching web
+article remains a gap. An issue with no machine-readable heading cannot
+prove that a section was absent.
+
 ## Cornell search checks
 
 The Sun’s regular Opinion index has sparse coverage before September 2015.

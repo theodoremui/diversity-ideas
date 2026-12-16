@@ -5,7 +5,7 @@ import json
 from collections import Counter
 from dataclasses import asdict
 
-from . import FIRST, LAST, PILOT_VERSION, dated, guardian, sun
+from . import FIRST, LAST, PILOT_VERSION, dated, guardian, print_sections, sun
 from .discover import (
     CARD_DATES,
     MIGRATED_PHRASES,
@@ -502,14 +502,18 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
                        AND url=?""",
                     (site.key, row["url"]),
                 ).fetchone()
-            a = guardian.letter(store, site, row, page, retrieved) or extract(
-                site,
-                page,
-                original=row["url"],
-                label=row["section"],
-                origin=origin,
-                retrieved=retrieved,
-                reviewed_caption_hash=caption_review[0] if caption_review else "",
+            a = (
+                guardian.letter(store, site, row, page, retrieved)
+                or print_sections.from_print(store, site, row, page, retrieved)
+                or extract(
+                    site,
+                    page,
+                    original=row["url"],
+                    label=row["section"],
+                    origin=origin,
+                    retrieved=retrieved,
+                    reviewed_caption_hash=caption_review[0] if caption_review else "",
+                )
             )
             supply_card_date(store, site, a, row["url"])
             if row["priority"] >= 0 and not start <= int(a["published"][:4]) <= end:

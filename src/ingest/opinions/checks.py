@@ -10,6 +10,7 @@ from zlib import crc32
 from . import FIRST, LAST, sun
 from .discover import penn_clock
 from .extract import publication
+from .print_sections import validate_placement
 from .sites import SITES, today
 from .store import Store, digest, unpack
 
@@ -112,6 +113,7 @@ def duplicate_index(store: Store):
     for row in store.db.execute("SELECT * FROM articles ORDER BY id"):
         a = unpack(row["data"])
         integrity(a)
+        validate_placement(store.db, a)
         current = a["article_id"]
         if (
             current != row["id"]

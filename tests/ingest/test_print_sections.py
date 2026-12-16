@@ -1,0 +1,163 @@
+"""Only independently matched web articles may use an issue's printed section."""
+
+import json
+from dataclasses import replace
+
+import pytest
+from test_extract import article
+
+from src.ingest.opinions.catalog import CATEGORY
+from src.ingest.opinions.checks import duplicate_index, integrity
+from src.ingest.opinions.crawl import process_page
+from src.ingest.opinions.extract import Excluded, ParseError
+from src.ingest.opinions.print_sections import (
+    PLACEMENT,
+    PROOF,
+    TITLE_ONLY,
+    from_print,
+    match_page,
+    tokens,
+)
+from src.ingest.opinions.sites import SITES
+from src.ingest.opinions.store import Store, digest
+
+SITE = SITES["ucsd"]
+ISSUE = "https://library.ucsd.edu/dc/object/bb12345678"
+TITLE = "A practical plan for our campus garden"
+TEXT = (
+    "The garden might make a tangible difference next year. "
+    "We have heard from faculty about the basic needs and from students about "
+    "the need for a community space close to the library. Our group is ready "
+    "to begin planting after the spring break."
+)
+DATE = "2018-04-17"
+CHECKED = "2026-12-16T06:00:00+00:00"
+
+
+def web_page(desk):
+    data = json.dumps(
+        {"@type": "NewsArticle", "articleSection": desk, "headline": TITLE}
+    )
+    page = article(
+        "ucsd",
+        author="",
+        head=f'<script type="application/ld+json">{data}</script>',
+        contents=f"<p>{TEXT}</p>",
+    )
+    page.body = page.body.replace(b"Editorial: Support the garden", TITLE.encode())
+    return page
+
+
+def result(body=TEXT, large=True, heading=TITLE):
+    return match_page(
+        issue=ISSUE,
+        document=ISSUE + "/_1.pdf",
+        document_sha256=digest("file"),
+        checked=CHECKED,
+        day=DATE,
+        page=4,
+        heading="opinion",
+        top_fraction=0.05,
+        type_size=52,
+        words=tokens(heading + " " + TEXT + " Other material"),
+        large_words=tokens(TITLE) if large else [],
+        title=TITLE,
+        body=body,
+    )
+
+
+def stage(store, page, *, conflict=False):
+    with store.change():
+        store.enqueue(SITE, page.url, section="Archive search", priority=14)
+        store.note(
+            "ucsd",
+            CATEGORY,
+            ISSUE,
+            json.dumps({"catalog_date": DATE, "date_conflict": conflict}),
+        )
+    return store.lookup("ucsd", page.url)
+
+
+@pytest.mark.parametrize(("desk", "body"), [("Uncategorized", TEXT), ("Lifestyle", "")])
+def test_matching_article_keeps_original_desk_and_web_content(tmp_path, desk, body):
+    page = web_page(desk)
+    with Store(tmp_path) as store:
+        row = stage(store, page)
+        with pytest.raises(Excluded):
+            process_page(store, SITE, row, page, 2010, 2026)
+        with store.change():
+            a = from_print(store, SITE, row, page, CHECKED, placement=result(body))
+        assert a["section"] == desk and a["section_labels"] == [desk, "Opinion"]
+        assert a["subsection"] == "Opinion" and a["genre"] == "opinion"
+        assert a["body"] == TEXT and a["source_hash"] == digest(page.body)
+        assert PROOF in a["review_flags"]
+        assert (TITLE_ONLY in a["review_flags"]) == (not body)
+        integrity(a)
+        saved = store.db.execute(
+            "SELECT detail FROM notes WHERE category=?", (PLACEMENT,)
+        ).fetchone()[0]
+        assert (
+            TITLE not in saved and TEXT not in saved and "Other material" not in saved
+        )
+    with Store(tmp_path) as store:
+        row = store.lookup("ucsd", page.url)
+        assert (
+            process_page(store, SITE, row, page, 2010, 2026, retrieved=CHECKED)
+            == "accepted"
+        )
+        duplicate_index(store)
+        with store.change() as db:
+            db.execute("DELETE FROM notes WHERE category=?", (PLACEMENT,))
+        with pytest.raises(ValueError, match="Missing print placement"):
+            duplicate_index(store)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"heading": "news"},
+        {"top_fraction": 0.23},
+        {"type_size": 6},
+        {"page": 0},
+        {"document": ISSUE + "/unrelated.pdf"},
+        {"day": "2018-04-18"},
+        {"matching_shingles": 3},
+        {"title_sha256": digest("Different story")},
+        {"issue": ISSUE + "1"},
+        {"web_shingles": 60, "matching_shingles": 40},
+    ],
+)
+def test_rejects_mismatched_page_title_or_prose(tmp_path, change):
+    page = web_page("Uncategorized")
+    with Store(tmp_path) as store:
+        row = stage(store, page)
+        with pytest.raises(ParseError), store.change():
+            from_print(
+                store, SITE, row, page, CHECKED, placement=replace(result(), **change)
+            )
+        assert from_print(store, SITE, row, page, CHECKED) is None
+
+
+def test_print_recognition_does_not_override_desks_or_stale_copies(tmp_path):
+    page = web_page("Lifestyle")
+    assert result(heading="A different headline") is None
+    with Store(tmp_path) as store:
+        row = stage(store, page)
+        with pytest.raises(ParseError, match="weak"), store.change():
+            from_print(
+                store, SITE, row, page, CHECKED, placement=result("", large=False)
+            )
+        with store.change():
+            from_print(store, SITE, row, page, CHECKED, placement=result())
+        changed = replace(
+            page, body=page.body.replace(b"spring break", b"summer break")
+        )
+        with pytest.raises(ParseError, match="review after web changes"):
+            from_print(store, SITE, row, changed, CHECKED)
+        with pytest.raises(ParseError, match="inconsistent"):
+            from_print(
+                store, SITE, row, web_page("Sports"), CHECKED, placement=result()
+            )
+        stage(store, page, conflict=True)
+        with pytest.raises(ParseError, match="unverified"):
+            from_print(store, SITE, row, page, CHECKED)
