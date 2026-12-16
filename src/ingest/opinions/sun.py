@@ -63,7 +63,9 @@ def search_range(month):
     return first.isoformat(), following.isoformat()
 
 
-def search_url(site, month, page=1):
+def search_url(site, month, page=1, *, size=20):
+    if page < 1 or size not in (20, 60):
+        raise ValueError("unexpected Sun archive page or size")
     first, following = search_range(month)
     params = {
         "a": 1,
@@ -77,8 +79,8 @@ def search_url(site, month, page=1):
         "o": "date",
         "dir": "desc",
     }
-    if page > 1:
-        params.update(page=page, per_page=20)
+    if page > 1 or size != 20:
+        params.update(page=page, per_page=size)
     return site.url("/search?" + urlencode(params))
 
 

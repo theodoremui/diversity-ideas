@@ -36,6 +36,7 @@ class Listing:
     terminal: str = ""
     inspected: int = 0
     expected: int | None = None
+    next_page: int | None = None
 
     def fingerprint(self, site, page):
         return digest(
@@ -882,9 +883,12 @@ def sun_archive(site, page, month, index):
     search. Keep the submitted form and copy only the verified page number.
     The last page still links to an out-of-range Next page.
     """
+    if index < 1:
+        raise ParseError("invalid archive search page")
+    size = 60 if page.url.endswith("&per_page=60") else 20
     if (
         site.key != "cornell"
-        or page.url != sun.search_url(site, month, index)
+        or page.url != sun.search_url(site, month, index, size=size)
         or month > sun.LAST_MONTH
     ):
         raise ParseError("unexpected archive search URL")
@@ -903,12 +907,12 @@ def sun_archive(site, page, month, index):
     cards = panel.select(":scope > article")
     if not total and not cards and index == 1:
         return Listing(terminal="no indexed results")
-    last = (total + 19) // 20
+    last = (total + size - 1) // size
     active = {text(el) for el in panel.select(".pagination .active")}
     if (
         not 1 <= index <= last
         or active != {str(index)}
-        or len(cards) != min(total - (index - 1) * 20, 20)
+        or len(cards) != min(total - (index - 1) * size, size)
     ):
         raise ParseError("inconsistent archive search pagination")
     start, end = sun.search_range(month)
@@ -925,7 +929,7 @@ def sun_archive(site, page, month, index):
             "direction": ["desc"],
             "begin": [start],
             "end": [end],
-            "per_page": ["20"],
+            "per_page": [str(size)],
             "page": [str(last if name == "Last" else index + 1)],
         }
         if (
@@ -935,7 +939,12 @@ def sun_archive(site, page, month, index):
             raise ParseError("archive search changed date scope or page")
         verified.add(name)
         if name == "Next":
-            result.next_url = sun.search_url(site, month, index + 1)
+            # Resume older 20-result searches without a skipped or repeated
+            # offset. Check the actual page's pager before increasing its size.
+            offset = index * size
+            width = 60 if offset % 60 == 0 else size
+            result.next_page = offset // width + 1
+            result.next_url = sun.search_url(site, month, result.next_page, size=width)
             if nofollow(a):
                 result.next_exclusion = LINK_NOFOLLOW
     if "Last" not in verified or (index < last and "Next" not in verified):

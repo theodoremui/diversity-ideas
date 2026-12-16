@@ -181,7 +181,10 @@ it checks the paper’s result total, the active page number, the date bounds,
 the number of entries, the last page and the distinct article addresses. The
 search form and pager use different parameter names. Following the displayed
 next link directly can return a blank form. The collector preserves the original
-search fields and uses the next page number supplied by the paper.
+search fields and checks the pager against the expected offset. After a full
+block of 60 entries, it uses the paper's 60-result pages to reduce requests.
+The page number can then repeat at the new size. The URL records the size,
+and the final check counts distinct articles against the published total.
 [January through August 2015](https://www.cornellsun.com/search?a=1&s=&ti=&ts=2015-01-01&te=2015-09-01&au=&tg=&ty=article&o=date&dir=desc)
 returned just 13 articles across all desks. Missing months remain unverified.
 

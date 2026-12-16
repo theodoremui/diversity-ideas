@@ -138,14 +138,56 @@ def card(index, *, heading="Letter to the Editor: A path", body=WORDS, rel=""):
         <p>{body}</p></article>"""
 
 
-def search(cards, total, page=1, rel=""):
-    last = (total + 19) // 20
-    href = "/search?type=article&order=date&direction=desc&begin=2012-02-01&end=2012-03-01&per_page=20&page="
+def search(cards, total, page=1, rel="", size=20):
+    last = (total + size - 1) // size
+    href = f"/search?type=article&order=date&direction=desc&begin=2012-02-01&end=2012-03-01&per_page={size}&page="
     markup = f"""<div class="search-results"><p class="copy">{total} items found for your search.</p>
      <ul class="pagination"><li class="active"><span>{page}</span></li>
      <li><a {rel} href="{href}{page + 1}">Next ›</a></li><li><a href="{href}{last}">Last »</a></li></ul>
      {cards}</div><aside>{card("sidebar")}</aside>"""
-    return Page(sun.search_url(SITE, MONTH, page), 200, markup.encode(), {})
+    return Page(sun.search_url(SITE, MONTH, page, size=size), 200, markup.encode(), {})
+
+
+def test_resume_at_offset_sixty_even_when_the_page_number_changes(tmp_path):
+    with Store(tmp_path) as s:
+        seed(s, SITE, 2012, 2012)
+    for n, size in [(1, 20), (2, 20), (3, 20), (2, 60), (3, 60)]:
+        cards = "".join(card(i) for i in range((n - 1) * size, min(n * size, 123)))
+        page = search(cards, 123, n, size=size)
+        with Store(tmp_path) as s:
+            row = s.lookup(SITE.key, page.url)
+            assert row["status"] == "queued" and row["page"] == n
+            assert process_page(s, SITE, row, page, 2010, 2026) == "done"
+    with Store(tmp_path) as s:
+        assert not s.db.execute(
+            "SELECT 1 FROM notes WHERE category='pagination'"
+        ).fetchone()
+        assert (
+            s.db.execute(
+                "SELECT count(*) FROM urls WHERE school=? AND kind='article'",
+                (SITE.key,),
+            ).fetchone()[0]
+            == 123
+        )
+        assert not s.db.execute(
+            "SELECT 1 FROM urls WHERE series=? AND kind='sun_archive' AND status='queued'",
+            (MONTH,),
+        ).fetchone()
+
+
+def test_large_search_window_requires_matching_size_and_nofollow():
+    cards = "".join(card(i) for i in range(60))
+    p = search(cards, 224, 2, rel='rel="nofollow"', size=60)
+    listing = sun_archive(SITE, p, MONTH, 2)
+    assert listing.next_exclusion == LINK_NOFOLLOW
+    assert listing.next_url == sun.search_url(SITE, MONTH, 3, size=60)
+    p.body = p.body.replace(b"per_page=60", b"per_page=20")
+    with pytest.raises(ParseError, match="changed date scope"):
+        sun_archive(SITE, p, MONTH, 2)
+    with pytest.raises(ParseError, match="pagination"):
+        sun_archive(
+            SITE, search("".join(card(i) for i in range(20)), 224, 2, size=60), MONTH, 2
+        )
 
 
 def test_archive_calendar_not_seeded_for_later_years(tmp_path):

@@ -592,7 +592,7 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
                 kind=row["kind"],
                 section=row["section"],
                 series=row["series"],
-                page=row["page"] + 1,
+                page=result.next_page or row["page"] + 1,
                 priority=row["priority"],
                 exclusion=result.next_exclusion,
                 refresh=bool(since),
