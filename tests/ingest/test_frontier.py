@@ -8,7 +8,7 @@ import pyarrow.parquet as pq
 import pytest
 from test_extract import article
 
-from src.ingest.opinions.crawl import process_page, run, run_site
+from src.ingest.opinions.crawl import problem, process_page, run, run_site
 from src.ingest.opinions.discover import crimson_issues, listing, sitemap, wordpress
 from src.ingest.opinions.extract import ParseError
 from src.ingest.opinions.http import (
@@ -583,6 +583,72 @@ def test_month_found_posts_fill_gap(store):
     )
     assert store.lookup(site.key, site.url("/2022/03/26/garden/"))["status"] == "queued"
     assert not store.db.execute("SELECT * FROM months").fetchone()
+
+
+def test_penn_mixed_issue_discovers_only_its_opinion_group(store):
+    site = SITES["upenn"]
+    url = site.url("/article/2025/08/back-to-school-issue")
+    final = site.url("/special-edition/back-to-school")
+    html = b"""
+        <div class="container-max"><h3 class="section-title">News</h3>
+          <a href="/article/2025/08/news">A</a></div>
+        <div class="container-max"><h3 class="section-title"><a href="">Opinion</a></h3>
+          <a href="/article/2025/08/opinion">B</a>
+          <a href="/article/2025/08/opinion">B again</a>
+          <a href="/article/2025/08/other" rel="nofollow">No</a>
+          <a href="https://example.org/article/2025/08/off-site">No</a></div>
+        <a href="/article/2025/08/navigation">Nav</a>"""
+    with store.change():
+        store.enqueue(site, url, section="Opinion")
+    page = Page(final, 200, html, {}, (final,))
+    row = store.lookup(site.key, url)
+    with pytest.raises(ParseError, match="nofollow"):
+        process_page(
+            store,
+            site,
+            row,
+            Page(final, 200, html, {"x-robots-tag": "nofollow"}),
+            2010,
+            2026,
+        )
+    assert process_page(store, site, row, page, 2010, 2026) == "excluded"
+    queued = store.db.execute(
+        "SELECT url,section FROM urls WHERE status='queued'"
+    ).fetchall()
+    assert [tuple(r) for r in queued] == [
+        (site.url("/article/2025/08/opinion"), "Opinion")
+    ]
+
+
+def test_penn_offsite_newsletter_keeps_its_redirect_and_limitations(store):
+    site = SITES["upenn"]
+    target = "https://us2.campaign-archive.com/?u=" + "a" * 25 + "&id=" + "b" * 10
+    for slug, link, expected in (
+        ("daily-penn-voices-of-penn-sept-19", target, "excluded"),
+        (
+            "daily-penn-voices-of-penn-sept-22",
+            target.replace("us2.", "other."),
+            "failed",
+        ),
+        ("a-new-column", target, "failed"),
+    ):
+        url = site.url("/article/2025/09/" + slug)
+        with store.change():
+            store.enqueue(site, url, section="Opinion")
+        failure = FetchError(
+            "off-site or looping redirect", code=302, redirects=(link,)
+        )
+        assert (
+            problem(store, site, store.lookup(site.key, url), failure, 123) == expected
+        )
+        assert store.lookup(site.key, url)["final_url"] == link
+        assert not store.lookup(site.key, link)
+    assert (
+        store.db.execute(
+            "select count(*) from notes where category='archive gap'"
+        ).fetchone()[0]
+        == 1
+    )
 
 
 def test_penn_special_edition_becomes_discovery_only(store):

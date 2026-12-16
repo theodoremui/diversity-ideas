@@ -307,6 +307,14 @@ For an otherwise undated Penn letter, an exact title and URL plus independent
 clock agreement can support a full day. The clock and headline hash stay
 with the date evidence.
 
+For Penn special editions containing several desks, the collector follows
+article links in the Opinion group. The index is excluded from article
+counts. The publisher [lists Voices of Penn as a newsletter](https://www.thedp.com/page/about).
+The collector records dated newsletter redirects and their destinations
+without following them outside the publisher domain. Any newsletter-only
+content remains unverified. Standalone sketchbook panels with no prose
+are excluded from written coverage.
+
 The [Dartmouth search](https://www.thedartmouth.com/search) checks March
 through December 2013 because the Opinion listings jump from March to October.
 Some pages retain only a homepage label. In the existing 2012–14 Dartmouth

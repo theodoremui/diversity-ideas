@@ -3024,10 +3024,14 @@ def media_evidence(site, soup, nodes, labels, title):
         for img in soup.select("article.full-article img[alt]")
     ):
         return "cartoon"
-    if (
-        site.key == "upenn"
-        and "opart" in labels
-        and soup.select_one("article.full-article figure img[src]")
+    if site.key == "upenn" and (
+        ("opart" in labels and soup.select_one("article.full-article figure img[src]"))
+        or len(
+            soup.select(
+                'article.full-article figure img[src][alt^="From a Sketchy Sketchbook |"]'
+            )
+        )
+        >= 2
     ):
         return "cartoon"
     if site.key == "uoregon":

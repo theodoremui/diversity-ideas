@@ -2227,6 +2227,17 @@ def test_migrated_comic_needs_a_named_attachment_and_no_article():
     assert a["paragraphs"] == [START, END]
 
 
+def test_penn_sketchbook_requires_multiple_labeled_panels_without_an_article():
+    panel = '<figure><img alt="From a Sketchy Sketchbook | Garden" src="/garden.png"></figure>'
+    site = SITES["upenn"]
+    with pytest.raises(Excluded, match="cartoon"):
+        extract(site, article(site.key, contents=panel * 2))
+    with pytest.raises(ParseError):
+        extract(site, article(site.key, contents=panel))
+    out = extract(site, article(site.key, contents=panel * 2 + CONTENT))
+    assert out["paragraphs"] == [START, END]
+
+
 def test_penn_opinion_art_preserves_prose_distinct_from_an_illustration_deck():
     site = SITES["upenn"]
     header = '<meta property="article:section" content="opart">'

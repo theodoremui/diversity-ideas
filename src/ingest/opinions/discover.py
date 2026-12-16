@@ -967,6 +967,55 @@ def penn_grid_intro(soup, site, paragraphs):
     )
 
 
+def penn_newsletter(site, row, code, redirects):
+    """Recognize the publisher's dated newsletter route without following it."""
+    return bool(
+        site.key == "upenn"
+        and row["kind"] == "article"
+        and code in {301, 302, 303, 307, 308}
+        and len(redirects) == 1
+        and re.fullmatch(
+            r"/article/\d{4}/\d{2}/daily-penn-voices-of-penn-[a-z]+-\d{1,2}/?",
+            urlsplit(row["url"]).path,
+        )
+        and re.fullmatch(
+            r"https://us2\.campaign-archive\.com/\?u=[a-f0-9]{25}&id=[a-f0-9]{10}",
+            redirects[0],
+        )
+    )
+
+
+def penn_opinion_edition(site, page):
+    """A mixed special edition has one group of cards per desk."""
+    if site.key != "upenn" or not urlsplit(page.url).path.startswith(
+        "/special-edition/"
+    ):
+        return None
+    soup = BeautifulSoup(page.body, "lxml", from_encoding="utf-8")
+    blocks = [
+        block
+        for block in soup.select(".container-max")
+        if [text(h).casefold() for h in block.select(".section-title")] == ["opinion"]
+    ]
+    if not blocks:
+        return None
+    if page.forbids("nofollow", soup):
+        raise ParseError("publisher nofollow directive")
+    links = list(
+        dict.fromkeys(
+            url
+            for block in blocks
+            for a in block.select("a[href]")
+            if not nofollow(a)
+            and (url := site.url(a["href"], page.url))
+            and site.is_article(url)
+        )
+    )
+    if not links:
+        raise ParseError("special edition contains no opinion links")
+    return links
+
+
 def penn_columns(site, page):
     """Some article URLs redirect to a special edition linking individual columns."""
     if site.key != "upenn":

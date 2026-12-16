@@ -21,6 +21,8 @@ from .discover import (
     penn_clock,
     penn_columns,
     penn_date_url,
+    penn_newsletter,
+    penn_opinion_edition,
     penn_search_date,
     texan_opinions,
 )
@@ -472,13 +474,16 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
             return "done"
         if row["kind"] == "article":
             edition = aggie_edition(site, page)
-            columns = penn_columns(site, page) or texan_opinions(site, page)
+            mixed = penn_opinion_edition(site, page)
+            columns = mixed or penn_columns(site, page) or texan_opinions(site, page)
             if edition or columns:
                 if row["article_id"]:
                     raise ParseError("article now redirects to a column index")
                 label = (
                     "Columns"
-                    if site.key == "upenn" and not site.is_article(page.url)
+                    if site.key == "upenn"
+                    and not mixed
+                    and not site.is_article(page.url)
                     else site.section
                 )
                 if edition:
@@ -756,6 +761,14 @@ def problem(store, site, row, exc, now, page=None):
     status = (
         "excluded" if isinstance(exc, Excluded) else "queued" if retry else "failed"
     )
+    newsletter = (
+        not row["article_id"]
+        and network
+        and penn_newsletter(site, row, code, redirects)
+    )
+    if newsletter:
+        status = "excluded"
+        error = "off-site Voices of Penn newsletter"
     next_at = now + backoff(attempt, exc.wait) if retry else 0
     if row["article_id"] and not retry:
         status = "accepted"  # Preserve the validated version if a refresh fails.
@@ -780,6 +793,13 @@ def problem(store, site, row, exc, now, page=None):
         )
         if network and exc.stop and not retry:
             store.note(site.key, "access", row["url"], error)
+        if newsletter:
+            store.note(
+                site.key,
+                "archive gap",
+                row["url"],
+                "A Voices of Penn newsletter redirected off site. Newsletter-only material remains unverified.",
+            )
     return status
 
 
