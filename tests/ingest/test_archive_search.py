@@ -57,6 +57,7 @@ def test_four_guardian_letters_under_one_heading():
     "closing",
     [
         "<p>—Lee Smith</p><p>Junior</p>",
+        "<p>&shy;—Lee Smith</p><p>Junior</p>",
         "<p>— Lee Smith Junior, Garden College</p>",
         "<p>Yours sincerely,<br>Lee Smith<br>Junior</p>",
     ],
@@ -71,6 +72,16 @@ def test_guardian_recorded_account_and_letter_writer(closing):
     a = recover(page)
     assert a["section"] == "Uncategorized" and a["byline"] == "Guardian Staff"
     assert a["authors"] == ["Lee Smith"] and a["author_type"] == "student"
+
+
+def test_guest_commentary_heading_sets_genre_and_role():
+    a = extract(
+        SITES["ucsd"],
+        sample(
+            "ucsd", CONTENT, "Opinion", title="Guest Commentary: Support our garden"
+        ),
+    )
+    assert a["genre"] == "guest_essay" and a["author_type"] == "guest"
 
 
 def test_search_phrase_or_generic_staff_byline_is_insufficient():
@@ -255,3 +266,35 @@ def test_field_limited_archive_search_pagination_and_closed_dates(tmp_path):
             archive_query(
                 site, Page(url, 200, json.dumps(data).encode(), headers), query, 1
             )
+
+
+@pytest.mark.parametrize(
+    "lines,authors",
+    [
+        (["BY CASEY MILLER", "President, The Flower Club"], ["CASEY MILLER"]),
+        (["By Alex Zhang, President, Associated Students"], ["Alex Zhang"]),
+        (["By Gardeners for Change", "Executive Board"], []),
+        (["By Ellen Hill", "Department of History"], ["Ellen Hill"]),
+        (
+            ["ALEX BROWN", "A.S. President", "YASMIN LYNN", "Garden Policy Analyst"],
+            ["ALEX BROWN", "YASMIN LYNN"],
+        ),
+    ],
+)
+def test_guardian_printed_guest_credits(lines, authors):
+    page = sample(
+        "ucsd",
+        "".join(f"<p>{p}</p>" for p in lines) + CONTENT,
+        "Opinion",
+        "Guest Commentary: Support a change",
+    )
+    a = extract(SITES["ucsd"], page)
+    assert a["authors"] == authors and a["source_matches"]
+    assert lines[-1] in a["byline"] and len(a["paragraphs"]) == 2
+    assert a["author_type"] == "guest" and "byline_in_body" in a["review_flags"]
+
+
+def test_by_preposition_is_not_a_credit_in_a_column():
+    page = sample("ucsd", "<p>By Late Spring</p>" + CONTENT, "Opinion")
+    a = extract(SITES["ucsd"], page)
+    assert not a["authors"] and a["paragraphs"][0] == "By Late Spring"

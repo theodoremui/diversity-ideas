@@ -265,7 +265,9 @@ def genre(title, subsection, byline, notices=()):
     if subsection.casefold() in {"firing lines", "letters to the editor"}:
         # A shared submissions desk can publish both letters and signed guest essays.
         if re.match(
-            r"^Guest (?:Viewpoint|Column|Opinion|Essay)\s*[:|—–-]", title, re.IGNORECASE
+            r"^Guest (?:Viewpoint|Column|Opinion|Essay|Commentary)\s*[:|—–-]",
+            title,
+            re.IGNORECASE,
         ):
             return "guest_essay"
         if not re.search(r"\bopen letter\b", title, re.IGNORECASE):
@@ -274,6 +276,8 @@ def genre(title, subsection, byline, notices=()):
         r"^News['’] View\s*:", title, re.IGNORECASE
     ):
         return "editorial"
+    if re.match(r"^Guest Commentary(?:\s*[:|—–-]| from\b)", title, re.IGNORECASE):
+        return "guest_essay"
     for p in notices:
         if re.fullmatch(AGGIE_SENIOR_NOTE, p, re.IGNORECASE):
             return "column"
@@ -526,6 +530,44 @@ def guardian_signatures(paragraphs, title):
     return []
 
 
+def guardian_credits(paragraphs, title):
+    """Read a printed byline and any adjacent position lines before the prose."""
+    if len(paragraphs) < 2:
+        return None
+    first, second, *rest = paragraphs
+    if rest and re.fullmatch(r"By .{5,80}", first) and second == "Executive Board":
+        return first + " " + second, [], rest
+    if (
+        len(paragraphs) >= 5
+        and second == "A.S. President"
+        and paragraphs[3].endswith(" Policy Analyst")
+        and all(re.fullmatch(PRINTED_NAME, p) and p.isupper() for p in (first, rest[0]))
+        and re.match(r"^Guest Commentary\b", title, re.IGNORECASE)
+    ):
+        return "\n".join(paragraphs[:4]), [first, rest[0]], paragraphs[4:]
+    credit = re.fullmatch(rf"(?i:by) ({PRINTED_NAME})(, President, .{{2,65}})?", first)
+    if not credit:
+        return None
+    n = 1
+    if (
+        rest
+        and not credit[2]
+        and re.fullmatch(
+            r"(?:President, .{2,65}|A\.S\. (?:President-Elect|Campuswide Senator)"
+            r"|Department of [\w ]{2,50}|Students for [\w ]{3,50}|Associate Vice President)",
+            second,
+        )
+    ):
+        n += 1
+        if len(rest) >= 2 and rest[0].startswith("ASUCSD ") and len(rest[0]) < 60:
+            n += 1
+    if n == 1 and not (
+        credit[2] or re.match(r"^Guest Commentary\b", title, re.IGNORECASE)
+    ):
+        return None
+    return " ".join(paragraphs[:n]), [credit[1]], paragraphs[n:]
+
+
 GUARDIAN_GREETING = re.compile(
     r"^(?:Dear (?:Guardian )?Editors?|To the Editors?)[,:](?:\s|$)", re.IGNORECASE
 )
@@ -538,6 +580,9 @@ def guardian_letter_authors(paragraphs):
     names = []
     students = 0
     for i, line in enumerate(paragraphs):
+        # Imported signatures sometimes start with a discretionary hyphen
+        # followed by the printed em dash. Preserve the original paragraph.
+        line = line.lstrip("\u00ad")
         if i and paragraphs[i - 1] in {"Yours sincerely,", "Sincerely,"}:
             line = "Sincerely, " + line
         match = re.fullmatch(
@@ -582,7 +627,7 @@ def guardian_archive_genre(site, soup, title, labels):
         return None
     if GUARDIAN_GREETING.match(paragraphs[0]):
         if guardian_letter_authors(paragraphs)[0] or any(
-            re.match(r"^[—–-]\s*\S", p) for p in paragraphs[-4:]
+            re.match(r"^[—–-]\s*\S", p.lstrip("\u00ad")) for p in paragraphs[-4:]
         ):
             return "Letter to the Editor", "signed_letter_outside_opinion_index"
         raise ParseError("letter salutation without confirmed signature")
@@ -2033,6 +2078,9 @@ def build_record(
         credit = re.fullmatch(rf"By ({GUARDIAN_NAME}) • {GUARDIAN_ROLE}", paragraphs[0])
         if credit:
             byline, authors, paragraphs = paragraphs[0], [credit[1]], paragraphs[1:]
+            flags.append("byline_in_body")
+        elif printed := guardian_credits(paragraphs, title):
+            byline, authors, paragraphs = printed
             flags.append("byline_in_body")
         elif names := guardian_signatures(paragraphs, title):
             authors = names
