@@ -222,6 +222,120 @@ def wordpress(site, page, index):
     return result
 
 
+def editorial_index_url(site, index, kind):
+    """Targeted WordPress metadata for migrated posts outside Opinion."""
+    if site.access != "full" or not site.editorial_index:
+        raise ValueError("no editorial index for this publisher")
+    params = {}
+    if site.key == "swarthmore":
+        params["categories"] = 1
+    elif site.key == "ucsantacruz":
+        params["author"] = site.editorial_index["author"]
+    else:
+        raise ValueError("unsupported editorial index")
+    if kind == "editorial_signature" and site.key == "swarthmore" and index == 1:
+        # This is a small closed response. A larger response must be reviewed.
+        params.update(
+            {"search": '"editorial board"', "search_columns[]": "post_content"}
+        )
+        fields = "link,title,date,categories,modified_gmt"
+    elif kind == "editorial_index":
+        fields = "link,author,tags,title,date,categories,modified_gmt"
+    else:
+        raise ValueError("unsupported editorial search")
+    params["per_page"] = 100
+    if kind == "editorial_index":
+        params["page"] = index
+    params.update({"after": "2009-12-31T23:59:59", "_fields": fields})
+    return site.base + "/wp-json/wp/v2/posts?" + urlencode(params)
+
+
+def editorial_candidate(site, row, kind):
+    categories = set(row["categories"])
+    config = site.editorial_index
+    if site.key == "ucsantacruz":
+        return row["author"] == config["author"] and categories.issubset(
+            config["categories"]
+        )
+    if categories != {1}:
+        return False
+    title = unescape(row["title"]["rendered"]).strip()
+    if kind == "editorial_signature":
+        return not re.search(r"\bmission statement\b", title, re.IGNORECASE)
+    # A matching tag or account only proposes candidates. Each page still
+    # has to qualify independently under the sitemap classification rules.
+    return (
+        bool(set(row["tags"]).intersection(config["tags"]))
+        or bool(LETTER_HEADING.match(title))
+        or bool(
+            re.search(
+                r"\bletter (?:to the (?:student body|campus|college community))\b",
+                title,
+                re.IGNORECASE,
+            )
+        )
+        or "-letter-from-" in urlsplit(row["link"]).path
+        or (
+            row["author"] == config["author"]
+            and bool(
+                re.match(
+                    r"^(?:call(?:ing)? (?:for|on)|we (?:urge|call|believe|support|demand|stand)|commentary on)\b",
+                    title,
+                    re.IGNORECASE,
+                )
+            )
+        )
+    )
+
+
+def editorial_index(site, page, index, kind):
+    if page.url != editorial_index_url(site, index, kind):
+        raise ParseError("editorial index redirected")
+    try:
+        rows = json.loads(page.body)
+        total = int(page.headers.get("x-wp-total", ""))
+    except (ValueError, TypeError) as exc:
+        raise ParseError("invalid editorial index") from exc
+    remaining = total - (index - 1) * 100
+    if (
+        not isinstance(rows, list)
+        or not rows
+        or len(rows) != min(100, remaining)
+        or (kind == "editorial_signature" and total > 100)
+    ):
+        raise ParseError("incomplete editorial index")
+    result = Listing(inspected=len(rows))
+    for row in rows:
+        if not (
+            isinstance(row, dict)
+            and isinstance(row.get("link"), str)
+            and site.is_article(row["link"])
+            and isinstance(row.get("categories"), list)
+            and all(isinstance(c, int) for c in row["categories"])
+            and isinstance(row.get("title"), dict)
+            and isinstance(row["title"].get("rendered"), str)
+            and isinstance(row.get("modified_gmt"), str)
+            and (
+                kind == "editorial_signature"
+                or (
+                    isinstance(row.get("author"), int)
+                    and isinstance(row.get("tags"), list)
+                    and all(isinstance(t, int) for t in row["tags"])
+                )
+            )
+        ):
+            raise ParseError("changed editorial index schema")
+        if editorial_candidate(site, row, kind):
+            result.links.append(
+                Link(row["link"], site.section, row["modified_gmt"] + "Z")
+            )
+    if remaining > 100:
+        result.next_url = editorial_index_url(site, index + 1, kind)
+    else:
+        result.terminal = "editorial index checked"
+    return result
+
+
 def letter_index_url(site, index):
     """Supplement the incomplete category index with title-only metadata."""
     if site.key != "ucsantacruz" or site.access != "full":
@@ -520,6 +634,8 @@ def discover(site: Site, page: Page, row, start):
         return aggie_essays(site, page)
     if kind == "migrated":
         return migrated_index(site, page, row["series"])
+    if kind in {"editorial_index", "editorial_signature"}:
+        return editorial_index(site, page, row["page"], kind)
     if kind == "letters":
         result = letters(site, page, row["page"])
     elif kind in {"api", "month"}:

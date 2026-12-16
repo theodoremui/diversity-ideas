@@ -306,7 +306,13 @@ STUDENT_BIO = re.compile(
 )
 
 
-def author_type(byline, subtitle, authors, paragraphs, kind, published="", notices=()):
+def author_type(
+    byline, subtitle, authors, paragraphs, kind, published="", notices=(), flags=()
+):
+    if "student_signatures" in flags:
+        return "student"
+    if "signed_by_editorial_board" in flags:
+        return "editorial_board"
     if re.search(r"editorial board|edit board|board of editors", byline, re.IGNORECASE):
         return "editorial_board"
     if any(
@@ -593,6 +599,7 @@ def merge_sections(site, record, sections):
         kind,
         record["published"],
         record.get("publisher_notes", ()),
+        record["review_flags"],
     )
 
 
@@ -1004,7 +1011,73 @@ def migrated_heading(site, title, labels):
     return None
 
 
-def classify(site, soup, info, title, label, origin, flags, canonical):
+def archived_opinion(site, soup, title, canonical, byline, labels, keywords):
+    """An archive account alone cannot establish a story's genre."""
+    if site.key == "ucsantacruz" and byline == "The Editorial Board":
+        sections = {x.casefold() for x in labels}
+        if sections and sections <= {"other stories", "elections"}:
+            return "Editorials", "board_byline_outside_opinion_index"
+    if site.key != "swarthmore" or labels:
+        return None
+    paragraphs = soup.select(".entry-content > p")
+    if not paragraphs:
+        return None
+    first, last = text(paragraphs[0]), text(paragraphs[-1])
+    if (
+        re.match(
+            r"^(?:A )?Letter to the (?:student body|campus|college community)\b",
+            title,
+            re.IGNORECASE,
+        )
+        and re.search(r"/letter-to-", canonical)
+        and re.match(r"^(?:We|I) (?:are writing|am writing|write)\b", first)
+    ):
+        return "Open Letter", "addressed_to_community"
+    if "-letter-from-" in canonical and re.search(
+        r"\b(?:we|I) (?:wish to |write to )?respond to [^.!?]{0,40}\beditorial\b",
+        first,
+        re.IGNORECASE,
+    ):
+        return "Letter to the Editor", "reply_and_letter_permalink"
+    gazette = re.match(
+        r"Editor['’]s note: This article was initially published in The Daily Gazette\b",
+        first,
+        re.IGNORECASE,
+    )
+    if gazette and last.casefold() == "the daily gazette editorial board":
+        return "Editorials", "signed_by_editorial_board"
+    if byline != "The Editorial Board":
+        return None
+    if any(clean(k).casefold() in {"editorial", "staff editorial"} for k in keywords):
+        return "Editorials", "board_byline_and_tag"
+    if any(
+        re.search(
+            r"\bwe at The Phoenix (?:call|ask|urge|believe)\b", text(p), re.IGNORECASE
+        )
+        for p in paragraphs
+    ):
+        return "Editorials", "board_byline_and_statement"
+    if gazette and title.casefold().startswith("commentary on "):
+        return "Commentary", "archive_note_and_headline"
+    return None
+
+
+def student_signatures(paragraphs, year):
+    """Require a run of signed class years current at publication."""
+    signed = re.compile(r"^([A-Z][\w.’'-]+(?: [A-Z][\w.’'-]+){1,4}),? [‘’'](\d{2})$")
+    names = []
+    for line in reversed(paragraphs[-12:]):
+        if not names and line.startswith("Co-Coordinators, "):
+            continue
+        parts = re.split(r"(?<=\d), (?:and )?", line)
+        matches = [signed.fullmatch(p) for p in parts]
+        if not all(m and year <= 2000 + int(m[2]) <= year + 5 for m in matches):
+            break
+        names[:0] = [m[1] for m in matches]
+    return names if len(names) > 1 else []
+
+
+def classify(site, soup, info, title, label, origin, flags, canonical, byline):
     keywords = info.get("keywords") or []
     if isinstance(keywords, str):
         keywords = keywords.split(",")
@@ -1056,6 +1129,13 @@ def classify(site, soup, info, title, label, origin, flags, canonical):
             targeted = [heading.group()]
             labels.extend(targeted)
             flags.append("classified_by_headline")
+        elif evidence := archived_opinion(
+            site, soup, title, canonical, byline, labels, keywords
+        ):
+            subtype, flag = evidence
+            targeted = [subtype]
+            labels.extend(targeted)
+            flags.append(flag)
         elif (
             site.key == "ucsantacruz"
             and not labels
@@ -1111,6 +1191,11 @@ def classify(site, soup, info, title, label, origin, flags, canonical):
         (x for x in targeted if x.lower() in {"opinion", "opinions", "opinión"}),
         site.section,
     )
+    if "board_byline_outside_opinion_index" in flags:
+        section = next(
+            (x for x in labels if x.casefold() in {"elections", "other stories"}),
+            section,
+        )
     sub = next(
         (
             x
@@ -1199,6 +1284,13 @@ def build_record(
     ):
         raise ParseError("restricted or incomplete body")
     published, date_source = publication(site, evidence, flags)
+    if (
+        site.key == "swarthmore"
+        and set(flags) & {"addressed_to_community", "reply_and_letter_permalink"}
+        and (signed := student_signatures(paragraphs, int(published[:4])))
+    ):
+        authors = signed
+        flags.append("student_signatures")
     if words < 80:
         flags.append("short")
     if words > 4000:
@@ -1249,7 +1341,14 @@ def build_record(
         "byline": byline or None,
         "authors": authors,
         "author_type": author_type(
-            byline, subtitle, authors, paragraphs, kind, published, publisher_notes
+            byline,
+            subtitle,
+            authors,
+            paragraphs,
+            kind,
+            published,
+            publisher_notes,
+            flags,
         ),
         "section": section,
         "subsection": subsection or None,
@@ -1415,7 +1514,7 @@ def extract(
     }
     byline, names = bylines(site, soup, info)
     section, sub, labels = classify(
-        site, soup, info, title, label or site.section, origin, flags, canonical
+        site, soup, info, title, label or site.section, origin, flags, canonical, byline
     )
     if site.personal:
         notices = unique(

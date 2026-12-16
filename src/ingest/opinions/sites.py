@@ -52,6 +52,7 @@ class Site:
     date: str
     pilot: tuple[str, ...] = ()
     api_categories: dict[int, str] = field(default_factory=dict)
+    editorial_index: dict = field(default_factory=dict)
     rendered_batch: int = 0
     path: str = DEFAULT_PATH
     sitemap: str = ""

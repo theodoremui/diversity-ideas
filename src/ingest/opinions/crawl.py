@@ -11,6 +11,7 @@ from .discover import (
     MIGRATED_PHRASES,
     aggie_edition,
     discover,
+    editorial_index_url,
     letter_index_url,
     migrated_index_url,
     penn_columns,
@@ -30,7 +31,11 @@ TRIES = 4
 
 
 def pilot_version(site):
-    return VERSION + "-" + digest(json.dumps(asdict(site), sort_keys=True))[:16]
+    fields = asdict(site)
+    if not fields["editorial_index"]:
+        # Preserve earlier pilot evidence for papers with unchanged settings.
+        del fields["editorial_index"]
+    return VERSION + "-" + digest(json.dumps(fields, sort_keys=True))[:16]
 
 
 def prepare_pilot(store, site, retry=False):
@@ -149,6 +154,20 @@ def seed(store, site, start, end, incremental=False):
                 priority=0 if site.key in {"ucr", "ucsb"} else 1,
                 refresh=incremental,
             )
+        if site.editorial_index and site.access == "full":
+            indexes = ["editorial_index"]
+            if site.key == "swarthmore":
+                indexes.append("editorial_signature")
+            for kind in indexes:
+                store.enqueue(
+                    site,
+                    editorial_index_url(site, 1, kind),
+                    kind=kind,
+                    series=kind,
+                    parent="config",
+                    priority=2,
+                    refresh=incremental,
+                )
         if site.key == "ucsantacruz" and site.access == "full":
             for phrase in MIGRATED_PHRASES:
                 store.enqueue(
@@ -405,6 +424,8 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
                 "sitemap": 14,
                 "letters": 14,
                 "migrated": 14,
+                "editorial_index": 14,
+                "editorial_signature": 14,
             }.get(row["kind"], 10)
             if link.kind == "sitemap":
                 priority = 3

@@ -647,6 +647,52 @@ def test_incomplete_category_migration_never_proves_absence(
     assert bool(store.db.execute("SELECT * FROM months").fetchone()) == verified
 
 
+@pytest.mark.parametrize(
+    ("key", "kind"),
+    [
+        ("swarthmore", "editorial_index"),
+        ("swarthmore", "editorial_signature"),
+        ("ucsantacruz", "editorial_index"),
+    ],
+)
+def test_migrated_board_indexes_only_nominate_candidates(store, key, kind):
+    import json
+
+    from src.ingest.opinions.discover import editorial_index_url
+
+    site = SITES[key]
+    url = editorial_index_url(site, 1, kind)
+    first = site.url("/2021/02/01/spring-budget/")
+    other = site.url("/2021/02/01/football/")
+    with store.change():
+        store.enqueue(site, url, kind=kind, series=kind)
+    row = store.lookup(key, url)
+    post = {
+        "title": {"rendered": "A responsible budget"},
+        "link": first,
+        "tags": [175],
+        "author": site.editorial_index["author"],
+        "categories": [1],
+        "modified_gmt": "2021-02-01T21:00:00",
+    }
+    rows = [post, post | {"link": other, "categories": [1, 33]}]
+    content = json.dumps(rows).encode()
+
+    def apply(total):
+        page = Page(url, 200, content, {"x-wp-total": str(total)})
+        return process_page(store, site, row, page, 2010, 2026)
+
+    with pytest.raises(ParseError, match="incomplete"):
+        apply(3)
+    assert apply(2) == "done"
+    candidate = store.lookup(key, first)
+    assert candidate["status"] == "queued" and candidate["priority"] == 14
+    assert not store.lookup(key, other)
+    assert not store.db.execute("SELECT 1 FROM listing_dates").fetchone()
+    with pytest.raises(ValueError):
+        editorial_index_url(SITES["stanford"], 1, kind)
+
+
 def test_sitemap_uses_primary_location_despite_nested_media_urls():
     site = SITES["ucsb"]
     original = site.url("/2013-01-30/letters-from-the-editors/")

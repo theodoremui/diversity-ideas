@@ -1,6 +1,6 @@
 # Reviewed December 2026. Paths are relative to the publication, including pilots
 # in chronological order. A URL inventory is separate from permission to copy text.
-version: 1
+version: 2
 layouts:
   snworks:
     listing: '#main-content article .headline a[href], #content article .standard-link a[href], article h2.headline a[href], article h3.headline a[href]'
@@ -187,6 +187,9 @@ papers:
       /category/opinions/: Opinion
       /category/opinions/editorials/: Editorials
     api_categories: {28: Opinion, 11410: Editorials}
+    # The board's WordPress account also published non-editorial posts.
+    # Verify the actual byline and opinion evidence on each candidate page.
+    editorial_index: {author: 520, tags: [175, 6452]}
     sitemap: /sitemap_index.xml
   ucdavis:
     archive: https://library.ucdavis.edu/archives-and-special-collections/collection/california-aggie-web-archives/
@@ -268,6 +271,8 @@ papers:
       /category/op-ed/letter-to-the-editors/: Letter to the Editors
       /category/op-ed/submissions/: Submissions
     api_categories: {8: Opinion, 6926: Analysis, 6838: Columns, 5563: Editorials, 5519: Letter to the Editors, 5513: Submissions}
+    # The board also published under Other Stories, Elections and Featured.
+    editorial_index: {author: 555, categories: [1, 7265, 6841]}
     sitemap: /sitemap_index.xml
   ucsb:
     name: Daily Nexus

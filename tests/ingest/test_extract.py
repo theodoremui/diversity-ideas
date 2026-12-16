@@ -429,6 +429,66 @@ def test_migrated_phoenix_op_ed_needs_permalink_and_archival_note():
         extract(site, page, origin="sitemap")
 
 
+def test_phoenix_admin_account_needs_additional_editorial_evidence():
+    site = SITES["swarthmore"]
+    page = article(site.key, author="The Editorial Board")
+    page.body = page.body.replace(b"Editorial: ", b"")
+    with pytest.raises(ParseError, match="classification unverified"):
+        extract(site, page, origin="sitemap")
+    page.body = page.body.replace(
+        b"<head>",
+        b'<head><script type="application/ld+json">'
+        b'{"@type":"Article","keywords":["staff editorial"]}</script>',
+    )
+    out = extract(site, page, origin="sitemap")
+    assert out["genre"] == "editorial" and "board_byline_and_tag" in out["review_flags"]
+    page.body = page.body.replace(b"The Editorial Board", b"Robin Lee")
+    with pytest.raises(ParseError, match="classification unverified"):
+        extract(site, page, origin="sitemap")
+
+
+@pytest.mark.parametrize("label", ["Other Stories", "Elections"])
+def test_board_editorials_preserve_original_section(label):
+    site = SITES["ucsantacruz"]
+    page = article(
+        site.key,
+        author="The Editorial Board",
+        head=f'<meta property="article:section" content="{label}">',
+    )
+    page.body = page.body.replace(b"Editorial: ", b"")
+    result = extract(site, page, origin="sitemap")
+    assert result["section"] == label
+    assert (
+        result["subsection"] == "Editorials"
+        and result["author_type"] == "editorial_board"
+    )
+    page.body = page.body.replace(label.encode(), b"Campus News")
+    with pytest.raises(Excluded, match="outside opinion"):
+        extract(site, page, origin="sitemap")
+
+
+def test_migrated_campus_letter_preserves_byline_and_signed_student_names():
+    site = SITES["swarthmore"]
+    contents = "<p>We are writing to explain our campus garden proposal.</p>" + CONTENT
+    page = article(
+        site.key,
+        author="The Editorial Board",
+        contents=contents + "<p>Sam Smith ‘19<br>Alex Lee, ’21</p>",
+    )
+    page.body = page.body.replace(b"Editorial:", b"Letter to the student body:")
+    page.url = page.url.replace("/garden/", "/letter-to-the-campus/")
+    out = extract(site, page, origin="sitemap")
+    assert out["authors"] == ["Sam Smith", "Alex Lee"]
+    assert out["author_type"] == "student" and out["genre"] == "open_letter"
+    assert out["byline"] == "The Editorial Board"
+    assert "student_signatures" in out["review_flags"]
+    page.body = page.body.replace(b"19<br>", b"15<br>")
+    assert (
+        "student_signatures"
+        not in extract(site, page, origin="sitemap")["review_flags"]
+    )
+
+
 def test_only_repair_reversible_runs_in_verified_gazette_reprints():
     site = SITES["swarthmore"]
     note = (
