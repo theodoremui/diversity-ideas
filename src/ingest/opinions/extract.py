@@ -327,6 +327,10 @@ def genre(title, subsection, byline, notices=()):
         return "editorial"
     if re.search(r"\bcolumnist\b", byline, re.IGNORECASE):
         return "column"
+    if subsection.casefold() in {"sex on thursday", "sex on thursdays"} or re.match(
+        r"^Sex on Thursdays?\s*[:|—–-]", title, re.IGNORECASE
+    ):
+        return "column"
     if any(GUARDIAN_GUEST.match(note) for note in notices):
         return "guest_essay"
     return "opinion"
@@ -2381,6 +2385,14 @@ def build_record(
 ):
     if not title:
         raise ParseError("missing headline")
+    publisher_title = None
+    if site.key == "cornell" and method.startswith("html:"):
+        rendered = sun.headline_text(title)
+        if rendered != title:
+            publisher_title, title = title, rendered
+            flags.append("rendered_headline")
+            if "<s>" in publisher_title.lower():
+                flags.append("headline_strikethrough")
     if (
         site.key == "cornell"
         and byline == sun.ARCHIVE_ACCOUNT
@@ -2579,6 +2591,13 @@ def build_record(
         re.IGNORECASE,
     ):
         raise ParseError("letter salutation without article text")
+    if (
+        site.key == "cornell"
+        and re.match(r"^KVETCH(?:!|:|\s*\|)", title)
+        and re.search(r"\bSun columnists and editors\b", body, re.IGNORECASE)
+        and re.fullmatch(r".{1,240}?\bKVETCH!(?:\s+[\w’'-]+){0,4}", body, re.DOTALL)
+    ):
+        raise ParseError("column introduction without entries")
     if words < 5 or len(body) < 30 or clean(body) == clean(title):
         raise ParseError("missing or truncated body")
     if re.search(
@@ -2614,8 +2633,14 @@ def build_record(
         flags.append("encoding")
     if re.search(r"(?:\.{3}|…|\[\s*\.{3}\s*\])$", body):
         flags.append("possibly_truncated")
-    if re.search(
-        r"(?:first|originally|initially) (?:published|appeared)|republished (?:from|with)|reprinted (?:from|with)|intended publication in over \d+ student newspapers",
+    # Another issue describes this series as syndicated to college papers.
+    # Require both the printed series schedule and its signed credit.
+    if (
+        site.key == "cornell"
+        and "Original Author: Barack Obama" in publisher_notes
+        and body.endswith("From Barack appears once this semester.")
+    ) or re.search(
+        r"(?:first|originally|initially) (?:published|appeared)|republished (?:from|with)|reprinted (?:from|with)|intended publication in over \d+ student newspapers|column syndicated to college (?:media outlets|newspapers)",
         "\n".join([body, *publisher_notes]),
         re.IGNORECASE,
     ):
@@ -2646,6 +2671,7 @@ def build_record(
         "canonical_url": canonical,
         "final_url": final,
         "title": title,
+        "publisher_title": publisher_title,
         "subtitle": subtitle or None,
         "body": body,
         "paragraphs": paragraphs,

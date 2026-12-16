@@ -5,6 +5,7 @@ import json
 import pytest
 
 from src.ingest.opinions import sun
+from src.ingest.opinions.checks import integrity
 from src.ingest.opinions.crawl import process_page, seed
 from src.ingest.opinions.discover import sun_archive
 from src.ingest.opinions.extract import Excluded, ParseError, extract
@@ -72,6 +73,118 @@ def test_archive_article_needs_its_own_evidence(title, opening, genre):
     assert sun.SEARCH_LABEL not in a["section_labels"]
     assert a["source_matches"] and a["body"].endswith(WORDS)
     assert a["extraction_status"] == "review"
+
+
+@pytest.mark.parametrize(
+    ("title", "opening", "kind"),
+    [
+        ("The Sun Endorses…", "FOR GOVERNOR: Jo Lee", "editorial"),
+        (
+            "Our first issue",
+            "Today we editors of the newly elected 130th Editorial Board thank you.",
+            "editorial",
+        ),
+        (
+            "KVETCH! A long week",
+            "We, the Sun columnists, have one more complaint.",
+            "opinion",
+        ),
+        ("SEX ON THURSDAY: Campus Life", "", "column"),
+        (
+            "REED: A new era",
+            "When I became an opinion columnist, I made a promise.",
+            "column",
+        ),
+    ],
+)
+def test_named_cornell_series_and_masthead_positions(title, opening, kind):
+    a = sun_story(title, opening + "</p><p>" + WORDS)
+    assert (
+        a["source_matches"] and a["genre"] == kind and a["section"] == "Uncategorized"
+    )
+    if "newly elected" in opening:
+        assert a["author_type"] == "editorial_board"
+
+
+@pytest.mark.parametrize(
+    ("text", "kind"),
+    [
+        (
+            "This is a special edition column syndicated to college newspapers nationwide.",
+            "column",
+        ),
+        (
+            "Feedback may be sent to opinion@cornellsun.com. Garden Paths appears once this semester.",
+            "column",
+        ),
+        (
+            "You can email me at public-editor@cornellsun.com with your thoughts.",
+            "opinion",
+        ),
+        ("I decided to write a guest column for this issue.", "guest_essay"),
+        ("This is my 25th and final column as The Sun’s public editor.", "column"),
+    ],
+)
+def test_sun_explicit_column_evidence_preserves_the_migration_credit(text, kind):
+    a = sun_story(
+        "Garden paths", text + " " + WORDS + "</p><p>Original Author: Jo Reed"
+    )
+    assert a["genre"] == kind and a["authors"] == ["Jo Reed"]
+    assert ("possible_syndication" in a["review_flags"]) == ("syndicated" in text)
+
+
+@pytest.mark.parametrize("suffix", ["", "</p><p>The next heading"])
+def test_sun_column_introduction_alone_is_incomplete(suffix):
+    lead = "We, the Sun columnists and editors, get to KVETCH!"
+    with pytest.raises(ParseError, match="without entries"):
+        sun_story("KVETCH: Friday", lead + suffix)
+    assert sun_story("KVETCH: Friday", lead + suffix + " " + WORDS)["body"].endswith(
+        WORDS
+    )
+
+
+def test_sun_series_syndication_needs_name_and_printed_schedule():
+    ending = " Feedback may be sent to opinion@cornellsun.com. From Barack appears once this semester."
+    for name in ("Barack Obama", "Jo Reed"):
+        a = sun_story("New plan", WORDS + ending + "</p><p>Original Author: " + name)
+        assert ("possible_syndication" in a["review_flags"]) == (name == "Barack Obama")
+
+
+def test_sun_endorsement_report_and_third_party_reference_do_not_qualify():
+    assert sun.evidence("The Sun Endorses…", WORDS) is None
+    assert sun.evidence("A club endorses Lee", "FOR GOVERNOR: Jo Lee") is None
+    assert (
+        sun.evidence(
+            "The election", "We interviewed an opinion columnist about a guest column."
+        )
+        is None
+    )
+    assert (
+        sun.evidence(
+            "The election", "Contact us at news@cornellsun.com. Original Author: Jo Lee"
+        )
+        is None
+    )
+
+
+def test_sun_title_keeps_escaped_original_and_only_renders_balanced_tags():
+    page = story("Guest Room | Garden", WORDS)
+    page.body = page.body.replace(
+        b"<h1>Guest Room | Garden</h1>",
+        b"<h1>&lt;strong&gt;Guest Room | Garden &amp;amp; Park&amp;nbsp;&lt;/strong&gt;</h1>",
+    )
+    a = extract(SITE, page, label=sun.SEARCH_LABEL, origin="sitemap")
+    assert (
+        a["publisher_title"] == "<strong>Guest Room | Garden &amp; Park&nbsp;</strong>"
+    )
+    assert a["title"] == "Guest Room | Garden & Park" and a["genre"] == "guest_essay"
+    integrity(a)
+    with pytest.raises(ValueError, match="publisher headline"):
+        integrity({**a, "title": "Some other article"})
+    assert sun.headline_text("A <strong>broken title") == "A <strong>broken title"
+    assert sun.headline_text("A <s>former</s> title") == "A former title"
+    assert sun.headline_text("A <literal> title") == "A <literal> title"
+    assert sun.headline_text("Test &amp;amp; case") == "Test &amp; case"
 
 
 def test_migrated_column_separates_original_credit_from_account_and_prose():

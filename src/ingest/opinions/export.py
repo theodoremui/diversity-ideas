@@ -41,6 +41,7 @@ ARTICLE = pa.schema(
         ("canonical_url", S),
         ("final_url", S),
         ("title", S),
+        ("publisher_title", S),
         ("subtitle", S),
         ("body", S),
         ("paragraphs", L),

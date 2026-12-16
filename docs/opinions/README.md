@@ -307,6 +307,17 @@ commentary can still be missed. Review flags identify the evidence.
 A named credit in a migrated story is stored separately from the displayed
 publishing account. The archive retains the original section label.
 
+Other evidence includes the paper’s own endorsement followed by offices
+and candidates, a signed public editor column and recurring opinion headings
+such as [KVETCH](https://www.cornellsun.com/article/2008/01/kvetch).
+An introduction without any entries counts as a missing body. A signed
+column with the same series schedule as
+[a syndicated installment](https://www.cornellsun.com/article/2011/11/we-cant-wait-helping-manage-student-loan-debt)
+gets a possible syndication flag. Version 1.3 stores a Cornell headline with
+escaped formatting in `publisher_title` when rendering it changes `title`.
+Both retain the words in a strikethrough. The `headline_strikethrough` flag
+identifies cases where typography can change the meaning.
+
 The collection does not download issues from [Issuu](https://issuu.com/legal/terms).
 
 Keep the January 2027 incremental run and a fresh verified backup on the research

@@ -1,5 +1,6 @@
 """Evidence preserved in The Cornell Daily Sun's uncategorized archive."""
 
+import html
 import re
 from datetime import date, timedelta
 from urllib.parse import urlencode
@@ -19,7 +20,7 @@ FORMATS = (
     ("Guest Room", r"^(?:Guest Room|Guest Column|Guest Opinion)\s*[:|—–-]"),
     ("Op-Ed", r"^Op[ -]?Ed\s*[:|—–-]"),
     ("Opinion", r"^Opinion\s*[:|—–-]"),
-    ("Columns", r"^(?:Column|Sex on Thursdays)\s*[:|—–-]"),
+    ("Columns", r"^(?:Column|Sex on Thursdays?)\s*[:|—–-]"),
 )
 # These notices describe a regular column's publication schedule. A passing
 # reference to a columnist or to opinion in a news report is insufficient.
@@ -43,6 +44,28 @@ ORIGINAL = re.compile(r"^Original Author:\s*([^:]{2,120})$")
 BOARD = re.compile(
     r"^(?:The )?(?:(?:Cornell Daily )?Sun )?Editorial Board$", re.IGNORECASE
 )
+HEADLINE_TAG = re.compile(r"</?(?:strong|em|s|i|b)>", re.IGNORECASE)
+HEADLINE_ENTITY = re.compile(
+    r"&(?:amp|nbsp|quot|[rl][sd]quo|[nm]dash|#(?:[0-9]{1,6}|x[0-9a-f]{1,6}));",
+    re.IGNORECASE,
+)
+
+
+def headline_text(title):
+    """Render one layer of escaped copy-desk formatting, preserving all words."""
+    tags = []
+    for match in HEADLINE_TAG.finditer(title):
+        tag = match[0].lower()
+        if tag.startswith("</"):
+            if not tags or tags.pop() != tag[2:-1]:
+                return title
+        else:
+            tags.append(tag[1:-1])
+    if tags:
+        return title
+    plain = HEADLINE_TAG.sub("", title)
+    plain = HEADLINE_ENTITY.sub(lambda m: html.unescape(m[0]), plain)
+    return " ".join(plain.split()) or title
 
 
 def search_periods(year):
@@ -86,6 +109,7 @@ def search_url(site, month, page=1, *, size=20):
 
 def evidence(title, body):
     """Return a genre label and the basis for it, independently on each page."""
+    title = headline_text(title)
     for label, pattern in FORMATS:
         if re.match(pattern, title, re.IGNORECASE):
             return label, "classified_by_headline"
@@ -100,9 +124,32 @@ def evidence(title, body):
         "Throughout the last 130 years, The Sun editorial board"
     ):
         return "Editorials", "editorial_retrospective"
+    if re.fullmatch(r"The Sun Endorses(?:…|\.{3}|:)?", title) and re.match(
+        r"^FOR [A-Z ]+: \S", lines[0]
+    ):
+        return "Editorials", "masthead_endorsement"
+    if re.search(
+        r"\bwe editors of the (?:newly elected )?\d{2,3}(?:st|nd|rd|th) Editorial Board\b",
+        lines[0],
+    ):
+        return "Editorials", "signed_by_editorial_board"
     end = " ".join(lines[-3:])[-480:]
     if OTHER_DESK.search(end):
         return None
+    if re.match(r"^KVETCH(?:!|:|\s*\|)", title):
+        return "Opinion", "archived_opinion_series"
+    if credit and re.search(
+        r"\b(?:special edition )?column syndicated to college (?:media outlets|newspapers)\b",
+        end,
+        re.IGNORECASE,
+    ):
+        return "Columns", "syndicated_column"
+    if credit and re.search(
+        r"\bFeedback may be sent to opinion@cornellsun\.com\. .{1,70} appears once this semester\.",
+        end,
+        re.IGNORECASE,
+    ):
+        return "Columns", "opinion_contact_note"
     if re.search(r"\bGuest Room (?:appears?|runs?)\b", end, re.IGNORECASE):
         return "Guest Room", "column_schedule"
     if SCHEDULE.search(end) and (
@@ -117,6 +164,29 @@ def evidence(title, body):
         re.search(r"\b(?:can|may) be (?:reached|contacted) at\b", end, re.IGNORECASE)
     ):
         return "Opinion", "opinion_contact_note"
+    if credit and re.search(
+        r"\bemail(?:ing)? me at public-editor@cornellsun\.com\b", body, re.IGNORECASE
+    ):
+        return "Opinion", "opinion_contact_note"
+    if re.search(
+        r"\b(?:I (?:became|am|was) an opinion columnist|"
+        r"my \d+(?:st|nd|rd|th) and final column as The Sun[’']s public editor)\b",
+        lines[0][:600],
+        re.IGNORECASE,
+    ):
+        return "Columns", "classified_by_self_description"
+    if (
+        re.match(r"^Sun Opinion\s*[:|—–-]", title)
+        and credit
+        and re.search(r"\bopinion columnist\b", lines[0], re.IGNORECASE)
+    ):
+        return "Opinion", "classified_by_headline"
+    if credit and re.search(
+        r"\bI (?:initially )?(?:decided|was invited) to write (?:this|a) guest column\b",
+        body[:900],
+        re.IGNORECASE,
+    ):
+        return "Guest Room", "classified_by_self_description"
     if (
         (heading := COLUMN_HEAD.match(title))
         and (name := CREDIT.match(lines[0]))

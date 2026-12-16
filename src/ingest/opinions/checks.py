@@ -7,7 +7,7 @@ from collections import Counter
 from datetime import date
 from zlib import crc32
 
-from . import FIRST, LAST
+from . import FIRST, LAST, sun
 from .discover import penn_clock
 from .extract import publication
 from .sites import SITES, today
@@ -37,6 +37,15 @@ def integrity(a):
         or a["article_id"] != digest(a["institution"] + "\0" + a["canonical_url"])
     ):
         raise ValueError(f"Article integrity check failed for {a['article_id']}")
+    original_title = a.get("publisher_title")
+    if bool(original_title) != ("rendered_headline" in a["review_flags"]) or (
+        original_title
+        and (
+            a["institution"] != "cornell"
+            or sun.headline_text(original_title) != a["title"]
+        )
+    ):
+        raise ValueError("Inconsistent publisher headline")
     if len(d) == 10:
         date.fromisoformat(d)
     elif not re.fullmatch(r"\d{4}(?:-(?:0[1-9]|1[0-2]))?", d):
