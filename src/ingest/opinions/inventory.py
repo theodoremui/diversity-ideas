@@ -9,6 +9,7 @@ from statistics import median
 import pyarrow.parquet as pq
 
 from . import FIRST, LAST, PROJECT
+from .baseline import index_dates
 from .reports import inventory_reports
 from .sites import SITES
 from .store import Store, checksum, space
@@ -146,6 +147,10 @@ def inventory(store: Store, *, project=PROJECT, fetch=True):
             rows, total, error = [], 0, str(exc)[:240]
         with store.change() as db:
             db.execute("DELETE FROM legacy WHERE file=?", (path.name,))
+            db.execute("DELETE FROM legacy_dates WHERE file=?", (path.name,))
+            db.execute(
+                "DELETE FROM meta WHERE key=?", ("inventory_dates_v1:" + path.name,)
+            )
             db.executemany("INSERT INTO legacy VALUES(?,?,?,?,?,?,?,?,?)", rows)
             db.execute(
                 "INSERT OR REPLACE INTO sources VALUES (?,?,?,?,?,?,?,?,?,?)",
@@ -165,6 +170,7 @@ def inventory(store: Store, *, project=PROJECT, fetch=True):
         if not error and source == "staged LFS":
             obj.unlink()  # the verified inventory is durable, the original pointer is untouched
 
+    index_dates(store, project)
     reports = store.root / "reports"
     reports.mkdir(exist_ok=True)
     inventory_reports(store.db, reports)

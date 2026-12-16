@@ -34,6 +34,22 @@ def inventory_reports(db, path):
     for filename, query in (
         ("inventory", "SELECT * FROM sources ORDER BY file"),
         (
+            "inventory_dates",
+            """SELECT school AS institution, count(*) AS legacy_rows,
+               count(d.ordinal) AS checked,
+               count(*) FILTER (WHERE date_precision='day') AS supported_days,
+               count(*) FILTER (WHERE date_source='printed_header') AS header_days,
+               count(*) FILTER (WHERE date_source='permalink' AND date_precision='day') AS permalink_days,
+               count(*) FILTER (WHERE day=1) AS recorded_first,
+               count(*) FILTER (WHERE day=1 AND date_comparison='matches') AS confirmed_first,
+               count(*) FILTER (WHERE day=1 AND date_comparison='different_day') AS different_day,
+               count(*) FILTER (WHERE day=1 AND date_precision IS NOT 'day') AS unresolved_first,
+               count(*) FILTER (WHERE date_comparison IN ('year_conflict','month_conflict','day_conflict')) AS calendar_conflicts,
+               count(*) FILTER (WHERE date_comparison='non_article_url') AS non_article_urls
+               FROM legacy LEFT JOIN legacy_dates d USING(file,ordinal)
+               GROUP BY school ORDER BY school""",
+        ),
+        (
             "inventory_monthly",
             """SELECT school,year,month,count(*) AS historical_rows,
             count(DISTINCT url) AS unique_urls,sum(day=1) AS recorded_first

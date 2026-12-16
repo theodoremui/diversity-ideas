@@ -29,6 +29,10 @@ CREATE TABLE IF NOT EXISTS legacy (
  file TEXT, ordinal INTEGER, school TEXT, url TEXT, alias TEXT, year INTEGER, month INTEGER,
  day INTEGER, chars INTEGER, PRIMARY KEY(file,ordinal));
 CREATE INDEX IF NOT EXISTS legacy_alias ON legacy(school,alias);
+CREATE TABLE IF NOT EXISTS legacy_dates (
+ file TEXT, ordinal INTEGER, permalink_date TEXT, header_date TEXT, header_section TEXT,
+ supported_date TEXT, date_precision TEXT, date_source TEXT, date_comparison TEXT,
+ PRIMARY KEY(file,ordinal));
 CREATE TABLE IF NOT EXISTS urls (
  id INTEGER PRIMARY KEY, school TEXT NOT NULL, url TEXT NOT NULL, original TEXT NOT NULL,
  alias TEXT NOT NULL, kind TEXT NOT NULL, section TEXT, series TEXT, page INTEGER DEFAULT 1,

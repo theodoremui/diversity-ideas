@@ -5,7 +5,7 @@ import json
 from collections import Counter
 from dataclasses import asdict
 
-from . import FIRST, LAST, VERSION, guardian, sun
+from . import FIRST, LAST, PILOT_VERSION, guardian, sun
 from .discover import (
     CARD_DATES,
     MIGRATED_PHRASES,
@@ -55,7 +55,7 @@ def pilot_version(site):
         del fields["editorial_index"]
     if not fields["archive_search"]:
         del fields["archive_search"]
-    return VERSION + "-" + digest(json.dumps(fields, sort_keys=True))[:16]
+    return PILOT_VERSION + "-" + digest(json.dumps(fields, sort_keys=True))[:16]
 
 
 def prepare_pilot(store, site, retry=False):

@@ -90,6 +90,26 @@ describes how to reproduce them. The research archive and comparison tables are 
   recovery of a previously truncated text. The thresholds are review criteria,
   and length alone never excludes a story.
 
+## Historical date checks
+
+The [date comparison](inventory_dates.csv) covers the existing inventory.
+It reports how often a recorded first of the month agrees with an independent
+source, differs from it or remains unresolved. In the private
+`metadata/legacy.parquet`, the original year, month and day are unchanged.
+The `file` and one-based `ordinal` locate the row in the original Parquet.
+
+The check uses a dated article permalink or a printed timestamp in a
+recognizable Dartmouth, Penn or Princeton header in the existing file.
+It ignores updates and dates mentioned in the prose. `permalink_date` and
+`header_date` record the evidence. Where available, `header_section` preserves
+the local header label, which can include cartoons. A day is supported only
+when year and month agree across the available sources. A conflict reduces
+`supported_date` to the common precision or leaves it empty. Non-article
+URLs are counted separately. The `date_comparison` field records the outcome.
+These checks cover calendar evidence alone. They do not establish whether a
+historical record is an opinion article, whether its text is complete or
+whether it can be reproduced.
+
 ## Access review in December 2026
 
 | Paper | Source and finding |
