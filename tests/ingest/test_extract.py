@@ -1269,6 +1269,45 @@ def test_emerald_shortcodes_keep_guest_statement_and_exclude_related_links():
     assert extract(site, page)["authors"] == ["Other Writer"]
 
 
+def test_emerald_house_account_letters_preserve_signature_order_and_roles():
+    site = SITES["uoregon"]
+
+    def read(block, *, author="Daily Emerald", heading="Letter"):
+        sig = "".join(f"<p>{line}</p>" for line in block)
+        page = article(site.key, contents=CONTENT + sig, author=author)
+        page.body = page.body.replace(b"Editorial:", heading.encode() + b":")
+        return extract(site, page)
+
+    block = ["Ari Test", "University student", "Alex Example", "University senior"]
+    out = read(block)
+    assert out["byline"] == "Daily Emerald"
+    assert out["authors"] == ["Ari Test", "Alex Example"]
+    assert (
+        out["author_type"] == "student" and "author_in_signature" in out["review_flags"]
+    )
+    assert out["paragraphs"] == [START, END, *block]
+    inline = read(["Ari Test, UO student", "Alex Example – University professor"])
+    assert inline["authors"] == out["authors"] and inline["author_type"] == "unknown"
+    assert "mixed_author_roles" in inline["review_flags"]
+    repeat = read(["Ari Test", "ASUO senator", "Ari Test", "Club Sports coordinator"])
+    assert (
+        repeat["authors"] == ["Ari Test"]
+        and "repeated_signature" in repeat["review_flags"]
+    )
+    assert read(block, author="Sam Writer")["authors"] == ["Sam Writer"]
+    assert read(block, heading="Column")["authors"] == ["Daily Emerald"]
+    for bad in (
+        ["Endorsed by:", *block],
+        block[:-1],
+        [*block, "and 6 others"],
+        ["Student Body President", "University student"],
+        ["Alex Example", "We spoke to a University professor."],
+        ["Alex Example, University student", "Ari Test"],
+        ["Signed,", "Alex Example"],
+    ):
+        assert read(bad)["authors"] == ["Daily Emerald"]
+
+
 def test_emerald_guest_signatures_must_be_complete():
     site = SITES["uoregon"]
     sig = (

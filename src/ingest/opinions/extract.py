@@ -11,7 +11,7 @@ from hashlib import sha256
 
 from bs4 import BeautifulSoup
 
-from . import FIRST, LAST, dated, sun
+from . import FIRST, LAST, dated, emerald, sun
 from .formats import media_only
 from .http import Page
 from .sites import Site, today, year_month_day
@@ -2786,6 +2786,17 @@ def build_record(
     if site.key == "ucdavis" and not authors and not byline and source_matches:
         authors = aggie_contributors(paragraphs, publisher_notes, flags)
     kind = genre(title, subsection or section, byline, publisher_notes)
+    if (
+        site.key == "uoregon"
+        and source_matches
+        and kind == "letter"
+        and byline == "Daily Emerald"
+        and authors == [byline]
+    ):
+        signers, evidence_flags = emerald.letter_signatures(paragraphs, PRINTED_NAME)
+        if signers:
+            authors = signers
+            flags.extend(evidence_flags)
     return {
         "article_id": digest(site.key + "\0" + canonical),
         "institution": site.key,
