@@ -177,22 +177,30 @@ Written pieces filed only under Editorials retain that label and carry
 `standalone_editorials_category` so researchers can review or omit them.
 Image-only campus calendars are excluded.
 The publisher filed many early letters under News or Uncategorized. The collector
-checks exact phrases in titles and text through a link-only metadata search and
-reviews the first eight months of 2010 across desks. It requires evidence on
-the actual page. A passing mention of an editor is insufficient.
+checks phrases in titles and text through the publisher's metadata search,
+reviews the first eight months of 2010 across desks and checks the default
+category in post ID order. A passing mention of an editor is insufficient.
 
 The original category stays in `section`. A greeting and sign-off can identify a
 letter. Several letters printed under one headline stay together, with the
 signatures in reading order. The group is classified as students only if every
-letter has an identified student author. A signed exchange with multiple writers,
-including an opinion editor, is marked `signed_opinion_roundtable`. Unmarked
-commentary can still be missed.
+letter has an identified student author. A signed exchange with multiple writers
+and an opinion editor qualifies as a roundtable. The named Quick Takes series
+also qualifies with at least two signed contributions. Both receive
+`signed_opinion_roundtable` when found outside the opinion index. The account
+byline remains distinct from the signatures. Explicit guest notices can supply
+names and student roles. Generic staff and guest credits alone cannot establish
+student status. Unmarked commentary can still be missed.
 
 Before July 2013, some Guardian articles begin with text that survives only
-in the publisher's introductory field. After the main collection, a separate
-check matches the [public post index](https://ucsdguardian.org/wp-json/wp/v2/posts)
-to accepted articles by permalink, opinion category and publication and
-modification times. It ignores truncated previews, repeated text and media.
+in the publisher's introductory field. For uncategorized articles, the collector
+checks this field before downloading the article. If a letter starts there,
+the article page must supply both the continuation and a signature. The
+permalink, publication time and modification time must agree. The opening,
+post ID, retrieval time and index checksum are preserved in private notes.
+The [public post index](https://ucsdguardian.org/wp-json/wp/v2/posts) also
+supplies missing introductory text for accepted articles after collection.
+The checks ignore truncated previews, repeated text and media.
 It keeps a narrative opening in the body (`publisher_excerpt_lead`), joins a
 split sentence (`publisher_excerpt_split`) or saves a possible summary as
 the subtitle (`publisher_excerpt_deck`). Placement is inferred. All three
