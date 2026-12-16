@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 from bs4 import BeautifulSoup
 
 from . import emerald
+from . import wayback_cdx as cdx
 from .extract import (
     PRINTED_NAME,
     Excluded,
@@ -93,6 +94,8 @@ class ReplaySite(Site):
         url = super().url(href, parent)
         if url == self.base + "/robots.txt":
             return url
+        if self.target in cdx.REQUESTS:
+            return url if url == self.target else ""
         try:
             _, original, _ = unpack_url(url)
         except ParseError:
@@ -110,7 +113,7 @@ def host(site, capture):
         or site.personal
     ):
         raise ParseError("web recovery unavailable for this publisher")
-    _, original, _ = unpack_url(capture)
+    original = capture if capture in cdx.REQUESTS else unpack_url(capture)[1]
     return ReplaySite(
         **{**vars(site), "domain": "web.archive.org", "delay": max(6, site.delay)},
         target=original,
@@ -118,7 +121,52 @@ def host(site, capture):
 
 
 def is_capture(row):
-    return row["kind"] == INDEX or (row["series"] or "").startswith(PREFIX)
+    return row["kind"] in (INDEX, cdx.KIND) or (row["series"] or "").startswith(PREFIX)
+
+
+def queue_catalog(store, site, year):
+    url = cdx.request(year)
+    store.enqueue(
+        host(site, url),
+        url,
+        kind=cdx.KIND,
+        series=url,
+        priority=4,
+        parent="config",
+        section="Opinion",
+    )
+
+
+def catalog(store, site, row, page, retrieved):
+    url = row["series"]
+    if row["url"] != url:
+        raise ParseError("mismatched capture catalog")
+    count, entries = cdx.entries(page, url)
+    links = []
+    for clock, original in entries:
+        capture = PREFIX + clock + "/" + original
+        match = CAPTURE.fullmatch(capture)
+        if match and LIST.fullmatch(match[3]):
+            links.append(capture)
+    if not links:
+        raise ParseError("no supported opinion indexes in capture catalog")
+    for capture in links:
+        queue(store, site, capture, parent=url)
+    store.note(
+        site.key,
+        "capture index",
+        url,
+        f"Public CDX index, {count} entries. SHA-256 {digest(page.body)}. Retrieved {retrieved}",
+    )
+    store.db.execute(
+        "UPDATE urls SET status='done',reason=?,fingerprint=? WHERE id=?",
+        (
+            f"{len(links)} distinct indexes / {count} captures",
+            digest(page.body),
+            row["id"],
+        ),
+    )
+    return "done"
 
 
 def queue(store, site, capture, *, parent="", section="", exclusion=""):
@@ -167,6 +215,13 @@ def queue(store, site, capture, *, parent="", section="", exclusion=""):
 async def retrieve(client, site, row):
     remote = host(site, row["series"])
     original = remote.target
+    if row["kind"] == cdx.KIND:
+        if row["url"] != original or original not in cdx.REQUESTS:
+            raise ParseError("mismatched capture catalog")
+        delay = await client.policy(site, site.base + "/section/opinion/")
+        return await client.get(
+            replace(remote, delay=max(delay, remote.delay)), original
+        )
     if (
         row["kind"] == INDEX
         and (row["series"] != row["url"] or not LIST.fullmatch(urlsplit(original).path))
@@ -896,6 +951,9 @@ def check_dates(article, evidence):
 
 
 def save(store, site, row, page, retrieved):
+    if row["kind"] == cdx.KIND:
+        host(site, row["series"])
+        return catalog(store, site, row, page, retrieved)
     soup, when, original, path = document(site, row, page)
     if row["kind"] == INDEX:
         return listing(store, site, row, page, soup, path)

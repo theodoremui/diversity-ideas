@@ -46,16 +46,23 @@ gap. After verification the article keeps its original ID, publication evidence
 and byline. The complete text source is in `source_archive`, and `metadata/notes.parquet`
 retains the header page hash.
 
-For the Emerald's 2012–2014 site transition, review the public
-[Wayback CDX index](https://archive.org/help/wayback_api.php) and put one
-approved HTTPS replay URL per line in a private text file. For example,
+For the Emerald's site transition, run the following after the Oregon pilot.
+The [Wayback CDX index](https://archive.org/help/wayback_api.php) provides
+available snapshots of the opinion desk. Each year refers to the capture
+date. Repeating the command leaves completed requests in place.
+
+```bash
+uv run python -m src.ingest.opinions queue-web --index-year 2012 --index-year 2013 --index-year 2014
+uv run python -m src.ingest.opinions resume --school uoregon
+```
+
+For additional reviewed captures, `queue-web captures.txt` accepts a private
+file with one HTTPS replay URL per line, for example
 `https://web.archive.org/web/20130404234301/http://dailyemerald.com/section/opinion/letters-to-the-editor/`.
-After the Oregon pilot, run `uv run python -m src.ingest.opinions queue-web captures.txt`,
-then `uv run python -m src.ingest.opinions resume --school uoregon`.
 The opinion indexes can link to earlier issues. Only dated article paths on
 this publisher between 2010 and 2014 are eligible. Each article needs
-independent publication evidence and an
-opinion label or a signed column in a matching index. The queue checks both
+independent publication evidence and an opinion label or a signed column
+in a matching index. The queue checks both
 hosts' access directives, preserves the replay citation and uses the original
 publisher URL for identity. A capture timestamp cannot supply a publication day.
 

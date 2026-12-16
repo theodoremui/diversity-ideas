@@ -802,3 +802,148 @@ def test_pre_transition_satire_requires_an_identified_category(db):
     assert a["published"] == "2011-04-26"
     with pytest.raises(ParseError):
         wayback.unpack_url(earlier.url.replace("/2011/", "/2009/"))
+
+
+def catalog_response(second=None, headers=None):
+    from src.ingest.opinions import wayback_cdx as cdx
+
+    original = "http://dailyemerald.com:80/section/opinion/"
+    data = [cdx.FIELDS, [STAMP, original, "text/html", "200", "B" * 32]]
+    if second is not None:
+        data.append(second)
+    return Page(cdx.request(2013), 200, json.dumps(data).encode(), headers or {})
+
+
+@pytest.mark.parametrize("block", ["publisher", "archive", ""])
+def test_catalog_and_index_share_the_archive_delay_and_enforce_both_policies(db, block):
+    from src.ingest.opinions import wayback_cdx as cdx
+
+    with db.change():
+        wayback.queue_catalog(db, SITE, 2013)
+        wayback.queue_catalog(db, SITE, 2013)
+    calls = []
+    elapsed = [1000000]
+
+    async def delay(t):
+        elapsed[0] += t
+
+    async def request(url, headers):
+        calls.append((url, elapsed[0]))
+        if url.endswith("/robots.txt"):
+            who = "archive" if "web.archive.org" in url else "publisher"
+            rule = "Disallow: /" if block == who else "Crawl-delay: 9"
+            return Page(url, 200, ("User-agent: *\n" + rule).encode(), {})
+        if url == cdx.request(2013):
+            return catalog_response(
+                [
+                    STAMP.replace("124500", "153400"),
+                    PUBLISHER + "/section/opinion/",
+                    "text/html",
+                    "200",
+                    "B" * 32,
+                ]
+            )
+        assert url == LIST
+        return index()
+
+    client = Client(db, clock=lambda: elapsed[0], sleep=delay)
+    client.request = request
+    row = db.lookup(SITE.key, cdx.request(2013))
+    status, _ = asyncio.run(step(db, client, SITE, row, 2010, 2026))
+    if block:
+        assert status == "failed" and not db.lookup(SITE.key, LIST)
+        assert all(url.endswith("robots.txt") for url, _ in calls)
+        return
+    assert (
+        status == "done"
+        and db.lookup(SITE.key, cdx.request(2013))["reason"]
+        == "1 distinct indexes / 2 captures"
+    )
+    assert not db.lookup(SITE.key, URL)
+    row = db.lookup(SITE.key, LIST)
+    assert asyncio.run(step(db, client, SITE, row, 2010, 2026))[0] == "done"
+    assert db.lookup(SITE.key, URL)["status"] == "queued"
+    assert calls[-1][1] - calls[-2][1] >= 9
+    assert (
+        db.db.execute("SELECT COUNT(*) FROM urls WHERE kind='web_index'").fetchone()[0]
+        == 1
+    )
+
+
+@pytest.mark.parametrize(
+    "corrupt",
+    [
+        [
+            "20131213024622",
+            "http://other.example/section/opinion/",
+            "text/html",
+            "200",
+            "C" * 32,
+        ],
+        [
+            "20131213024622",
+            "http://dailyemerald.com:80@other.example/section/opinion/",
+            "text/html",
+            "200",
+            "D" * 32,
+        ],
+        [
+            "20130230000000",
+            PUBLISHER + "/section/opinion/",
+            "text/html",
+            "200",
+            "C" * 32,
+        ],
+        [
+            "20140228000000",
+            PUBLISHER + "/section/opinion/",
+            "text/html",
+            "200",
+            "C" * 32,
+        ],
+        [
+            "20131113024622",
+            PUBLISHER + "/section/opinion/",
+            "text/html",
+            "403",
+            "C" * 32,
+        ],
+        ["20131113024622", PUBLISHER + "/section/opinion/", "text/html", "200"],
+    ],
+)
+def test_invalid_catalog_is_atomic(db, corrupt):
+    with db.change():
+        wayback.queue_catalog(db, SITE, 2013)
+    page = catalog_response(corrupt)
+    row = db.lookup(SITE.key, page.url)
+    with pytest.raises(ParseError):
+        process_page(db, SITE, row, page, 2010, 2026)
+    assert not db.lookup(SITE.key, LIST)
+
+
+def test_catalog_cannot_supply_arbitrary_targets_or_bypass_directives(db):
+    from src.ingest.opinions import wayback_cdx as cdx
+
+    with pytest.raises(ValueError):
+        wayback.queue_catalog(db, SITE, 2015)
+    p = catalog_response(headers={"x-robots-tag": "nofollow"})
+    remote = wayback.host(SITE, p.url)
+    assert not remote.url(p.url.replace("opinion", "news"))
+    assert not remote.url(LIST)
+    with pytest.raises(FetchError):
+        cdx.entries(p, p.url)
+    with pytest.raises(ParseError, match="truncated"):
+        cdx.entries(
+            replace(
+                p, headers={}, body=json.dumps([cdx.FIELDS] + [[]] * cdx.LIMIT).encode()
+            ),
+            p.url,
+        )
+    with db.change():
+        wayback.queue_catalog(db, SITE, 2013)
+    other = PUBLISHER + "/section/opinion/partners/"
+    page = catalog_response([STAMP, other, "text/html", "200", "A" * 32])
+    assert (
+        process_page(db, SITE, db.lookup(SITE.key, p.url), page, 2010, 2026) == "done"
+    )
+    assert not db.lookup(SITE.key, BASE + other)
