@@ -90,6 +90,11 @@ def parser():
         help="import permitted archive clippings or local OCR from a JSON list",
     )
     clips.add_argument("manifest", type=Path)
+    catalog_cmd = commands.add_parser(
+        "catalog", help="index UCSD and UCR issue references from local DPLA metadata"
+    )
+    catalog_cmd.add_argument("directory", type=Path)
+    catalog_cmd.add_argument("--release", metavar="YYYY-MM", required=True)
     historical = commands.add_parser(
         "recover-legacy",
         help="isolate usable historical records during publisher outages",
@@ -140,6 +145,13 @@ def main(argv=None):
                 from .recovery import recover
 
                 recover(store, args.manifest)
+            elif args.action == "catalog":
+                from .catalog import catalog
+
+                for school, n in sorted(
+                    catalog(store, args.directory, args.release).items()
+                ):
+                    print(f"{school:<14} {n:,} library issue records")
             elif args.action == "recover-legacy":
                 from .historical import recover_historical
 
@@ -184,6 +196,7 @@ def main(argv=None):
     except (
         StoragePause,
         RuntimeError,
+        EOFError,
         OSError,
         ValueError,
         TypeError,

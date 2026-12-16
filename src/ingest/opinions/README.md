@@ -18,6 +18,13 @@ uv run python -m src.ingest.opinions backup "/Volumes/Your Drive"
 ```
 
 * `inventory` verifies any fetched LFS objects in a separate staging area, then removes them. Install Git LFS to fetch missing objects. Use `--offline` for local files only.
+* To add UC San Diego and UC Riverside issue references before validation, run
+  `uv run python -m src.ingest.opinions catalog /path/to/cdl.jsonl --release 2026-12`.
+  Use the corresponding California Digital Library directory of compressed
+  `part-*.gz` files from the [DPLA bulk export](https://pro.dp.la/developers/bulk-download).
+  The import works offline. It also accepts filtered parts that retain the
+  original filenames and JSON lines. An issue listing alone cannot verify
+  whether a print section contained opinion articles.
 * For an older archive, rerun `inventory --offline` before validation to add the 1.2 inventory date check. In `metadata/legacy.parquet`, keep `year`, `month`, and `day` for replication. Use `supported_date` with `date_precision` for the independent calendar check. These values never supply dates to the new collection.
 * `pilot` checks early, middle and recent articles and at least two genres per accessible paper. Review the [access notes](../../../docs/opinions/README.md) and `newspapers.yaml` before a new run. A blocked pilot leaves a documented gap. After publisher conditions change, rerun the pilot for that paper, then collect. Never override a hold without authorization.
 * One writer owns `progress.sqlite`. Each publisher has one request in flight and a persisted delay of at least three seconds. Ctrl-C is safe. `status` and `validate` can run during collection. After a pause, `resume` reopens the queue. Use `--retry-failed` for a deliberate retry of exhausted failures, subject to current access rules. Repeat `--school KEY` to select papers. `collect` and `resume` support `--limit N` jobs per paper. Use `--root PATH` before the command for a separate run.

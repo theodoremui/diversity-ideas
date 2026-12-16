@@ -10,6 +10,7 @@ from html import escape
 from statistics import median
 from zoneinfo import ZoneInfo
 
+from .catalog import issue_counts
 from .sites import SITES, year_month_day, years
 from .store import unpack
 
@@ -79,6 +80,8 @@ def inventory_reports(db, path):
 
 def coverage_tables(store, groups, as_of, audited=()):
     db = store.db
+    catalog, catalog_conflicts = issue_counts(db)
+    indexed = {school for school, _, _ in catalog}
     counts = Counter()
     legacy = Counter()
     recovered = Counter()
@@ -249,6 +252,10 @@ def coverage_tables(store, groups, as_of, audited=()):
                     "missing_legacy_rows": total(missing),
                     "unresolved_dated_urls": total(failures),
                     "unknown_month": counts[k, y, None],
+                    "library_issue_records": total(catalog) if k in indexed else None,
+                    "library_date_conflicts": total(catalog_conflicts)
+                    if k in indexed
+                    else None,
                 }
             )
             quality.append(
@@ -286,12 +293,18 @@ def coverage_tables(store, groups, as_of, audited=()):
                 month = f"{y:04}-{m:02}"
                 observed = counts[k, y, m]
                 evidence = checked.get((k, month))
+                # An empty web category cannot resolve indexed print issues.
+                # Keep the original API result for audit and allow a later
+                # independent archive check to supersede it.
+                web_only = "/wp-json/wp/v2/posts?" in (evidence or "")
+                pending_print = not observed and web_only and catalog[k, y, m] > 0
                 if month > as_of[:7]:
                     state = "future"
                 elif observed:
                     state = "observed"
                 elif (
                     evidence
+                    and not pending_print
                     and not (failures[k, y, m] or legacy[k, y, m] or counts[k, y, None])
                     and month < as_of[:7]
                 ):
@@ -308,12 +321,17 @@ def coverage_tables(store, groups, as_of, audited=()):
                         "new_urls": recovered[k, y, m],
                         "missing_legacy_rows": missing[k, y, m],
                         "unresolved_dated_urls": failures[k, y, m],
+                        "library_issue_records": catalog[k, y, m]
+                        if k in indexed
+                        else None,
+                        "library_date_conflicts": catalog_conflicts[k, y, m]
+                        if k in indexed
+                        else None,
                         "state": state,
+                        "print_review_pending": pending_print,
                         "open_month": month == as_of[:7],
                         "empty_evidence": (
-                            "publisher category total"
-                            if "/wp-json/wp/v2/posts?" in evidence
-                            else "archive check"
+                            "publisher category total" if web_only else "archive check"
                         )
                         if state == "verified_empty"
                         else "",
@@ -375,6 +393,24 @@ def render_html(annual, monthly, quality, limitations, cutoff, sampled):
         for r in quality
     }
     phase = "Collection in progress" if pending else "Validated snapshot"
+    for r in annual:
+        if n := r.get("library_issue_records"):
+            name = f"{SITES[r['institution']].college} · {r['year']}"
+            details[name] += (
+                f" · Library catalog lists {n:,} issue records"
+                f" ({r['library_date_conflicts']:,} date conflicts). "
+                "Issue records do not count as articles or verify empty months."
+            )
+            pending_months = [
+                datetime.strptime(item["month"], "%Y-%m").strftime("%b")
+                for item in by_month[r["institution"], r["year"]]
+                if item.get("print_review_pending")
+            ]
+            if pending_months:
+                details[name] += (
+                    f" Print checks remain open for {', '.join(pending_months)} "
+                    "despite zero online results."
+                )
     title = "Campus opinion archive"
     css = """
     *{box-sizing:border-box}body{margin:0;background:#f6f5ef;color:#192e34;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}

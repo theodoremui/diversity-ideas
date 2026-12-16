@@ -69,6 +69,8 @@ describes how to reproduce them. The research archive and comparison tables are 
   it is marked verified empty. A publisher API confirmation requires a complete
   category index, independent discovery, no conflicting inventory evidence
   and a dated query returning both an empty list and an explicit zero total.
+  A library record for a print issue leaves the month incomplete even after a
+  zero result online, pending a separate check of the print run.
   Independent discovery uses the section listing or the Riverside post sitemaps
   when the section server returns HTTP 500. A month in progress remains open. Historical-only
   records are older local copies without a current publisher check. They are
@@ -280,6 +282,28 @@ For the 2013 gap, a surname heading matching a single byline is tagged
 A Vox Clamantis letter needs a salutation to the editor. These inferences
 carry review flags, and the original homepage label stays visible. Articles
 from other desks and unmarked pieces can remain outside the collection.
+
+## Print issue references
+
+The [California Digital Library](https://help.oac.cdlib.org/support/solutions/articles/9000101639-calisphere-apis)
+directs researchers to the [DPLA metadata export](https://pro.dp.la/developers/bulk-download).
+Its December 2026 release lists 290 Highlander issues and 550 Guardian issues
+within the study period. The library records include 32 Highlander issues in
+each of 2010 and 2011. Their persistent identifiers lead back to Calisphere.
+The Guardian records supply direct library references without querying its
+restricted search. The [university's terms](https://www.ucsd.edu/about/terms-of-use.html)
+limit copying from official sites. The archive keeps the references separately
+from articles collected at the newspapers.
+
+In the annual and monthly CSVs, `library_issue_records` groups references
+by the displayed issue date. A blank means no issue index was imported for
+that paper. A zero means the imported records have no issues for that period.
+`library_date_conflicts` counts discrepancies with a supplied sorting date.
+In the monthly CSV, `print_review_pending` identifies a zero online result
+that still needs a check against known issues. The private
+`metadata/notes.parquet` rows with category `library issue` keep the link,
+catalog identifier, date evidence, release path and source record hash.
+These dates do not determine article dates or count toward article totals.
 
 ## Cornell search checks
 
