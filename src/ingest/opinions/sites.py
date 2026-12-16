@@ -54,6 +54,7 @@ class Site:
     api_categories: dict[int, str] = field(default_factory=dict)
     editorial_index: dict = field(default_factory=dict)
     archive_search: dict[str, list[str]] = field(default_factory=dict)
+    archive_months: dict[int, list[int]] = field(default_factory=dict)
     rendered_batch: int = 0
     path: str = DEFAULT_PATH
     sitemap: str = ""

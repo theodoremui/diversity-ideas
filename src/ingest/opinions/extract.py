@@ -10,7 +10,7 @@ from hashlib import sha256
 
 from bs4 import BeautifulSoup
 
-from . import FIRST, LAST, sun
+from . import FIRST, LAST, dated, sun
 from .formats import media_only
 from .http import Page
 from .sites import Site, today, year_month_day
@@ -313,7 +313,7 @@ def genre(title, subsection, byline, notices=()):
         ("editorial", r"^(?:staff )?editorial(?:s| board)?\b|\beditorials?$"),
         (
             "guest_essay",
-            r"\bguest[ -](?:column|room|essay|submission|contribution|viewpoint|author)s?\b|\bsubmissions?$|\bguest$",
+            r"\bguest[ -](?:(?:opinion[ -])?column|room|essay|submission|contribution|viewpoint|author)s?\b|\bsubmissions?$|\bguest$",
         ),
         ("op_ed", r"\bop[ -]?eds?\b"),
         ("column", r"\bcolumns?(?:ist)?s?\b"),
@@ -351,7 +351,12 @@ def author_type(
         "Staff Editorial" in notices and byline == "The Phoenix"
     ):
         return "editorial_board"
-    if re.search(r"editorial board|edit board|board of editors", byline, re.IGNORECASE):
+    if re.search(
+        r"editorial board|edit board|board of editors", byline, re.IGNORECASE
+    ) or (
+        kind == "editorial"
+        and re.fullmatch(r"(?:by )?(?:the )?opinion board", byline, re.IGNORECASE)
+    ):
         return "editorial_board"
     if any(
         p.startswith("The views expressed below are those of students ")
@@ -1693,6 +1698,17 @@ def migrated_heading(site, title, labels):
 def archived_opinion(site, soup, title, canonical, byline, labels, keywords):
     """An archive account alone cannot establish a story's genre."""
     if (
+        site.key == "dartmouth"
+        and not labels
+        and "2013-03" <= year_month_day(canonical)[:7] <= "2013-12"
+    ):
+        node = soup.select_one("article.full-article .article-content")
+        if not node or re.search(
+            r"\b(?:mirror|sports|arts)@thedartmouth\.com\b", text(node), re.IGNORECASE
+        ):
+            return None
+        return dated.untagged_dartmouth(title, byline, text(node.select_one("p")))
+    if (
         site.key == "cornell"
         and not labels
         and "Uncategorized" in keywords
@@ -1877,12 +1893,16 @@ def classify(site, soup, info, title, label, origin, flags, canonical, byline):
         targeted = nexus_sections(site, labels)
         if targeted:
             labels = targeted.copy()
-    if site.key == "cornell" and label == sun.SEARCH_LABEL:
+    from_search = site.key in dated.KINDS and label == sun.SEARCH_LABEL
+    if from_search:
         if not any(
-            re.fullmatch(r"opinion[s]?", item, re.IGNORECASE) for item in labels
+            re.fullmatch(
+                r"opinions?|(?:guest[ -])?opinion[ -]columns?", item, re.IGNORECASE
+            )
+            for item in labels
         ) and any(
             re.match(
-                r"^(?:arts|sports|news|dining|science|multimedia)\b",
+                r"^(?:arts|sports|news|dining|science|multimedia|mirror)(?:\b|_)",
                 item,
                 re.IGNORECASE,
             )
@@ -1929,6 +1949,14 @@ def classify(site, soup, info, title, label, origin, flags, canonical, byline):
             flags.append(flag)
             if site.key == "cornell":
                 labels.insert(0, "Uncategorized")
+            if from_search and site.key == "dartmouth":
+                original_section = (
+                    clean(info.get("articleSection", ""))
+                    if isinstance(info.get("articleSection"), str)
+                    else ""
+                )
+                original_section = original_section or "Uncategorized"
+                return original_section, subtype, unique([original_section, subtype])
         elif (
             site.key == "ucsantacruz"
             and not labels
@@ -1946,6 +1974,8 @@ def classify(site, soup, info, title, label, origin, flags, canonical, byline):
             flags.append("letter_salutation_and_permalink")
         elif labels:
             raise Excluded("publisher section outside opinion")
+        elif from_search and site.key in {"upenn", "dartmouth"}:
+            raise Excluded("no opinion evidence on unclassified article")
         elif (
             site.key == "cornell"
             and "Uncategorized" in keywords

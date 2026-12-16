@@ -67,6 +67,10 @@ papers:
     archive: https://guides.library.cornell.edu/researchingcornell/news
   dartmouth:
     archive: https://researchguides.dartmouth.edu/darthist/start
+    # The Opinion index jumps from March to October. Check the boundary months
+    # and the end of the calendar year as well.
+    archive_months:
+      2013: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     name: The Dartmouth
     college: Dartmouth
     domain: www.thedartmouth.com
@@ -144,6 +148,10 @@ papers:
       /category/opinions/op-eds/: Op-Eds
   upenn:
     archive: https://onlinebooks.library.upenn.edu/webbin/serial?id=dailypennsylvanian
+    # The main index skips from June 2009 to September 2011.
+    archive_months:
+      2010: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+      2011: [1, 2, 3, 4, 5, 6, 7, 8, 9]
     name: The Daily Pennsylvanian
     college: University of Pennsylvania
     domain: www.thedp.com
@@ -162,6 +170,9 @@ papers:
       /section/letters-to-the-editor: Letters to the Editor
       /section/letters: Letters to the Editor
       /section/senior-farewell-columns: Senior Farewell Columns
+      /section/opinion-columns: Opinion Columns
+      /section/staff-editorials: Staff Editorials
+      /section/guest-opinion-columns: Guest Opinion Columns
   yale:
     name: Yale Daily News
     college: Yale

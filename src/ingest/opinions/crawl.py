@@ -5,7 +5,7 @@ import json
 from collections import Counter
 from dataclasses import asdict
 
-from . import FIRST, LAST, PILOT_VERSION, guardian, sun
+from . import FIRST, LAST, PILOT_VERSION, dated, guardian, sun
 from .discover import (
     CARD_DATES,
     MIGRATED_PHRASES,
@@ -17,6 +17,7 @@ from .discover import (
     editorial_index_url,
     letter_index_url,
     migrated_index_url,
+    penn_clock,
     penn_columns,
     penn_date_url,
     penn_search_date,
@@ -63,6 +64,8 @@ def pilot_version(site):
         del fields["editorial_index"]
     if not fields["archive_search"]:
         del fields["archive_search"]
+    if not fields["archive_months"]:
+        del fields["archive_months"]
     return PILOT_VERSION + "-" + digest(json.dumps(fields, sort_keys=True))[:16]
 
 
@@ -156,9 +159,14 @@ def seed(store, site, start, end, incremental=False):
         if site.access == "inventory":
             return
         for idx, (path, section) in enumerate(site.sections.items()):
+            first = path
+            if site.key == "upenn" and path == "/section/opinion-columns":
+                # Same leading 20 stories as the short listing. The larger
+                # publisher pager has 57 pages instead of 171 in the pilot.
+                first += "?page=1&per_page=60"
             store.enqueue(
                 site,
-                site.url(path),
+                site.url(first),
                 kind="listing",
                 series=path,
                 section=section,
@@ -229,13 +237,15 @@ def seed(store, site, start, end, incremental=False):
                 priority=2,
                 refresh=incremental,
             )
-        if site.key == "cornell" and site.access == "full":
+        if site.key in dated.KINDS and site.access == "full":
             for year in years(start, end):
-                for month in sun.search_periods(year):
+                for month in dated.periods(site, year):
                     store.enqueue(
                         site,
-                        sun.search_url(site, month),
-                        kind="sun_archive",
+                        dated.search_url(
+                            site, month, size=20 if site.key == "cornell" else 60
+                        ),
+                        kind=dated.KINDS[site.key],
                         series=month,
                         parent="config",
                         priority=1,
@@ -333,9 +343,28 @@ def supply_card_date(store, site, a, url):
            WHERE school=? AND url=? AND length(published)=10 ORDER BY parent""",
         (site.key, url),
     ).fetchall()
+    evidence = json.loads(a["date_evidence"])
+    evidence.pop("search_clock", None)
+    evidence.pop("headline_hash", None)
+    if not rows and site.key == "upenn" and a["canonical_url"] == url:
+        clock = store.db.execute(
+            "SELECT detail FROM notes WHERE school=? AND category='search card' AND url=?",
+            (site.key, url),
+        ).fetchone()
+        if clock:
+            card = json.loads(clock[0])
+            if card["headline_hash"] == digest(a["title"]):
+                try:
+                    day = penn_clock(site, a, card["clock"])
+                except ParseError:
+                    pass
+                else:
+                    rows = [(day, card["parent"])]
+                    evidence.update(
+                        search_clock=card["clock"], headline_hash=card["headline_hash"]
+                    )
     if not rows:
         return False
-    evidence = json.loads(a["date_evidence"])
     evidence.pop("listing", None)
     evidence.pop("listing_source", None)
     flags = [
@@ -372,7 +401,7 @@ def search_article_count(db, school, series):
         """SELECT count(DISTINCT d.url) FROM urls u
            JOIN discoveries d ON d.school=u.school AND d.parent=u.url AND d.section=?
            JOIN urls a ON a.school=d.school AND a.url=d.url AND a.kind='article'
-           WHERE u.school=? AND u.kind='sun_archive' AND u.series=?""",
+           WHERE u.school=? AND u.kind IN ('sun_archive','dated_search') AND u.series=?""",
         (sun.SEARCH_LABEL, school, series),
     ).fetchone()[0]
 
@@ -522,7 +551,7 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
             ).fetchone()
         ):
             raise ParseError("repeated listing contents")
-        if since and result.next_url and row["kind"] != "sun_archive":
+        if since and result.next_url and row["kind"] not in dated.KINDS.values():
             dates = [
                 link.published or year_month_day(link.href) for link in result.links
             ]
@@ -557,6 +586,7 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
                 "letters": 14,
                 "migrated": 14,
                 "sun_archive": 14,
+                "dated_search": 14,
                 "archive_query": 14,
                 "editorial_index": 14,
                 "editorial_signature": 14,
@@ -575,6 +605,20 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
                 exclusion="outside requested range" if outside else link.exclusion,
                 refresh=bool(since) and link.kind == "sitemap",
             )
+            if link.search_clock:
+                store.note(
+                    site.key,
+                    "search card",
+                    site.url(link.href, page.url),
+                    json.dumps(
+                        {
+                            "clock": link.search_clock,
+                            "headline_hash": link.headline_hash,
+                            "parent": page.url,
+                        },
+                        sort_keys=True,
+                    ),
+                )
             if link.published:
                 db.execute(
                     "INSERT OR REPLACE INTO listing_dates VALUES (?,?,?,?)",
@@ -583,12 +627,12 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
             check_date = (
                 site.layout == "snworks"
                 and site.key in CARD_DATES
-                and link.published
+                and (link.published or link.search_clock)
                 and not link.exclusion
             )
             if (
                 site.access == "full"
-                and row["kind"] in {"listing", "api"}
+                and row["kind"] in {"listing", "api", "dated_search"}
                 and (link.section != site.section or check_date)
             ):
                 prior = store.lookup(site.key, site.url(link.href, page.url))
@@ -597,9 +641,13 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
                     changed = check_date and supply_card_date(
                         store, site, a, prior["url"]
                     )
-                    if link.section != site.section and (
-                        link.section not in a["section_labels"]
-                        or (not a["subsection"] and link.section != a["section"])
+                    if (
+                        row["kind"] != "dated_search"
+                        and link.section != site.section
+                        and (
+                            link.section not in a["section_labels"]
+                            or (not a["subsection"] and link.section != a["section"])
+                        )
                     ):
                         merge_sections(site, a, [link.section])
                         changed = True

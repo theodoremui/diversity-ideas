@@ -8,6 +8,7 @@ from datetime import date
 from zlib import crc32
 
 from . import FIRST, LAST
+from .discover import penn_clock
 from .extract import publication
 from .sites import SITES, today
 from .store import Store, digest, unpack
@@ -41,6 +42,13 @@ def integrity(a):
     elif not re.fullmatch(r"\d{4}(?:-(?:0[1-9]|1[0-2]))?", d):
         raise ValueError(f"Invalid date {d}")
     evidence = json.loads(a["date_evidence"])
+    if "search_clock" in evidence and (
+        a["institution"] != "upenn"
+        or evidence.get("headline_hash") != digest(a["title"])
+        or a["date_source"] != "listing"
+        or penn_clock(SITES["upenn"], a, evidence["search_clock"]) != d
+    ):
+        raise ValueError(f"Search evidence check failed for {a['article_id']}")
     if (
         not FIRST <= int(d[:4]) <= LAST
         or d > today().isoformat()

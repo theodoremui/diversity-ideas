@@ -11,7 +11,7 @@ from bs4 import BeautifulSoup
 from defusedxml import ElementTree
 from defusedxml.common import DefusedXmlException
 
-from . import sun
+from . import dated, sun
 from .extract import LETTER_HEADING, Excluded, ParseError, parsed_date, text
 from .http import Page
 from .sites import Site, api_url, year_month_day
@@ -26,6 +26,8 @@ class Link:
     kind: str = "article"
     published: str = ""
     exclusion: str = ""
+    search_clock: str = ""
+    headline_hash: str = ""
 
 
 @dataclass
@@ -102,6 +104,11 @@ def penn_search_date(site, record, page):
     if len(links) != 1 or text(links[0]) != record["title"] or nofollow(links[0]):
         raise ParseError("dateline search has no unique matching headline")
     raw = text(links[0].find_parent("article").select_one(":scope > .smaller > em"))
+    return penn_clock(site, record, raw), raw
+
+
+def penn_clock(site, record, raw):
+    """Check the exact UTC display minute against the independent article clock."""
     evidence = json.loads(record["date_evidence"])
     try:
         clock = datetime.strptime(raw, "(%m/%d/%y %I:%M%p)").replace(tzinfo=UTC)
@@ -116,7 +123,7 @@ def penn_search_date(site, record, page):
         or not local_day.startswith(evidence.get("url") or "missing")
     ):
         raise ParseError("inconsistent dateline clocks")
-    return local_day, raw
+    return local_day
 
 
 def listing(site: Site, page: Page, series: str, index: int, label: str):
@@ -232,6 +239,15 @@ def listing(site: Site, page: Page, series: str, index: int, label: str):
     result.inspected = len(seen)
     if not result.links:
         raise ParseError("empty listing or changed article selectors")
+    if (
+        site.key == "upenn"
+        and series == "/section/opinion-columns"
+        and result.next_url
+        and parse_qs(urlsplit(page.url).query).get("per_page") == ["60"]
+    ):
+        params = parse_qs(urlsplit(result.next_url).query)
+        if len(result.links) != 60 or params.get("per_page") != ["60"]:
+            raise ParseError("opinion columns changed page size")
     if result.next_exclusion:
         result.terminal = result.next_exclusion
     elif not result.next_url:
@@ -975,7 +991,14 @@ def aggie_essays(site, page):
 
 
 def sun_archive(site, page, month, index):
-    """Enumerate the dated search before the Sun's section archive resumes.
+    """Read the original Cornell queue using the shared dated search parser."""
+    if site.key != "cornell":
+        raise ParseError("unexpected archive search URL")
+    return dated_archive(site, page, month, index)
+
+
+def dated_archive(site, page, month, index):
+    """Enumerate a dated campus newspaper search across all desks.
 
     The pager sends begin/end instead of the form's ts/te and loses the
     search. Keep the submitted form and copy only the verified page number.
@@ -985,9 +1008,12 @@ def sun_archive(site, page, month, index):
         raise ParseError("invalid archive search page")
     size = 60 if page.url.endswith("&per_page=60") else 20
     if (
-        site.key != "cornell"
-        or page.url != sun.search_url(site, month, index, size=size)
-        or month > sun.LAST_MONTH
+        site.key not in dated.KINDS
+        or site.access != "full"
+        or not re.fullmatch(r"[0-9]{4}-[0-9]{2}", month)
+        or month not in dated.periods(site, int(month[:4]))
+        or (site.key != "cornell" and size != 60)
+        or page.url != dated.search_url(site, month, index, size=size)
     ):
         raise ParseError("unexpected archive search URL")
     soup = BeautifulSoup(page.body, "lxml", from_encoding="utf-8")
@@ -1002,6 +1028,8 @@ def sun_archive(site, page, month, index):
     if not count:
         raise ParseError("archive search lost its result count")
     total = int(count[1].replace(",", ""))
+    if total >= 1000:
+        raise ParseError("archive search reached the publisher result cap")
     cards = panel.select(":scope > article")
     if not total and not cards and index == 1:
         return Listing(terminal="no indexed results")
@@ -1014,6 +1042,9 @@ def sun_archive(site, page, month, index):
     ):
         raise ParseError("inconsistent archive search pagination")
     start, end = sun.search_range(month)
+    begin_field, end_field = start, end
+    if site.key == "dartmouth":
+        begin_field, end_field = start.replace("-", ""), end.replace("-", "")
     result = Listing(inspected=len(cards), expected=total)
     verified = set()
     for a in panel.select(".pagination a[href]"):
@@ -1025,8 +1056,8 @@ def sun_archive(site, page, month, index):
             "type": ["article"],
             "order": ["date"],
             "direction": ["desc"],
-            "begin": [start],
-            "end": [end],
+            "begin": [begin_field],
+            "end": [end_field],
             "per_page": [str(size)],
             "page": [str(last if name == "Last" else index + 1)],
         }
@@ -1042,7 +1073,9 @@ def sun_archive(site, page, month, index):
             offset = index * size
             width = 60 if offset % 60 == 0 else size
             result.next_page = offset // width + 1
-            result.next_url = sun.search_url(site, month, result.next_page, size=width)
+            result.next_url = dated.search_url(
+                site, month, result.next_page, size=width
+            )
             if nofollow(a):
                 result.next_exclusion = LINK_NOFOLLOW
     if "Last" not in verified or (index < last and "Next" not in verified):
@@ -1054,7 +1087,8 @@ def sun_archive(site, page, month, index):
     for card in cards:
         headline = card.select_one(":scope > h4 > a[href]")
         href = site.url(headline["href"], page.url) if headline else ""
-        when = parsed_date(text(card.select_one(":scope > .smaller > em")), site)
+        clock = text(card.select_one(":scope > .smaller > em"))
+        when = parsed_date(clock, site)
         if (
             not site.is_article(href)
             or not text(headline)
@@ -1070,10 +1104,19 @@ def sun_archive(site, page, month, index):
         reason = ""
         if nofollow(headline):
             reason = LINK_NOFOLLOW
-        elif body and not sun.evidence(text(headline), body):
+        elif not dated.candidate(site, text(headline), body):
             reason = sun.NO_EVIDENCE
         # Search timestamps can differ from the publication dateline by a day.
-        result.links.append(Link(headline["href"], sun.SEARCH_LABEL, exclusion=reason))
+        verify_clock = site.key == "upenn" and not reason
+        result.links.append(
+            Link(
+                headline["href"],
+                sun.SEARCH_LABEL,
+                exclusion=reason,
+                search_clock=clock if verify_clock else "",
+                headline_hash=digest(text(headline)) if verify_clock else "",
+            )
+        )
     return result
 
 
@@ -1083,6 +1126,8 @@ def discover(site: Site, page: Page, row, start):
     kind = row["kind"]
     if kind == "sun_archive":
         return sun_archive(site, page, row["series"], row["page"])
+    if kind == "dated_search":
+        return dated_archive(site, page, row["series"], row["page"])
     if kind == "sitemap":
         return sitemap(site, page)
     if kind == "issues":

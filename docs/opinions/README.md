@@ -213,6 +213,33 @@ counts. A second all-post check looks for missing categories. WordPress category
 [News](https://www.highlandernews.org/category/news/). The collector verifies
 the published category identity before using it in a Riverside check.
 
+## Penn and Dartmouth search checks
+
+The main Penn Opinion listing jumps from September 2011 to June 2009.
+The collector queries individual months from January 2010 through September
+2011. It also checks the separate [Opinion Columns](https://www.thedp.com/section/opinion-columns),
+[Staff Editorials](https://www.thedp.com/section/staff-editorials) and
+[Guest Opinion Columns](https://www.thedp.com/section/guest-opinion-columns)
+indexes. The first 20 Opinion Columns links agreed at both page sizes, and
+the first two 60-story pages contained 120 distinct links. In both searches
+the collector checks the date bounds, result count, page controls and distinct
+addresses in each month. A search with 1,000 results needs narrower dates
+before it can be considered complete. Headlines with a vertical bar occur in
+Penn sports coverage as well. Acceptance requires evidence from the article.
+For an otherwise undated Penn letter, an exact title and URL plus independent
+clock agreement can support a full day. The clock and headline hash stay
+with the date evidence.
+
+The [Dartmouth search](https://www.thedartmouth.com/search) checks March
+through December 2013 because the Opinion listings jump from March to October.
+Some pages retain only a homepage label. In the existing 2012–14 Dartmouth
+data, 801 of 839 records have both an Opinion header and a colon in the title.
+For the 2013 gap, a surname heading matching a single byline is tagged
+`signed_column`. A Verbum Ultimum needs the editorial board signature.
+A Vox Clamantis letter needs a salutation to the editor. These inferences
+carry review flags, and the original homepage label stays visible. Articles
+from other desks and unmarked pieces can remain outside the collection.
+
 ## Cornell search checks
 
 The Sun’s regular Opinion index has sparse coverage before September 2015.
