@@ -1,7 +1,9 @@
 # Campus opinion coverage, 2010–2026
 
-[Open the interactive heatmap](coverage.html) locally and select an institution-year
-to inspect all 12 months. The [annual counts](coverage.csv), [monthly checks](monthly.csv),
+[Open the interactive heatmap](coverage.html) locally. Switch between accepted
+articles, new URLs, legacy rows, unmatched rows, historical-only copies and
+unresolved dated URLs. Each measure has its own scale. Select a cell or use
+the arrow keys to inspect all 12 months. The [annual counts](coverage.csv), [monthly checks](monthly.csv),
 [quality statistics](quality.csv), [audit counts](audit.csv) and [coverage limitations](limitations.csv) contain
 aggregate results only. The [collection guide](../../src/ingest/opinions/README.md)
 describes how to reproduce them. The research archive and comparison tables are private.

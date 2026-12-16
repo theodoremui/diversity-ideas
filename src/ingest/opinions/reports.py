@@ -281,6 +281,38 @@ def coverage_tables(store, groups, as_of):
 
 def render_html(annual, monthly, quality, limitations, cutoff, sampled):
     """Static, portable HTML with keyboard-accessible monthly drill-downs."""
+    views = [
+        (
+            "articles",
+            "Accepted articles",
+            "Current articles that passed extraction, including flagged records.",
+        ),
+        (
+            "new_urls",
+            "New URLs",
+            "Accepted articles whose addresses were absent from the original extracts after matching known migrations.",
+        ),
+        (
+            "legacy_rows",
+            "Legacy rows",
+            "All original records, including repeated URLs. Dates here reflect the original extracts.",
+        ),
+        (
+            "missing_legacy_rows",
+            "Unmatched rows",
+            "Original rows without an accepted match. These include held, moved and non-article addresses.",
+        ),
+        (
+            "historical_only",
+            "Historical only",
+            "Older local copies without a current match. These stay outside accepted counts.",
+        ),
+        (
+            "unresolved_dated_urls",
+            "Unresolved URLs",
+            "Pending and failed article URLs with a known year and month, including access holds.",
+        ),
+    ]
     cells = {(r["institution"], r["year"]): r for r in annual}
     by_month = defaultdict(list)
     for r in monthly:
@@ -315,10 +347,20 @@ def render_html(annual, monthly, quality, limitations, cutoff, sampled):
     .map{border-spacing:2px}.map td{padding:0;border:0;min-width:48px}.map th{border:0;padding:4px}
     .map button{border:0;width:100%;height:35px;font:inherit;cursor:pointer;background:inherit;color:inherit}
     .map button:focus-visible,.map button:hover,.map button[aria-pressed=true]{outline:3px solid #bd5c2a;outline-offset:-3px}
+    .map button:focus-visible,.gaps .map button[aria-pressed=true]{outline-color:#142c31;box-shadow:inset 0 0 0 5px white}
     .b0{background:#e4e3dd;color:#50565b}.b1{background:#daede4}.b2{background:#a3d8c8}.b3{background:#5eb4a4}
     .b4{background:#237c79;color:white}.b5{background:#125052;color:white}
     .legend{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:13px}
     .legend i{display:inline-block;width:22px;height:12px}.left{text-align:left}
+    .views:not([hidden]){display:flex;gap:6px;flex-wrap:wrap;margin:17px 0 10px}
+    .views button{padding:8px 13px;border:1px solid #92aba4;border-radius:4px;background:none;
+      color:#163e3d;cursor:pointer;font:600 14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    .views button[aria-pressed=true]{color:white;background:#134c49;border-color:#134c49}
+    .views button:focus-visible{outline:3px solid #bd5c2a;outline-offset:2px}
+    #measure-help{font-size:14px;min-height:1.5em;margin:8px 0 12px}
+    #detail .active td,#detail .active th{background:#e0f1ea;font-weight:600}
+    .gaps .b1{background:#f5e6d6}.gaps .b2{background:#efd0ae}.gaps .b3{background:#df9d64}
+    .gaps .b4{background:#a54d21}.gaps .b5{background:#743219}
     #detail{background:white;border-left:4px solid #167269;padding:16px;margin-top:16px}
     #detail table{min-width:750px}#detail th:first-child{background:white}
     footer{margin-top:44px;border-top:1px solid #b6bdb4;padding:12px 0;font-size:13px}
@@ -342,11 +384,19 @@ def render_html(annual, monthly, quality, limitations, cutoff, sampled):
         parts.append(f"<div><small>{label}</small><strong>{value:,}</strong></div>")
     parts.append(
         """</div><h2>Publication years</h2>
-    <p>Select any cell to inspect its months. A dash means no accepted articles. It does not establish a month or year without publication.</p>
-    <div class="legend">Lower <span>"""
+    <p>Select any cell to inspect its months. A dash means zero for the selected measure.
+    Only an independent archive check can establish a month without opinion articles.</p>
+    <div id="measures" class="views" role="group" aria-label="Compare annual coverage" hidden>"""
+        + "".join(
+            f'<button type="button" aria-pressed="{str(i == 0).lower()}" aria-controls="annual" '
+            f'data-help="{escape(help_text)}">{escape(label)}</button>'
+            for i, (_, label, help_text) in enumerate(views)
+        )
+        + f"""</div><p id="measure-help" aria-live="polite">{views[0][2]}</p>
+        <div id="annual"><div class="legend">Lower <span>"""
         + "".join(f'<i class="b{i}"></i>' for i in range(1, 6))
-        + """</span> Higher &nbsp; · &nbsp; Color intensity follows the square root of the article count.</div>
-        <div class="scroll"><table class="map"><thead><tr><th scope="col">Institution</th>"""
+        + """</span> Higher &nbsp; · &nbsp; Each view uses its own square-root color scale.</div>
+        <div class="scroll"><table class="map" aria-label="Accepted articles"><thead><tr><th scope="col">Institution</th>"""
     )
     parts.extend(f'<th scope="col">{y}</th>' for y in years())
     parts.append('<th scope="col">Total</th></tr></thead><tbody>')
@@ -371,10 +421,12 @@ def render_html(annual, monthly, quality, limitations, cutoff, sampled):
                 for r in by_month[k, y]
             ]
             parts.append(
-                f'<td class="b{band}"><button type="button" data-name="{escape(name)}" aria-label="{escape(name)}, {n} articles" aria-pressed="false">{n or "–"}</button></td>'
+                f'<td class="b{band}"><button type="button" data-name="{escape(name)}" '
+                f'data-values="{",".join(str(entry[field]) for field, _, _ in views)}" '
+                f'aria-label="{escape(name)}, {n} articles" aria-pressed="false">{n or "–"}</button></td>'
             )
         parts.append(f"<th>{sum(cells[k, y]['articles'] for y in years()):,}</th></tr>")
-    parts.append("""</tbody></table></div><div id="detail" aria-live="polite" class="scroll">Select a year above for monthly counts.</div>
+    parts.append("""</tbody></table></div></div><div id="detail" aria-live="polite" class="scroll">Select a year above for monthly counts.</div>
     <p>Observed months can still contain gaps. A verified empty month requires an explicit archival check.
     Unresolved dated URLs use publisher indexes and URL dates. Counts can understate gaps for undated links.</p>
     <h2>Access and discovery</h2><div class="scroll"><table><thead><tr><th>Newspaper</th><th>Accepted</th>
@@ -436,16 +488,44 @@ def render_html(annual, monthly, quality, limitations, cutoff, sampled):
         + """;
     const buttons=document.querySelectorAll('button[data-name]');
     const columns=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-    const rows=['Articles','Legacy rows','Historical only','New URLs','Missing rows','Unresolved dated URLs','Status'];
+    const rows=['Articles','Legacy rows','Historical only','New URLs','Unmatched rows','Unresolved dated URLs','Status'];
+    const measures=document.getElementById('measures');
+    const choices=Array.from(measures.querySelectorAll('button'));
+    const annual=Array.from(buttons,b=>b.dataset.values.split(',').map(Number));
+    let view=0;
     buttons.forEach(b=>b.addEventListener('click',()=>{
-      buttons.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+      buttons.forEach(x=>{x.setAttribute('aria-pressed',String(x===b));x.tabIndex=x===b?0:-1});
       const box=document.getElementById('detail'),name=b.dataset.name,table=document.createElement('table');
       box.replaceChildren();const header=document.createElement('strong');header.textContent=name;
       const stats=document.createElement('p');stats.textContent=details[name];box.append(header,stats,table);
       [ ['Month',...columns], ...rows.map((label,i)=>[label,...cells[name].map(v=>v[i].replace?v[i].replace('_',' '):v[i])]) ].forEach((cells,j)=>{
-        const tr=table.insertRow();cells.forEach((v,i)=>{const c=document.createElement(i&&j?'td':'th');c.textContent=v;tr.append(c)})});
+        const tr=table.insertRow();if(j===[1,4,2,5,3,6][view])tr.className='active';
+        cells.forEach((v,i)=>{const c=document.createElement(i&&j?'td':'th');c.textContent=v;tr.append(c)})});
+    }));
+    buttons.forEach((b,i)=>b.addEventListener('keydown',event=>{
+      const offset={ArrowUp:-17,ArrowDown:17,ArrowLeft:-1,ArrowRight:1}[event.key];
+      if(!offset || !buttons[i+offset] || (Math.abs(offset)===1 && Math.floor(i/17)!==Math.floor((i+offset)/17)))return;
+      event.preventDefault();buttons[i+offset].focus();buttons[i+offset].click();
+    }));
+    choices.forEach((choice,j)=>choice.addEventListener('click',()=>{
+      view=j;
+      choices.forEach(c=>c.setAttribute('aria-pressed',String(c===choice)));
+      const values=annual.map(v=>v[j]),high=Math.max(1,...values);
+      const fmt=n=>n.toLocaleString('en-US');
+      document.getElementById('measure-help').textContent=fmt(values.reduce((a,b)=>a+b,0))+' total. '+choice.dataset.help;
+      document.getElementById('annual').classList.toggle('gaps',j===3||j===5);
+      document.querySelector('.map').setAttribute('aria-label',choice.textContent);
+      buttons.forEach((b,i)=>{
+        const n=values[i];b.textContent=n||'–';
+        b.parentElement.className='b'+Math.ceil(5*Math.sqrt(n/high));
+        b.setAttribute('aria-label',b.dataset.name+', '+n+' '+choice.textContent.toLowerCase());
+      });
+      document.querySelectorAll('.map tbody tr').forEach((tr,i)=>{
+        tr.lastElementChild.textContent=fmt(values.slice(17*i,17*i+17).reduce((a,b)=>a+b,0))});
+      document.querySelector('.map button[aria-pressed=true]').click();
     }));
     const first=[...buttons].find(b=>b.textContent!=='–')||buttons[0];first.click();
+    choices[0].click();measures.hidden=false;
     </script></body></html>"""
     )
     return "".join(parts)

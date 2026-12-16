@@ -174,3 +174,30 @@ def test_mispartitioned_records_and_invalid_aliases_fail_validation(populated):
         db.execute("UPDATE urls SET canonical='wrong' WHERE status='duplicate'")
     with pytest.raises(ValueError, match="Reconciliation failed"):
         check_frontier(populated)
+
+
+def test_all_heatmap_measurements_match_the_annual_table(populated):
+    from bs4 import BeautifulSoup
+
+    validate(populated)
+    folder = populated.root / "reports"
+    html = BeautifulSoup((folder / "coverage.html").read_bytes(), "html.parser")
+    with (folder / "coverage.csv").open() as f:
+        rows = list(csv.DictReader(f))
+    buttons = html.select("table.map button")
+    columns = [
+        "articles",
+        "new_urls",
+        "legacy_rows",
+        "missing_legacy_rows",
+        "historical_only",
+        "unresolved_dated_urls",
+    ]
+    assert len(html.select("#measures button")) == len(columns)
+    assert len(buttons) == len(rows) == 272
+    for btn, row in zip(buttons, rows, strict=True):
+        assert (
+            btn["data-name"] == f"{SITES[row['institution']].college} · {row['year']}"
+        )
+        assert btn["data-values"].split(",") == [row[key] for key in columns]
+    assert not html.select("script[src],img[src],iframe[src]")
