@@ -20,6 +20,11 @@ describes how to reproduce them. The research archive and comparison tables are 
   or a written argument accompanying a player can qualify. The private URL
   table records the reason for each exclusion. A broken attachment with no
   identifiable format remains a gap.
+  Penn's older opinion pages can pair a drawing with a short, unstyled
+  contributor biography. The biography must match the name in the headline
+  and any printed byline. A missing byline requires an explicit art label.
+  A video introduction with only links to earlier columns or episodes
+  also falls outside the written collection.
 * Separate publisher notes retain credits, disclaimers and republication notices.
   For example, Swarthmore pieces identified as coming from The Daily Gazette
   carry a syndication flag. The author list can include names explicitly

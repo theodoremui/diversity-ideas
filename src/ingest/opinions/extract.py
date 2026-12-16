@@ -11,7 +11,7 @@ from hashlib import sha256
 
 from bs4 import BeautifulSoup
 
-from . import FIRST, LAST, aggie, dated, emerald, sun
+from . import FIRST, LAST, aggie, dated, emerald, penn, sun
 from .formats import media_only
 from .http import Page
 from .sites import Site, today, year_month_day
@@ -3135,7 +3135,14 @@ def media_evidence(site, soup, nodes, labels, title):
             t["src"]
             for t in soup.select(".sno-story-wrap .newembedcontainer iframe[src]")
         )
-    if site.key in {"ucsd", "swarthmore", "utaustin", "uoregon", "cornell"} and any(
+    if site.key in {
+        "ucsd",
+        "swarthmore",
+        "utaustin",
+        "uoregon",
+        "cornell",
+        "upenn",
+    } and any(
         re.match(
             r"^(?:https?:)?//(?:www\.youtube\.com/embed/|player\.vimeo\.com/video/)",
             src,
@@ -3261,6 +3268,10 @@ def extract(
             del wrapper.parent["aria-hidden"]
             flags.append("matched_publisher_description_and_count")
     medium = media_evidence(site, soup, nodes, labels, title)
+    penn_figure = (
+        site.key == "upenn"
+        and soup.select_one("article.full-article figure img[src]") is not None
+    )
     caption = None
     if site.key == "uoregon":
         caption = soup.select_one(".sno-story-wrap .sno-story-photo-caption")
@@ -3342,6 +3353,14 @@ def extract(
         and (signed_panel or soup.select_one("article.full-article img") is not None)
     )
     paragraphs = paragraphs_from(nodes, site, title)
+    if (
+        site.key == "upenn"
+        and medium == "video"
+        and penn.video_intro(
+            title, paragraphs, {text(a) for n in nodes for a in n.select("a[href]")}
+        )
+    ):
+        raise Excluded("video introduction and links without transcript")
     if not paragraphs and medium == "calendar":
         raise Excluded("image-only campus calendar")
     if medium == "missing illustration" and (
@@ -3365,6 +3384,8 @@ def extract(
         )
     ):
         raise Excluded("publisher-identified cartoon without article prose")
+    if penn_figure and penn.credit_only(title, paragraphs, names, labels):
+        raise Excluded("illustration with contributor credit only")
     # On some migrated pieces the only signed commentary sits beneath the image.
     reviewed = bool(caption and reviewed_caption_hash == digest(text(caption)))
     if (

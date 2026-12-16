@@ -2319,6 +2319,72 @@ def test_penn_opinion_art_preserves_prose_distinct_from_an_illustration_deck():
         assert len(a["paragraphs"]) >= 2
 
 
+@pytest.mark.parametrize("tag", ["b", "span", "strong"])
+def test_penn_plain_artist_credits_need_a_matching_name_and_picture(tag):
+    image = '<figure><img src="/panel.png"></figure>'
+    bio = (
+        f"<p><{tag}>JO LEE</{tag}> is a College junior from Grove, N.J., "
+        "studying Fine Arts. Her email address is jo@example.org</p>"
+    )
+
+    def render(content, author="Jo Lee", label="opart"):
+        page = article(
+            "upenn",
+            contents=content,
+            author=author,
+            head=f'<meta property="article:section" content="{label}">',
+        )
+        page.body = page.body.replace(
+            b"Editorial: Support the garden", b"Jo Lee | June"
+        )
+        return extract(SITES["upenn"], page)
+
+    for author, label in [("Jo Lee", "opinion"), ("", "opart")]:
+        with pytest.raises(Excluded, match="contributor credit"):
+            render(image + bio, author, label)
+    for record in [
+        render(bio),
+        render(image + bio, "Pat Wong"),
+        render(image + bio, "", "opinion"),
+        render(image + bio + CONTENT),
+        render(image + bio.replace("</p>", ". A better park is possible.</p>")),
+    ]:
+        assert "JO LEE" in record["body"]
+
+
+def test_penn_video_needs_episode_summary_or_only_related_links():
+    player = '<div class="embed"><iframe src="https://www.youtube.com/embed/test"></iframe></div>'
+    title = "Locust Talk with Jo Lee (Episode 3)"
+    blurb = "<p>Columnist Jo Lee takes to Locust Walk for a weekly video series.</p>"
+    next_link = '<p>Catch up on her <a href="/old">last episode</a>.</p>'
+    other_title = "20 Questions with Jo Lee"
+    links = "<p>Check out some of Jo’s columns so far:</p><p><a href='/old'>New schedules</a></p>"
+
+    def render(content, heading=title):
+        page = article("upenn", contents=content)
+        page.body = page.body.replace(
+            b"Editorial: Support the garden", heading.encode()
+        )
+        return extract(SITES["upenn"], page)
+
+    for html, heading in [
+        (blurb, title),
+        (blurb + next_link, title),
+        (links, other_title),
+    ]:
+        with pytest.raises(Excluded, match="video introduction"):
+            render(player + html, heading)
+        assert render(html, heading)["paragraphs"]
+        assert render(player + html + CONTENT, heading)["paragraphs"][-1] == END
+    assert (
+        render(
+            player + links.replace("<a href='/old'>", "<em>").replace("</a>", "</em>"),
+            other_title,
+        )["paragraphs"][-1]
+        == "New schedules"
+    )
+
+
 def test_missing_dartmouth_cartoon_needs_a_matching_signed_headline():
     def page(credit, content):
         source = {
