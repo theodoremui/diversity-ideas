@@ -11,7 +11,7 @@ from hashlib import sha256
 
 from bs4 import BeautifulSoup
 
-from . import FIRST, LAST, aggie, dated, emerald, penn, sun
+from . import FIRST, LAST, aggie, dated, emerald, penn, repetition, sun
 from .formats import media_only
 from .http import Page
 from .sites import Site, today, year_month_day
@@ -3615,6 +3615,14 @@ def extract(
         raise ParseError("publisher placeholder without article text")
     check_written_format(site, labels, paragraphs)
     source_matches = source_check(source, paragraphs)
+    if source_matches:
+        marked = (
+            {text(t) for n in nodes for t in n.select("p > strong, p > em")}
+            if site.key in {"ucsd", "utaustin"}
+            and len(set(paragraphs)) < len(paragraphs)
+            else set()
+        )
+        paragraphs = repetition.reconcile(site.key, paragraphs, flags, marked)
     paragraphs, notes = separate_notices(site, paragraphs)
     notes = [*manuscript_notes, *notes]
     if withdrawal_notice(site, paragraphs):

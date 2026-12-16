@@ -25,6 +25,15 @@ describes how to reproduce them. The research archive and comparison tables are 
   and any printed byline. A missing byline requires an explicit art label.
   A video introduction with only links to earlier columns or episodes
   also falls outside the written collection.
+* Within an article, `repeated_source_block` marks a passage kept once after
+  checking a duplicate against its framing. Examples include a response
+  repeated with its heading, two copies fused at the author biography, or
+  consecutive identical blocks of three or more complete Oregon paragraphs
+  totaling at least 100 words. A single long quotation can be intentional.
+  The `long_repeated_passage` flag retains the text for review when a paragraph
+  of at least 80 words repeats or distinct repeated paragraphs of at least
+  40 words total 100 or more. These checks are separate from grouping similar
+  articles across URLs.
 * Separate publisher notes retain credits, disclaimers and republication notices.
   The genre accounts for explicit satire notices in the Nexus's Morning Stack
   and the Emerald's Shallot series. A Cornell editorial credit that names
