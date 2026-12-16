@@ -10,7 +10,7 @@ from bs4 import BeautifulSoup
 from defusedxml import ElementTree
 from defusedxml.common import DefusedXmlException
 
-from .extract import LETTER_HEADING, ParseError, parsed_date, text
+from .extract import LETTER_HEADING, Excluded, ParseError, parsed_date, text
 from .http import Page
 from .sites import Site, api_url, year_month_day
 from .store import LINK_NOFOLLOW, digest
@@ -542,32 +542,59 @@ def texan_opinions(site, page):
 
 def penn_columns(site, page):
     """Some article URLs redirect to a special edition linking individual columns."""
-    if site.key != "upenn" or not urlsplit(page.url).path.startswith(
-        "/special-edition/"
-    ):
+    if site.key != "upenn":
+        return None
+    edition = urlsplit(page.url).path.startswith("/special-edition/")
+    if not edition and b"updating this page" not in page.body.lower():
         return None
     soup = BeautifulSoup(page.body, "lxml", from_encoding="utf-8")
-    senior = re.search(
-        r"\bsenior columns\b",
-        text(soup.select_one("h1, .section-title")),
-        re.IGNORECASE,
-    )
-    columns = any(
-        re.match(
-            r"This landing page\b.{0,460}\binclude (?:new )?Opinion staff and guest columns\.$",
-            text(intro),
+    if edition:
+        senior = re.search(
+            r"\bsenior columns\b",
+            text(soup.select_one("h1, .section-title")),
             re.IGNORECASE,
         )
-        for intro in soup.select(".text-content > article p")
-    )
-    if not (senior or columns):
-        return None
+        columns = any(
+            re.match(
+                r"This landing page\b.{0,460}\binclude (?:new )?Opinion staff and guest columns\.$",
+                text(intro),
+                re.IGNORECASE,
+            )
+            for intro in soup.select(".text-content > article p")
+        )
+        if not (senior or columns):
+            return None
+        selector = ".text-content article a[href]"
+    else:
+        # A few dated posts consist only of an introduction and a grid of
+        # columns. Do not count the introduction as an additional opinion.
+        node = soup.select_one("article.full-article .article-content")
+        if not node or not text(soup.select_one(site.title)).startswith(
+            "Reactions from DP Opinion:"
+        ):
+            return None
+        prose = node.select(":scope > p")
+        if len(prose) != 1 or not re.search(
+            r"Opinion department.{0,200}updating this page.{0,90}commentary",
+            text(prose[0]),
+            re.IGNORECASE,
+        ):
+            return None
+        selector = "article.full-article .article-content > .embed .wrapper a[href]"
+        if len(soup.select(selector)) < 2 or any(
+            not p.find_parent(class_="newsletter-box")
+            for p in node.select("p,blockquote,h2,h3")
+            if p is not prose[0]
+        ):
+            return None
     if page.forbids("nofollow", soup):
+        if not edition:
+            raise Excluded("column index with publisher nofollow directive")
         raise ParseError("publisher nofollow directive")
     links = list(
         dict.fromkeys(
             site.url(a["href"], page.url)
-            for a in soup.select(".text-content article a[href]")
+            for a in soup.select(selector)
             if not nofollow(a) and site.is_article(site.url(a["href"], page.url))
         )
     )

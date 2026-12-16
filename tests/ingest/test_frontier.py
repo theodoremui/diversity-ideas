@@ -1019,6 +1019,32 @@ def test_caption_review_covers_only_the_reviewed_text_and_credited_writer(store)
     )
 
 
+def test_penn_reaction_grid_is_not_a_separate_article(store):
+    from src.ingest.opinions.discover import penn_columns
+    from src.ingest.opinions.extract import Excluded
+
+    site = SITES["upenn"]
+    url = site.url("/article/2021/03/new-garden")
+    html = b"""<article class="full-article"><h1>Reactions from DP Opinion: The garden</h1>
+      <div class="article-content"><p>The Opinion department will be updating this page with commentary.</p>
+      <div class="embed"><div class="wrapper"><a href="/article/2021/03/pro">Pro</a></div>
+      <div class="wrapper"><a href="/article/2021/03/con">Con</a></div></div></div></article>"""
+    with store.change():
+        store.enqueue(site, url)
+    row = store.lookup(site.key, url)
+    page = Page(url, 200, html, {"x-robots-tag": "nofollow"})
+    with pytest.raises(Excluded, match="nofollow"):
+        process_page(store, site, row, page, 2010, 2026)
+    assert not store.lookup(site.key, site.url("/article/2021/03/pro"))
+    page.headers.clear()
+    assert process_page(store, site, row, page, 2010, 2026) == "excluded"
+    assert (
+        store.lookup(site.key, site.url("/article/2021/03/pro"))["section"] == "Opinion"
+    )
+    page.body = html.replace(b"</p>", b"</p><p>An additional essay.</p>")
+    assert not penn_columns(site, page)
+
+
 def test_penn_topic_page_requires_an_explicit_column_index():
     from src.ingest.opinions.discover import penn_columns
 

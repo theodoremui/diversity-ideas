@@ -352,7 +352,11 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
             if edition or columns:
                 if row["article_id"]:
                     raise ParseError("article now redirects to a column index")
-                label = "Columns" if site.key == "upenn" else site.section
+                label = (
+                    "Columns"
+                    if site.key == "upenn" and not site.is_article(page.url)
+                    else site.section
+                )
                 if edition:
                     store.enqueue(
                         site, edition, kind="senior_issue", parent=page.url, priority=3
