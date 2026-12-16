@@ -2385,6 +2385,64 @@ def test_penn_video_needs_episode_summary_or_only_related_links():
     )
 
 
+def test_cornell_signed_letter_continues_outside_paragraph_tags():
+    def line(credit):
+        return (
+            f'<div dir="auto" style="text-align: right"><strong>{credit}</strong></div>'
+        )
+
+    def render(last):
+        page = article(
+            "cornell",
+            contents=CONTENT + line("Jun Lee ’19") + line(last),
+            author="Opinion Department",
+        )
+        page.body = page.body.replace(
+            b"Editorial: Support the garden", b"LETTER TO THE EDITOR: Garden"
+        )
+        return extract(SITES["cornell"], page)
+
+    a = render("Parker Kim ’20")
+    assert a["source_matches"] and "aligned_signatures" in a["review_flags"]
+    assert a["authors"] == ["Jun Lee", "Parker Kim"]
+    assert a["byline"].endswith("Opinion Department")
+    assert render("Sign up for news")["paragraphs"] == [START, END]
+
+
+def test_cornell_only_restore_single_cell_bio_matching_published_author():
+    bio = "Jun Lee is a freshman in the College. Jun can be reached at jun@example.org."
+
+    def render(extra="", author="Jun Lee"):
+        table = f'<figure class="wp-block-table"><table><tr><td><em>{bio}</em></td>{extra}</tr></table></figure>'
+        return extract(
+            SITES["cornell"],
+            article("cornell", contents=CONTENT + table, author=author),
+        )
+
+    a = render()
+    assert a["paragraphs"] == [START, END, bio]
+    assert a["source_matches"] and "bio_in_table" in a["review_flags"]
+    assert render("<td>Other</td>")["paragraphs"] == [START, END]
+    assert render(author="Jay Lee")["paragraphs"] == [START, END]
+
+
+def test_cornell_distinct_links_on_each_word_keep_word_boundaries():
+    def render(paths):
+        phrase = "".join(
+            f'<a href="/{path}">{word}</a>'
+            for path, word in zip(paths, ["we", "can", "do", "better"], strict=True)
+        )
+        return extract(
+            SITES["cornell"],
+            article("cornell", contents=CONTENT + f"<p>Surely {phrase}.</p>"),
+        )
+
+    a = render("1234")
+    assert a["paragraphs"][-1] == "Surely we can do better."
+    assert a["source_matches"] and "separated_link_words" in a["review_flags"]
+    assert "separated_link_words" not in render("1111")["review_flags"]
+
+
 def signed_page(key, title, closing, author=""):
     signature = "".join(f"<p>{line}</p>" for line in closing)
     page = article(key, author=author, contents=CONTENT + signature)

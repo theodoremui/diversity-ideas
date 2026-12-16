@@ -252,6 +252,63 @@ SERIES_HEADING = re.compile(
 )
 
 
+def separate_link_words(node):
+    """Migrated prose sometimes links each word in a phrase to a different page."""
+    changed = False
+    for p in node.select(":scope > p:has(a + a + a + a)"):
+        run = []
+        for child in [*p.children, None]:
+            if (
+                child
+                and child.name == "a"
+                and child.get("href")
+                and child.string
+                and child.string.isalpha()
+            ):
+                run.append(child)
+                continue
+            if len(run) >= 4 and len({a["href"] for a in run}) == len(run):
+                for link in run[1:]:
+                    link.insert_before(" ")
+                changed = True
+            run = []
+    return changed
+
+
+def recover_blocks(node, title, names, name_pattern, flags):
+    if separate_link_words(node):
+        flags.append("separated_link_words")
+    if re.match(r"^Letter to the Editor\b", title, re.IGNORECASE):
+        signed = node.select(':scope > div[dir="auto"][style*="text-align: right"]')
+        if len(signed) >= 2 and all(
+            (strong := line.select_one(":scope > strong"))
+            and strong.get_text(strip=True) == line.get_text(strip=True)
+            and re.fullmatch(
+                rf"{name_pattern} {CLASS_SUFFIX}", strong.get_text(strip=True)
+            )
+            for line in signed
+        ):
+            for line in signed:
+                line.name = "p"
+            flags.append("aligned_signatures")
+    if len(names) != 1 or not re.fullmatch(name_pattern, names[0]):
+        return
+    for table in node.select(":scope > figure.wp-block-table"):
+        cells = table.select("td")
+        bio = " ".join(table.get_text().split())
+        if (
+            len(cells) == 1
+            and not table.select_one("img, th, figcaption, iframe")
+            and " ".join(cells[0].get_text().split()) == bio
+            and len(bio) < 450
+            and bio.startswith(names[0] + " is ")
+            and BIO_CONTACT.search(bio)
+        ):
+            table.name = "p"
+            table.string = bio
+            flags.append("bio_in_table")
+
+
 def closing_credits(title, paragraphs, name_pattern):
     """Return names and stated roles. Neither an email nor a surname supplies a name."""
     if len(paragraphs) < 2:

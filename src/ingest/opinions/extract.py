@@ -3376,6 +3376,8 @@ def extract(
         for node in nodes:
             if unique_pullquotes(node, site):
                 flags.append("unique_pullquote")
+            if site.key == "cornell":
+                sun.recover_blocks(node, title, names, PRINTED_NAME, flags)
     if site.key == "ucsd" and not names and len(nodes) == 1:
         first = text(nodes[0].select_one(":scope > p"))
         sig = nodes[0].select_one(":scope > address > strong")

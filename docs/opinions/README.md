@@ -216,6 +216,11 @@ installment of an established opinion series.
 
 Some Oregon pages use a second article container after the opening paragraph.
 Cornell imports can interleave paragraphs with untagged prose and inline links.
+The Sun also prints some signatures in separate aligned blocks and occasional
+author biographies in single-cell tables. The collector checks the signature
+format or confirms the printed name before retaining those blocks. When a phrase
+contains four or more adjacent words with distinct links and no intervening
+spaces, it restores the spaces and records `separated_link_words`.
 Some Texas manuscripts mix paragraph tags with styled blocks inside a quotation.
 The collector joins these parts in document order. When restoring omitted
 passages from saved pages, we checked the source hash and confirmed that each
