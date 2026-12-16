@@ -2137,6 +2137,11 @@ def test_texan_link_placeholder_is_an_unresolved_gap():
     page.body = page.body.replace(b"Link&nbsp;", b'<a href="/article">Link</a>')
     with pytest.raises(ParseError, match="missing or truncated body"):
         extract(SITES["utaustin"], page)
+    link = '<p><a href="http://imgur.com/example"></a></p>'
+    with pytest.raises(ParseError, match="unresolved attachment"):
+        extract(SITES["utaustin"], article("utaustin", contents=link))
+    story = extract(SITES["utaustin"], article("utaustin", contents=link + CONTENT))
+    assert story["paragraphs"] == [START, END]
 
 
 @pytest.mark.parametrize(

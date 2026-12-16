@@ -3386,6 +3386,17 @@ def extract(
         names = named_guest(byline, paragraphs) or names
     if (
         site.key == "utaustin"
+        and not paragraphs
+        and any(
+            re.fullmatch(r"https?://(?:www\.)?imgur\.com/[a-zA-Z0-9]+/?", link["href"])
+            and not text(link)
+            for node in nodes
+            for link in node.select("a[href]")
+        )
+    ):
+        raise ParseError("unresolved attachment without article text")
+    if (
+        site.key == "utaustin"
         and paragraphs == ["Link"]
         and meta(soup, "og:description") == "Link"
         and not any(node.select_one("a[href]") for node in nodes)
