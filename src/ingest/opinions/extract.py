@@ -338,6 +338,11 @@ def author_type(
         return "editorial_board"
     if any(
         p.startswith("The views expressed below are those of students ")
+        or (
+            ", an anonymous UO graduate student, and not those of Emerald Media Group."
+            in p
+            and "author_in_publisher_note" in flags
+        )
         or re.match(
             r"Editor['’]s note: The following student-written op-ed,", p, re.IGNORECASE
         )
@@ -711,10 +716,12 @@ def aggie_byline(paragraphs, byline, authors):
     return byline, authors
 
 
-AGGIE_NAME = r"[A-ZÀ-ÖØ-Þ][\w.’'-]+(?: [A-ZÀ-ÖØ-Þ][\w.’'-]+){1,4}"
-AGGIE_CONTACT = rf"You can (?:reach|contact) ({AGGIE_NAME}) at \S+@\S+\.\S+.{{0,160}}$"
-AGGIE_REACH = rf"({AGGIE_NAME}) can be reached at \S+@\S+\.\S+$"
-AGGIE_CREDIT = rf"(?:Reach|Contact|E-?mail) ({AGGIE_NAME}) at \S+@\S+\.\S+$"
+PRINTED_NAME = r"[A-ZÀ-ÖØ-Þ][\w.’'-]+(?: [A-ZÀ-ÖØ-Þ][\w.’'-]+){1,4}"
+AGGIE_CONTACT = (
+    rf"You can (?:reach|contact) ({PRINTED_NAME}) at \S+@\S+\.\S+.{{0,160}}$"
+)
+AGGIE_REACH = rf"({PRINTED_NAME}) can be reached at \S+@\S+\.\S+$"
+AGGIE_CREDIT = rf"(?:Reach|Contact|E-?mail) ({PRINTED_NAME}) at \S+@\S+\.\S+$"
 AGGIE_CAPS = re.compile(
     r"(?<![\w’'-])[A-ZÀ-ÖØ-Þ][A-ZÀ-ÖØ-Þ.’'-]+"
     r"(?: [A-ZÀ-ÖØ-Þ][A-ZÀ-ÖØ-Þ.’'-]+){1,3}(?![\w'-])"
@@ -742,8 +749,8 @@ def aggie_bio_credit(bio):
     if len(addresses) != 1:
         return ""
     direct = re.search(
-        rf"(?:^| )(?:[Ee]-?mail|[Rr]each|[Cc]ontact) ({AGGIE_NAME}) at \S+@"
-        rf"|^({AGGIE_NAME}) can be reached at \S+@",
+        rf"(?:^| )(?:[Ee]-?mail|[Rr]each|[Cc]ontact) ({PRINTED_NAME}) at \S+@"
+        rf"|^({PRINTED_NAME}) can be reached at \S+@",
         bio,
     )
     if direct:
@@ -799,7 +806,7 @@ def aggie_contributors(paragraphs, notices, flags):
         m[1]
         for i, p in enumerate(paragraphs)
         if i
-        and (m := re.fullmatch(rf"By ({AGGIE_NAME})", p))
+        and (m := re.fullmatch(rf"By ({PRINTED_NAME})", p))
         and re.search(
             r", [\w &-]+Editor(?:-in-Chief)?$|, Editor-in-Chief$", paragraphs[i - 1]
         )
@@ -816,7 +823,7 @@ def aggie_contributors(paragraphs, notices, flags):
         if name := aggie_bio_credit(bio):
             flags.append("author_in_bio")
             return [name]
-        m = re.match(rf"^({AGGIE_NAME}) ([a-z].+)$", bio)
+        m = re.match(rf"^({PRINTED_NAME}) ([a-z].+)$", bio)
         if (
             m
             and m[1].isupper()
@@ -984,19 +991,22 @@ EMERALD_STUDENTS = (
 )
 EMERALD_CONTACT = (
     r" and not those of Emerald Media Group\."
-    r"(?: It has been edited by the Emerald for grammar and style\."
+    r"(?: (?:The piece is part of a series of op-eds|They are the ASUO|It was originally submitted to)"
+    r" [^.]{1,160}\.)?"
+    r"(?: It has been edited by the Emerald for grammar(?: and style|, style and clarity)\."
     r"| The Emerald has lightly edited this (?:piece|letter) for grammar(?:, clarity)? and style\.)?"
-    r" Send (?:your columns or submissions about our content or campus issues"
+    r"(?: Send (?:your columns or submissions about our content or campus issues"
     r"|letters, op-eds or pieces about campus issues or our reporting)"
-    r" to (?:\[email protected\]|\S+@\S+)\.?$"
+    r" to (?:\[email protected\]|\S+@\S+)\.?)?$"
 )
+EMERALD_NAMES = r"([^,]{2,100}(?:, [A-Z][^,]{1,65}){0,3})"
 EMERALD_SUBMISSION = (
     r"(?:Editor['’]s note: )?This piece reflects the views of the authors?"
-    r"(?:(?:, | from the )([^,]{2,90}),?)?" + EMERALD_CONTACT
+    rf"(?:(?:, | from the ){EMERALD_NAMES}(?:, an? [^,]{{2,70}})?,?)?" + EMERALD_CONTACT
 )
 EMERALD_NAMED = (
     r"(?:Note: Ahead of the \d{4} election, the Emerald reached out to .{1,100} on campus\. )?"
-    r"This piece reflects the views of (?!the authors?\b)([^,]{2,100})"
+    rf"This piece reflects the views of (?!the authors?\b){EMERALD_NAMES}"
     r"(?:, (an? [^,]{2,100}))?," + EMERALD_CONTACT
 )
 EMERALD_DIVIDER = re.compile(r"[—–-]{3,}")
@@ -1012,8 +1022,30 @@ def emerald_authors(notices):
             or re.fullmatch(EMERALD_NAMED, p)
         )
         if match and match[1]:
-            return individual_authors([clean(match[1])])
+            credit = clean(match[1])
+            credit = re.sub(r"^(?:ASUO Senator|senior instructor|alumni) ", "", credit)
+            return individual_authors([credit.removesuffix(" of ASUO executive")])
     return []
+
+
+def emerald_guest_credit(paragraphs):
+    """Require a complete signature block or a named bio with a contact line."""
+    if "Signed," in paragraphs:
+        closing = paragraphs[paragraphs.index("Signed,") + 1 :]
+        matches = [
+            re.fullmatch(rf"({PRINTED_NAME}), [^,]{{2,110}}", p) for p in closing
+        ]
+        if len(matches) >= 2 and all(matches):
+            return [m[1] for m in matches], "author_in_signature"
+    if paragraphs and (
+        match := re.fullmatch(
+            rf"({PRINTED_NAME}) is (?:the )?(?:President|Director|Chair) of .{{3,320}}\. "
+            r"(?:He|She|They) can be reached at (?:\[email protected\]|\S+@\S+)\.?",
+            paragraphs[-1],
+        )
+    ):
+        return [match[1]], "author_in_bio"
+    return [], ""
 
 
 # Anchored, site-specific notices rather than general rules about short prose.
@@ -1126,6 +1158,9 @@ def wrap_inline_runs(node, site):
         if site.key == "uoregon":
             # Embedded audio players also use anonymous DIVs for credits.
             bare += ":not([style])"
+            items.extend(
+                node.select(":scope > .vw-row-shortcode > .vw-column-shortcode")
+            )
         top = node.select(f":scope > {bare}")
         if site.key == "ucsd":
             # Guardian imports nest whole paragraphs inside typography spans.
@@ -1240,6 +1275,17 @@ def paragraphs_from(nodes, site, title=""):
                     caption.attrs = {}
         for remove in node.select(REMOVE):
             remove.decompose()
+        if site.key == "uoregon":
+            for box in node.select(".vw-infobox"):
+                heading = text(box.select_one(".vw-infobox-title"))
+                listing = box.select_one(".vw-infobox-content")
+                if (
+                    heading.casefold().startswith("read more about ")
+                    and listing
+                    and (links := listing.select("li > a[href]"))
+                    and text(listing) == " ".join(map(text, links))
+                ):
+                    box.decompose()
         if site.layout == "snworks":
             for remove in node.select(
                 ":scope > .row, :scope > .mt-4, :scope > .d-md-none, :scope > .h5, :scope > .newsletter"
@@ -1597,6 +1643,15 @@ def build_record(
         raise ParseError("missing headline")
     if site.key == "uoregon" and source_matches:
         if (
+            byline == "Guest"
+            and paragraphs
+            and (credit := re.fullmatch(rf"By ({PRINTED_NAME})", paragraphs[0]))
+        ):
+            authors = [credit[1]]
+            publisher_notes = [paragraphs[0], *publisher_notes]
+            paragraphs = paragraphs[1:]
+            flags.append("author_in_publisher_note")
+        if (
             not subtitle
             and len(paragraphs) >= 3
             and paragraphs[0].startswith("Opinion: ")
@@ -1686,11 +1741,16 @@ def build_record(
         flags.append("repeated_paragraphs")
     if (
         site.key == "uoregon"
-        and (not authors or authors == ["Emerald Submissions"])
+        and (not authors or authors in (["Emerald Submissions"], ["Guest"]))
         and (credited := emerald_authors(publisher_notes))
     ):
         authors = credited
         flags.append("author_in_publisher_note")
+    if site.key == "uoregon" and byline == "Guest" and authors == ["Guest"]:
+        guests, flag = emerald_guest_credit(paragraphs)
+        if guests:
+            authors = guests
+            flags.append(flag)
     if site.key == "ucdavis" and not authors and not byline and source_matches:
         authors = aggie_contributors(paragraphs, publisher_notes, flags)
     kind = genre(title, subsection, byline, publisher_notes)
@@ -1981,7 +2041,8 @@ def extract(
     tagged_cartoon = (
         site.layout == "snworks"
         and any(
-            tag.strip().lower() in {"cartoon", "cartoons", "comic", "comics"}
+            tag.strip().lower()
+            in {"cartoon", "cartoons", "cartoon-of-the-day", "comic", "comics"}
             for tag in labels
         )
         and soup.select_one("article.full-article img") is not None

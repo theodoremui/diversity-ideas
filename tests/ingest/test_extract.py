@@ -382,6 +382,15 @@ def test_dartmouth_cartoon_tag_and_embedded_figure_are_checked_before_pruning():
     note = "<p>This cartoon is featured in the 2019 Garden Party special issue.</p>"
     with pytest.raises(Excluded, match="tagged cartoon"):
         extract(site, article(site.key, contents=art, head=tag))
+    with pytest.raises(Excluded, match="tagged cartoon"):
+        extract(
+            site,
+            article(
+                site.key,
+                contents=art,
+                head=tag.replace("Cartoon", "cartoon-of-the-day"),
+            ),
+        )
     with pytest.raises(Excluded, match="special issue cartoon"):
         extract(site, article(site.key, contents=art + note, head=tag))
     with pytest.raises(ParseError, match="missing"):
@@ -1133,6 +1142,55 @@ def test_emerald_guide_content_keeps_the_order_of_line_separated_entries():
         "Take the bus.",
     ]
     assert a["source_matches"] and "possible_omission" not in a["review_flags"]
+
+
+def test_emerald_shortcodes_keep_guest_statement_and_exclude_related_links():
+    site = SITES["uoregon"]
+    notice = (
+        "This piece reflects the views of the authors, "
+        "Ali Example, June Test and Robin Doe, and not those of Emerald Media Group."
+    )
+    intro = f"""<div class="vw-row-shortcode">
+      <div class="vw-column-shortcode"><em>{notice}</em><br>Students <a href="/meeting">voted</a> for the garden.</div>
+      <div class="vw-column-shortcode"><div class="vw-infobox">
+        <h3 class="vw-infobox-title">Read more about gardening</h3>
+        <div class="vw-infobox-content"><ul><li><a href="/related">Related news</a></li></ul></div>
+      </div></div></div>"""
+    page = article(site.key, author="Guest", contents=intro + CONTENT)
+    a = extract(site, page)
+    assert (
+        a["paragraphs"] == ["Students voted for the garden.", START, END]
+        and a["source_matches"]
+    )
+    assert a["byline"] == "Guest" and a["publisher_notes"] == [notice]
+    assert a["authors"] == ["Ali Example", "June Test", "Robin Doe"]
+    assert "author_in_publisher_note" in a["review_flags"]
+    page.body = page.body.replace(b'content="Guest"', b'content="Other Writer"')
+    assert extract(site, page)["authors"] == ["Other Writer"]
+
+
+def test_emerald_guest_signatures_must_be_complete():
+    site = SITES["uoregon"]
+    sig = (
+        "<p>Signed,</p><p>Jordan Example, Garden Club</p><p>Ari Test, Seed Exchange</p>"
+    )
+    page = article(site.key, author="Guest", contents=CONTENT + sig)
+    item = extract(site, page)
+    assert (
+        item["authors"] == ["Jordan Example", "Ari Test"] and item["byline"] == "Guest"
+    )
+    assert item["paragraphs"][-1] == "Ari Test, Seed Exchange"
+    assert "author_in_signature" in item["review_flags"]
+    page.body = page.body.replace(
+        b"Jordan Example, Garden Club", b"A meeting was held."
+    )
+    assert "author_in_signature" not in extract(site, page)["review_flags"]
+    page = article(
+        site.key, author="Guest", contents="<p>By Jordan Example</p>" + CONTENT
+    )
+    a = extract(site, page)
+    assert a["authors"] == ["Jordan Example"] and a["paragraphs"] == [START, END]
+    assert a["byline"] == "Guest" and a["publisher_notes"] == ["By Jordan Example"]
 
 
 def test_staff_editorial_label_retains_organizational_credit():
