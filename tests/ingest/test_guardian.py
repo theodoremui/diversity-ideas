@@ -219,6 +219,22 @@ def test_migrated_letter_needs_both_the_intro_and_signed_html(tmp_path):
         check_frontier(s)
 
 
+def test_matching_post_clocks_do_not_overwrite_the_printed_issue_date(tmp_path):
+    main = main_page(CONTENT + "<p>— Mo Lee</p>")
+    main.body = main.body.replace(
+        b"<body>",
+        b'<body><span class="sno-story-date"><span class="time-wrapper">Apr 16, 2012</span></span>',
+    )
+    with Store(tmp_path) as s:
+        unclassified(s, main, post("Dear Editor, " + LEAD, categories=[1]))
+        assert submit(s, SITE, main) == "accepted"
+        a = s.article(s.lookup("ucsd", main.url)["article_id"])
+        assert a["date_source"] == "dateline" and a["published"] == "2012-04-16"
+        assert "conflicting_dates" in a["review_flags"]
+        assert json.loads(a["date_evidence"])["url"] == "2012-04-17"
+        integrity(a)
+
+
 @pytest.mark.parametrize("problem", ["clock", "signature", "overlap"])
 def test_migrated_letter_uncorroborated_intro_cannot_create_an_article(
     tmp_path, problem

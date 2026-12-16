@@ -416,7 +416,9 @@ def letter(store, site, row, page, retrieved):
         page.url != row["url"]
         or a["canonical_url"] != row["url"]
         or not a["source_matches"]
-        or a["published"] != evidence["date"][:10]
+        # The printed dateline can be the issue day preceding a midnight
+        # upload. Compare the two publication clocks and keep both dates.
+        or year_month_day(a["canonical_url"]) != evidence["date"][:10]
         or not same_revision(evidence, json.loads(a["date_evidence"]))
         or a["section"] not in {"Opinion", "Uncategorized"}
     ):
@@ -431,6 +433,8 @@ def letter(store, site, row, page, retrieved):
     if repeated(" ".join(intro), intro, a):
         if not GUARDIAN_GREETING.match(a["paragraphs"][0]):
             raise ParseError("overlapping Guardian letter opening")
+        a["review_flags"] = sorted(set(a["review_flags"]))
+        a["extraction_status"] = "review"
         combined = a
     else:
         combined = combine(site, a, intro, evidence["source"], retrieved)
