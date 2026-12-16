@@ -593,6 +593,19 @@ def penn_column_intro(para):
 
 
 def penn_grid_intro(soup, site, paragraphs):
+    if len(paragraphs) == 2:
+        headline = text(soup.select_one(site.title))
+        opening, closing = map(text, paragraphs)
+        return (
+            re.match(r"Back to School \d{4}: DP Opinion perspectives\b", headline)
+            and "Columnists at The Daily Pennsylvanian" in opening
+            and closing == "Read their perspectives below:"
+        ) or (
+            re.match(r"The Graduation Issue \d{4}: Columns from\b", headline)
+            and "have written senior columns" in opening
+            and closing.startswith("Senior columns cover ")
+            and closing.endswith("reading through their columns here:")
+        )
     if len(paragraphs) == 1:
         intro = text(paragraphs[0])
         return (
@@ -630,7 +643,9 @@ def penn_columns(site, page):
         return None
     edition = urlsplit(page.url).path.startswith("/special-edition/")
     if not edition and not re.search(
-        rb"updating this page|this landing page", page.body, re.IGNORECASE
+        rb"updating this page|this landing page|read their perspectives below|have written senior columns",
+        page.body,
+        re.IGNORECASE,
     ):
         return None
     soup = BeautifulSoup(page.body, "lxml", from_encoding="utf-8")
@@ -653,14 +668,14 @@ def penn_columns(site, page):
         node = soup.select_one("article.full-article .article-content")
         if not node:
             return None
-        prose = node.select(":scope > p")
+        prose = node.select(":scope > p, :scope > h3")
         if not penn_grid_intro(soup, site, [p for p in prose if text(p)]):
             return None
         selector = "article.full-article .article-content > .embed .wrapper a[href]"
         if len(soup.select(selector)) < 2 or any(
             not p.find_parent(class_="newsletter-box")
             for p in node.select("p,blockquote,h2,h3")
-            if (p.parent is not node or p.name != "p") and text(p)
+            if (p.parent is not node or p.name not in {"p", "h3"}) and text(p)
         ):
             return None
     if page.forbids("nofollow", soup):

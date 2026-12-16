@@ -1326,3 +1326,44 @@ def test_riverside_zero_with_unavailable_listing_requires_two_complete_indexes(s
         row = store.lookup(site.key, url)
         assert row and process_page(store, site, row, page, 2010, 2026) == "done"
         assert store.db.execute("SELECT count(*) FROM months").fetchone()[0] == i
+
+
+@pytest.mark.parametrize(
+    ("title", "opening", "closing", "tag"),
+    [
+        (
+            "Back to School 2023: DP Opinion perspectives on lighting",
+            "Columnists at The Daily Pennsylvanian debate the new library lights.",
+            "Read their perspectives below:",
+            "h3",
+        ),
+        (
+            "The Graduation Issue 2023: Columns from our senior editors",
+            "Our staff have written senior columns on their experience.",
+            "Senior columns cover university life. Join us in reading through their columns here:",
+            "p",
+        ),
+    ],
+)
+def test_penn_two_block_grids_require_matching_title_and_no_extra_prose(
+    title, opening, closing, tag
+):
+    from src.ingest.opinions.discover import penn_columns
+    from src.ingest.opinions.extract import Excluded
+
+    site = SITES["upenn"]
+    markup = f"""<article class="full-article"><h1>{title}</h1>
+    <div class="article-content"><p>{opening}</p><{tag}>{closing}</{tag}>
+    <div class="embed"><div class="wrapper"><a href="/article/2023/05/left">Left</a></div>
+    <div class="wrapper"><a href="/article/2023/05/right">Right</a></div></div></div></article>"""
+    page = Page(site.url("/article/2023/05/group"), 200, markup.encode(), {})
+    assert len(penn_columns(site, page)) == 2
+    page.headers["x-robots-tag"] = "nofollow"
+    with pytest.raises(Excluded, match="nofollow"):
+        penn_columns(site, page)
+    for change in [
+        markup.replace(title, "Another article"),
+        markup.replace("</p>", "</p><p>Discussion follows.</p>", 1),
+    ]:
+        page.body = change.encode()
+        assert not penn_columns(site, page)

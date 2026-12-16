@@ -1997,3 +1997,57 @@ def test_submissions_keep_more_specific_byline_genres(label, title, expected):
     from src.ingest.opinions.extract import genre
 
     assert genre(title, label, "Jo Lee") == expected
+
+
+def test_migrated_comic_needs_a_named_attachment_and_no_article():
+    link = '<a href="/2010/03/15/garden/comic-19/" rel="attachment wp-att-4444"></a>'
+    site = SITES["uoregon"]
+    with pytest.raises(Excluded, match="cartoon"):
+        extract(site, article("uoregon", contents=f"<p>{link}</p>"))
+    for other, reason in [
+        (link.replace("comic-19", "image-19"), "unresolved attachment"),
+        (link.replace("attachment", "link"), "body"),
+    ]:
+        with pytest.raises(ParseError, match=reason):
+            extract(site, article("uoregon", contents=f"<p>{other}</p>"))
+    a = extract(site, article("uoregon", contents=link + CONTENT))
+    assert a["paragraphs"] == [START, END]
+
+
+def test_penn_opinion_art_preserves_prose_distinct_from_an_illustration_deck():
+    site = SITES["upenn"]
+    header = '<meta property="article:section" content="opart">'
+    image = (
+        '<article class="full-article"><figure><img src="/art.png"></figure></article>'
+    )
+    credit = "<p><em><strong>JO LEE</strong></em> <em>is a College senior from Grove City.</em></p>"
+    deck = "In this week’s opart, the artist sketches a new crossing."
+
+    def render(body, title="Jo Lee | On the path", description=deck, author="Jo Lee"):
+        page = article(
+            "upenn",
+            contents=body,
+            author=author,
+            head=header + f'<meta property="og:description" content="{description}">',
+        )
+        page.body = page.body.replace(
+            b"Editorial: Support the garden", title.encode()
+        ).replace(b"<body>", ("<body>" + image).encode())
+        return extract(site, page)
+
+    for content in ["", credit, "<p>" + deck + "</p>" + credit]:
+        with pytest.raises(Excluded, match="cartoon"):
+            render(content)
+    with pytest.raises(Excluded, match="cartoon"):
+        render(
+            "<p>" + START + "</p>" + credit,
+            title="Cartoon by Jo Lee",
+            description=START,
+        )
+    for a in [
+        render("<p>" + START + "</p>" + credit),
+        render(CONTENT + credit),
+        render("<p>" + deck + "</p>" + credit, author="Pat Wong"),
+    ]:
+        assert a["paragraphs"][-1].startswith("JO LEE is")
+        assert len(a["paragraphs"]) >= 2

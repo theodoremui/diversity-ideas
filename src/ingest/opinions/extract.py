@@ -2023,6 +2023,39 @@ def signed_emerald_column(caption, byline, labels, reviewed=False):
     return words >= 100 or (words >= 60 and endings >= 3) or (reviewed and endings >= 2)
 
 
+def penn_art_credits(soup, paragraphs, names, title):
+    """An image can have an artist bio and a deck without a written column."""
+    if not names or len(paragraphs) not in {1, 2}:
+        return False
+    printed = [
+        p
+        for p in soup.select("article.full-article .article-content > p")
+        if clean(p.get_text()) == paragraphs[-1]
+    ]
+    if len(printed) != 1:
+        return False
+    by = printed[0]
+    artists = [text(x) for x in by.select("em strong")]
+    if (
+        sorted(a.casefold() for a in artists) != sorted(n.casefold() for n in names)
+        or any(a + " is " not in paragraphs[-1] for a in artists)
+        or "".join(paragraphs[-1].split())
+        != "".join("".join(e.get_text().split()) for e in by.select("em"))
+        or len(paragraphs[-1].split()) > 45 * len(names)
+    ):
+        return False
+    if len(paragraphs) == 1:
+        return True
+    return (
+        len(paragraphs[0].split()) <= 50
+        and meta(soup, "og:description") == paragraphs[0]
+        and bool(
+            re.match(r"^(?:Guest |Editorial )?Cartoon by ", title, re.IGNORECASE)
+            or re.match(r"^In this week['’]s opart,", paragraphs[0], re.IGNORECASE)
+        )
+    )
+
+
 def media_evidence(site, soup, nodes, labels, title):
     """An illustration is only decisive when there is no accompanying prose."""
     if site.key == "ucr":
@@ -2047,7 +2080,22 @@ def media_evidence(site, soup, nodes, labels, title):
         for img in soup.select("article.full-article img[alt]")
     ):
         return "cartoon"
+    if (
+        site.key == "upenn"
+        and "opart" in labels
+        and soup.select_one("article.full-article figure img[src]")
+    ):
+        return "cartoon"
     if site.key == "uoregon":
+        if any(
+            re.search(
+                r"/(?:comic|cartoon)(?:-\d+)*/?$", site.url(a["href"]), re.IGNORECASE
+            )
+            for node in nodes
+            if not text(node)
+            for a in node.select("a[rel~=attachment][href]")
+        ):
+            return "cartoon"
         caption = text(soup.select_one(".sno-story-wrap .sno-story-photo-caption"))
         if re.match(r"^(?:Editorial )?Cartoon by\b", caption, re.IGNORECASE):
             return "cartoon"
@@ -2265,6 +2313,7 @@ def extract(
         selector += " + verified opening figcaption"
     if medium == "cartoon" and (
         not paragraphs
+        or (site.key == "upenn" and penn_art_credits(soup, paragraphs, names, title))
         or (
             site.key == "uoregon"
             and len(paragraphs) == 1
@@ -2286,6 +2335,15 @@ def extract(
         flags.append("signed_commentary_in_caption")
         if reviewed:
             flags.append("reviewed_caption")
+    if (
+        site.key == "uoregon"
+        and not paragraphs
+        and not text(caption)
+        and any(node.select_one("a[rel~=attachment][href]") for node in nodes)
+    ):
+        # A migrated image link can now point at a different post's photo.
+        # An empty attachment alone establishes neither prose nor a cartoon.
+        raise ParseError("unresolved attachment without article text")
     cleaned_words = sum(len(n.get_text().split()) for n in nodes)
     if cleaned_words > 40 + 1.15 * sum(len(p.split()) for p in paragraphs):
         flags.append("possible_omission")
