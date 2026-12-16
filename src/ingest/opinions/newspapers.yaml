@@ -222,6 +222,8 @@ papers:
     college: UC Riverside
     domain: www.highlandernews.org
     layout: wordpress
+    # Only two isolated months precede the regular online archive.
+    month_checks_from: "2012-01"
     listing: '.td-main-content h3.entry-title a[href], .td-big-grid-wrapper .td-module-thumb a[href]'
     title: 'article h1.entry-title'
     body: ['article .td-post-content', 'article .tdb_single_content']

@@ -7,8 +7,9 @@ from urllib.parse import urlencode
 from .extract import ParseError
 from .sites import api_url, today, year_month_day
 
-# Both publishers have opinion pieces that lost their categories in migration.
-MIGRATED_CATEGORIES = {"ucsantacruz", "swarthmore"}
+# Require an all-post category check after a migration or when the independent
+# enumeration comes from the post sitemaps instead of a section listing.
+CATEGORY_AUDIT = {"ucsantacruz", "swarthmore", "ucr"}
 
 
 def month_url(site, month, page=1):
@@ -32,6 +33,46 @@ def category_audit_url(site, month, page=1):
     return f"{site.base}/wp-json/wp/v2/posts?{params}&{month_range(month)}"
 
 
+def sitemap_evidence(db, site, listings):
+    """Riverside's HTML index can return 500 while the public indexes work.
+
+    Require the whole sitemap tree and dated links for every category API
+    result. An access restriction or an unfinished fetch cannot qualify.
+    """
+    if (
+        site.key != "ucr"
+        or not site.sitemap
+        or not listings
+        or not all(
+            r["status"] == "failed" and r["reason"] == "HTTP 500" for r in listings
+        )
+    ):
+        return False
+    pages = db.execute(
+        """SELECT url,status,reason FROM urls WHERE school=? AND kind='sitemap'""",
+        (site.key,),
+    ).fetchall()
+    if (
+        len(pages) < 2
+        or site.url(site.sitemap) not in {r["url"] for r in pages}
+        or not all(
+            r["status"] == "done" and r["reason"].endswith("sitemap processed")
+            for r in pages
+        )
+    ):
+        return False
+    entries, dated = db.execute(
+        """SELECT count(*),count(CASE WHEN length(l.published)>=7 THEN 1 END)
+        FROM urls i
+        JOIN discoveries d ON d.school=i.school AND d.parent=i.url
+        JOIN urls u ON u.school=i.school AND u.url=d.url
+        LEFT JOIN listing_dates l ON l.school=i.school AND l.parent=i.url AND l.url=u.url
+        WHERE i.school=? AND i.kind='api' AND u.kind='article'""",
+        (site.key,),
+    ).fetchone()
+    return entries > 0 and entries == dated
+
+
 def candidate_months(store, site, start, end):
     """Silence outside the date span, or an incomplete enumeration, proves nothing."""
     if site.access != "full" or not site.api_categories:
@@ -42,16 +83,18 @@ def candidate_months(store, site, start, end):
                  AND (kind='api' OR (kind='listing' AND series=?)) AND status!='excluded'""",
         (site.key, next(iter(site.sections))),
     ).fetchall()
-    if not pages or any(row["status"] != "done" for row in pages):
-        return []
-    for kind, terminals in (
-        ("listing", ("last linked page", "past requested start")),
-        ("api", ("last API page", "past requested start")),
+    api = [p for p in pages if p["kind"] == "api"]
+    listings = [p for p in pages if p["kind"] == "listing"]
+    if not all(r["status"] == "done" for r in api) or not any(
+        r["reason"].endswith(("last API page", "past requested start")) for r in api
     ):
-        if not any(
-            r["kind"] == kind and r["reason"].endswith(terminals) for r in pages
-        ):
-            return []
+        return []
+    closed = all(r["status"] == "done" for r in listings) and any(
+        r["reason"].endswith(("last linked page", "past requested start"))
+        for r in listings
+    )
+    if not closed and not sitemap_evidence(db, site, listings):
+        return []
     dates = {
         r[0]: r[1][:7]
         for r in db.execute(
@@ -129,7 +172,7 @@ def check_month(store, site, row, page, retrieved):
         raise ParseError("empty month query without confirmed total")
     if month < site.month_checks_from:
         raise ParseError("publisher category archive incomplete for this month")
-    if site.key in MIGRATED_CATEGORIES:
+    if site.key in CATEGORY_AUDIT:
         store.enqueue(
             site,
             category_audit_url(site, month),
@@ -155,7 +198,7 @@ def check_categories(store, site, row, page, retrieved):
     month, index = row["series"], row["page"]
     primary = store.lookup(site.key, month_url(site, month))
     if (
-        site.key not in MIGRATED_CATEGORIES
+        site.key not in CATEGORY_AUDIT
         or month < site.month_checks_from
         or not primary
         or primary["status"] != "done"

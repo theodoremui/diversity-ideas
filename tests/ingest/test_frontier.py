@@ -1267,3 +1267,62 @@ def test_existing_untitled_subsection_enriched_by_reader_letters_index(store):
     assert after["subsection"] == "Firing Lines" and after["genre"] == "letter"
     assert before["content_hash"] == after["content_hash"]
     assert before["retrieved_at"] == after["retrieved_at"]
+
+
+def test_riverside_zero_with_unavailable_listing_requires_two_complete_indexes(store):
+    from src.ingest.opinions.months import (
+        candidate_months,
+        category_audit_url,
+        month_url,
+        seed_month_checks,
+    )
+    from src.ingest.opinions.sites import api_url
+
+    site = SITES["ucr"]
+    path = next(iter(site.sections))
+    index = api_url(site, 1)
+    root = site.url(site.sitemap)
+    child = site.url("/post-sitemap.xml")
+    with store.change() as db:
+        store.enqueue(site, site.url(path), kind="listing", series=path)
+        store.enqueue(site, index, kind="api", series="wordpress")
+        store.enqueue(site, root, kind="sitemap")
+        store.enqueue(site, child, kind="sitemap", parent=root)
+        for n, d in enumerate(["2011-12-09", "2012-02-11", "2012-04-17"]):
+            url = site.url(f"/900{n}/another-article/")
+            store.enqueue(site, url, parent=index, priority=11)
+            db.execute(
+                "INSERT INTO listing_dates VALUES(?,?,?,?)", (site.key, url, index, d)
+            )
+        db.execute(
+            "UPDATE urls SET status='done',reason='last API page' WHERE kind='api'"
+        )
+        db.execute(
+            "UPDATE urls SET status='failed',reason='HTTP 500' WHERE kind='listing'"
+        )
+        db.execute(
+            "UPDATE urls SET status='done',reason='sitemap processed' WHERE url=?",
+            (root,),
+        )
+    assert not candidate_months(store, site, 2010, 2026)
+    with store.change() as db:
+        db.execute(
+            "UPDATE urls SET status='done',reason='sitemap processed' WHERE url=?",
+            (child,),
+        )
+        db.execute("UPDATE urls SET reason='robots disallow' WHERE kind='listing'")
+    assert not candidate_months(store, site, 2010, 2026)
+    with store.change() as db:
+        db.execute("UPDATE urls SET reason='HTTP 500' WHERE kind='listing'")
+        db.execute("UPDATE listing_dates SET published='' WHERE published='2012-02-11'")
+    assert not candidate_months(store, site, 2010, 2026)
+    with store.change() as db:
+        db.execute("UPDATE listing_dates SET published='2012-02-11' WHERE published=''")
+    assert candidate_months(store, site, 2010, 2026) == ["2012-01", "2012-03"]
+    seed_month_checks(store, site, 2010, 2026)
+    month = "2012-03"
+    for i, url in enumerate([month_url(site, month), category_audit_url(site, month)]):
+        page = Page(url, 200, b"[]", {"x-wp-total": "0"})
+        row = store.lookup(site.key, url)
+        assert row and process_page(store, site, row, page, 2010, 2026) == "done"
+        assert store.db.execute("SELECT count(*) FROM months").fetchone()[0] == i
