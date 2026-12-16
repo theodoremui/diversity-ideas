@@ -3,6 +3,7 @@
 import csv
 import json
 import math
+import re
 from collections import Counter, defaultdict
 from datetime import datetime
 from html import escape
@@ -11,6 +12,18 @@ from zoneinfo import ZoneInfo
 
 from .sites import SITES, year_month_day, years
 from .store import unpack
+
+
+def public_detail(detail):
+    """Keep evidence for individual pages in the private audit trail."""
+    # Some research notes append a body digest, source digest and search URL
+    # to the general finding. Group the findings across those pages.
+    detail = re.split(
+        r"\s+Body SHA-256 [0-9a-f]{64}\b", detail, maxsplit=1, flags=re.IGNORECASE
+    )[0]
+    detail = re.sub(r"(?i)\b(?:https?://|www\.)\S+", "[link]", detail)
+    detail = re.sub(r"[\w.+-]+@[\w.-]+\.\w+", "[contact]", detail)
+    return re.sub(r"(?i)\b[0-9a-f]{64}\b", "[digest]", detail)
 
 
 def write_csv(path, rows, columns=None):
@@ -111,7 +124,7 @@ def coverage_tables(store, groups, as_of, audited=()):
         if status in {"failed", "queued", "working"}:
             kind = ""
             if status == "failed":
-                reasons[k][r["reason"]] += 1
+                reasons[k][public_detail(r["reason"])] += 1
                 if r["kind"] != "article":
                     kind = "discovery"
                 elif (
@@ -183,8 +196,10 @@ def coverage_tables(store, groups, as_of, audited=()):
             "SELECT category,detail FROM notes WHERE school=? AND category IN ('paused','pagination','archive','archive gap','pilot gap') ORDER BY category,detail",
             (k,),
         ).fetchall()
-        issues = list(dict.fromkeys([site.reason] if site.reason else []))
-        issues.extend(sorted({n["detail"] for n in notes if n["detail"] not in issues}))
+        issues = [public_detail(site.reason)] if site.reason else []
+        issues.extend(
+            sorted({public_detail(n["detail"]) for n in notes}.difference(issues))
+        )
         if unresolved[k]:
             issues.append(f"{unresolved[k]:,} discovery pages unresolved")
         if not stats["done"] and not issues:

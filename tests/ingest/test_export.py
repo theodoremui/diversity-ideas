@@ -140,6 +140,47 @@ def test_updated_canonical_repoints_other_aliases(populated):
     )
 
 
+def test_reports_keep_page_evidence_private(populated):
+    with populated.change():
+        for ch in ("a", "b"):
+            url = f"https://example.test/search?item={ch}"
+            populated.note(
+                "cornell",
+                "archive gap",
+                url,
+                f"Only a greeting survived. Body SHA-256 {ch * 64}. Search {url}",
+            )
+        populated.note(
+            "cornell",
+            "archive",
+            "",
+            "Contact editor@example.test or visit HTTPS://example.test/page.",
+        )
+        populated.enqueue(
+            SITES["cornell"], "https://www.cornellsun.com/article/test-failure"
+        )
+        populated.db.execute(
+            "UPDATE urls SET status='failed',reason=? WHERE status='queued'",
+            ("Failure at https://example.test/article " + "c" * 64,),
+        )
+    validate(populated)
+    for name in ("limitations.csv", "coverage.html"):
+        contents = (populated.root / "reports" / name).read_text()
+        assert contents.count("Only a greeting survived.") == 1
+        assert "example.test" not in contents
+        assert all(ch * 64 not in contents for ch in "abc")
+    assert (
+        "Failure at [link] [digest]"
+        in (populated.root / "reports/limitations.csv").read_text()
+    )
+    assert (
+        populated.db.execute(
+            "SELECT count(*) FROM notes WHERE detail like '%SHA-256%'"
+        ).fetchone()[0]
+        == 2
+    )
+
+
 def test_aggregate_audit_reconciles_private_rows(populated):
     snapshot = validate(populated)
     root = populated.root
