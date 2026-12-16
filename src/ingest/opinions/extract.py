@@ -649,13 +649,33 @@ GUARDIAN_GREETING = re.compile(
 )
 
 
+def guardian_student_role(role, published):
+    """Read a position printed immediately beside a letter signature."""
+    if STUDENT_BIO.match(role) or re.fullmatch(
+        rf"(?:UC (?:[A-Z][\w'-]+ ){{1,3}}[Ss]tudent|"
+        rf"(?:[A-Z][\w'-]+ ){{1,4}}College,? (?i:{STUDY_YEAR})|"
+        rf"(?!Former |Incoming |Visiting )(?:[A-Z][\w'-]+ ){{1,4}}Graduate Student)",
+        role,
+    ):
+        return True
+    grad = re.fullmatch(
+        r"[\w' -]+(?:College|School of [\w' -]+), Class of (\d{4})", role
+    )
+    return bool(grad and published and 0 <= int(grad[1]) - int(published[:4]) <= 5)
+
+
 def guardian_letter_authors(paragraphs, published=""):
     """Find the signatures of one or more letters printed on the same page."""
     if not paragraphs or not GUARDIAN_GREETING.match(paragraphs[0]):
         return [], False
     names = []
     students = 0
+    letters = 0
+    signed = set()
+    unknown_signer = False
     for i, line in enumerate(paragraphs):
+        if GUARDIAN_GREETING.match(line):
+            letters += 1
         # Imported signatures sometimes start with a discretionary hyphen
         # followed by the printed em dash. Preserve the original paragraph.
         line = line.lstrip("\u00ad")
@@ -676,13 +696,15 @@ def guardian_letter_authors(paragraphs, published=""):
                 line,
             )
         if not match:
+            if re.match(r"^[—–-]\s*\S", line):
+                unknown_signer = True
             continue
+        signed.add(letters)
         names.append(match[1])
         role = match[2] or (paragraphs[i + 1] if i + 1 < len(paragraphs) else "")
-        if STUDENT_BIO.match(role) or re.match(r"^PhD student\b", role):
+        if guardian_student_role(role, published):
             students += 1
-    letters = sum(bool(GUARDIAN_GREETING.match(p)) for p in paragraphs)
-    if not names and letters == 1 and len(paragraphs) >= 3:
+    if not names and not unknown_signer and letters == 1 and len(paragraphs) >= 3:
         name, role = paragraphs[-2:]
         if re.fullmatch(PRINTED_NAME, name) and re.fullmatch(
             rf"(?:{STUDY_YEAR})(?: UCSD Student)?", role, re.IGNORECASE
@@ -698,7 +720,11 @@ def guardian_letter_authors(paragraphs, published=""):
             and re.fullmatch(r"[A-Z][\w -]+, [A-Z]{2}", paragraphs[-1])
         ):
             return [paragraphs[-4]], True
-    return unique(names), bool(names) and students == len(names) == letters
+    # Several students may sign one letter, or several letters may share a
+    # page. Each greeting needs a signer and every signer needs a student role.
+    return unique(names), (
+        not unknown_signer and students == len(names) and len(signed) == letters
+    )
 
 
 def guardian_archive_genre(site, soup, title, labels):

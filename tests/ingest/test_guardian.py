@@ -240,6 +240,11 @@ def test_matching_post_clocks_do_not_overwrite_the_printed_issue_date(tmp_path):
     [
         (["We can do this. —Mo Lee Sophomore, Garden College"], True),
         (["Mo Lee", "3rd year UCSD Student"], True),
+        (["— Mo Lee", "Sixth College, Class of 2012"], True),
+        (["— Mo Lee", "Sixth College, Class of 2009"], False),
+        (["— Mo Lee", "UC Berkeley student", "4th year, Linguistics"], True),
+        (["— Mo Lee", "Computer Science Graduate Student"], True),
+        (["— Mo Lee", "Former Graduate Student"], False),
         (["Mo Lee", "Revelle College", "Class of 2014", "San Diego, CA"], True),
         (["—Mo Lee,", "Alumnus, ‘98"], False),
         (["—Mo Lee, Esq. Alumnus ‘98"], False),
@@ -250,6 +255,20 @@ def test_printed_correspondent_credits(ending, student):
     assert guardian_letter_authors(["Dear Editor,", LEAD, *ending], "2012-04-17") == (
         ["Mo Lee"],
         student,
+    )
+
+
+def test_joint_letter_requires_a_student_role_for_every_signer():
+    letter = ["Dear Editor,", LEAD, "—Mo Lee", "Garden College Senior", "—Kim Patel"]
+    names = ["Mo Lee", "Kim Patel"]
+    assert guardian_letter_authors([*letter, "Sophomore, Revelle College"]) == (
+        names,
+        True,
+    )
+    assert guardian_letter_authors([*letter, "Professor of English"]) == (names, False)
+    assert guardian_letter_authors([*letter, "Sophomore", "Dear Editor,", END]) == (
+        names,
+        False,
     )
 
 
