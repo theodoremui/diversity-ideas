@@ -26,7 +26,14 @@ from .extract import (
     publication,
 )
 from .http import AGENT, ROBOTS_TTL, Client, FetchError, backoff, rules
-from .months import check_categories, check_month, month_url, seed_month_checks
+from .months import (
+    check_categories,
+    check_month,
+    check_news_category,
+    invalidate_stale_checks,
+    month_url,
+    seed_month_checks,
+)
 from .sites import SITES, api_url, today, year_month_day, years
 from .store import MAX_PAGE, Store, digest, space, stamp
 from .supplements import KINDS as SUPPLEMENT_KINDS
@@ -146,6 +153,7 @@ def seed(store, site, start, end, incremental=False):
                 refresh=incremental,
             )
         if site.api_categories:
+            invalidate_stale_checks(store, site)
             store.db.execute(
                 """UPDATE urls SET status='excluded',reason='superseded category query'
                    WHERE school=? AND kind='api' AND page=1 AND status='queued'
@@ -412,6 +420,8 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
             return store.save_article(a, row["url"])
         if row["kind"] == "month" and check_month(store, site, row, page, retrieved):
             return "done"
+        if row["kind"] == "category_identity":
+            return check_news_category(store, site, row, page)
         if row["kind"] == "category_audit":
             return check_categories(store, site, row, page, retrieved)
         result = discover(site, page, row, start)

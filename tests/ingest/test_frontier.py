@@ -376,6 +376,7 @@ def test_api_exception_does_not_lose_other_rows_or_next_page(store):
 def test_verify_empty_only_inside_a_closed_archive(store):
     from src.ingest.opinions.months import (
         candidate_months,
+        category_audit_url,
         month_url,
         seed_month_checks,
     )
@@ -424,11 +425,143 @@ def test_verify_empty_only_inside_a_closed_archive(store):
         )
         == "done"
     )
+    assert not store.db.execute("SELECT * FROM months").fetchone()
+    audit = category_audit_url(site, "2021-02")
+    assert (
+        process_page(
+            store,
+            site,
+            store.lookup(site.key, audit),
+            Page(
+                audit,
+                200,
+                b'[{"date":"2021-02-10","categories":[41]}]',
+                {"x-wp-total": "1"},
+            ),
+            2010,
+            2026,
+        )
+        == "done"
+    )
     assert store.db.execute("SELECT month,source FROM months").fetchone()[:] == (
         "2021-02",
         target,
     )
     assert not candidate_months(store, site, 2010, 2026)
+
+
+def test_changed_categories_require_new_evidence_for_empty_months(store):
+    from dataclasses import replace
+
+    from src.ingest.opinions.crawl import seed
+    from src.ingest.opinions.months import category_audit_url, month_url
+
+    site = SITES["ucsd"]
+    month = "2016-07"
+    old = replace(site, api_categories={9000: "Old"})
+    audit = category_audit_url(site, month)
+    with store.change() as db:
+        for m, source in [
+            (month, month_url(old, month)),
+            ("2016-08", month_url(site, "2016-08")),
+            ("2016-09", "publisher calendar"),
+        ]:
+            db.execute(
+                "INSERT INTO months VALUES(?,?,?,?)", (site.key, m, source, "then")
+            )
+        store.enqueue(site, audit, kind="category_audit", series=month)
+        db.execute("UPDATE urls SET status='done'")
+    seed(store, site, 2010, 2026)
+    assert {r[0] for r in store.db.execute("SELECT month FROM months")} == {
+        "2016-08",
+        "2016-09",
+    }
+    primary = month_url(site, month)
+    with store.change():
+        store.enqueue(site, primary, kind="month", series=month)
+    process_page(
+        store,
+        site,
+        store.lookup(site.key, primary),
+        Page(primary, 200, b"[]", {"x-wp-total": "0"}),
+        2010,
+        2026,
+    )
+    assert store.lookup(site.key, audit)["status"] == "queued"
+
+
+@pytest.mark.parametrize(
+    "confirmed,categories,verified",
+    [(False, [1], False), (True, [1], True), (True, [], False)],
+)
+def test_riverside_uses_verified_taxonomy_for_month_checks(
+    store, confirmed, categories, verified
+):
+    import json
+
+    from src.ingest.opinions.months import (
+        category_audit_url,
+        month_url,
+        news_category_url,
+    )
+
+    site = SITES["ucr"]
+    identity = news_category_url(site)
+    month = "2016-06"
+    primary, audit = month_url(site, month), category_audit_url(site, month)
+    with store.change():
+        store.enqueue(site, identity, kind="category_identity")
+        store.enqueue(site, primary, kind="month", series=month)
+    category = {
+        "id": 1,
+        "slug": "news",
+        "name": "News",
+        "link": site.url("/category/news/"),
+        "parent": 0,
+    }
+    term = store.lookup(site.key, identity)
+    for wrong in [
+        {"slug": "uncategorized"},
+        {"name": "Other Stories"},
+        {"link": site.base},
+        {"id": True},
+    ]:
+        with pytest.raises(ParseError, match="unverified News"):
+            process_page(
+                store,
+                site,
+                term,
+                Page(identity, 200, json.dumps(category | wrong).encode(), {}),
+                2010,
+                2026,
+            )
+    if confirmed:
+        process_page(
+            store,
+            site,
+            term,
+            Page(identity, 200, json.dumps(category).encode(), {}),
+            2010,
+            2026,
+        )
+    process_page(
+        store,
+        site,
+        store.lookup(site.key, primary),
+        Page(primary, 200, b"[]", {"x-wp-total": "0"}),
+        2010,
+        2026,
+    )
+    response = json.dumps([{"date": "2016-06-21", "categories": categories}]).encode()
+    process_page(
+        store,
+        site,
+        store.lookup(site.key, audit),
+        Page(audit, 200, response, {"x-wp-total": "1"}),
+        2010,
+        2026,
+    )
+    assert bool(store.db.execute("SELECT * FROM months").fetchone()) == verified
 
 
 def test_month_found_posts_fill_gap(store):
