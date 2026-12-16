@@ -589,32 +589,34 @@ def test_santa_cruz_letter_search_is_evidence_only_for_discovery(store):
         process_page(store, site, row, Page(index, 200, b"[]", {}), 2010, 2026)
 
 
+@pytest.mark.parametrize("school", ["swarthmore", "ucsantacruz"])
 @pytest.mark.parametrize(
     ("categories", "verified"), [([4], True), ([], False), ([1], False)]
 )
 def test_incomplete_category_migration_never_proves_absence(
-    store, categories, verified
+    store, categories, verified, school
 ):
     import json
 
     from src.ingest.opinions.months import category_audit_url, month_url
 
-    site = SITES["ucsantacruz"]
+    site = SITES[school]
     month = "2014-09"
     empty = month_url(site, month)
     prior = month_url(site, "2012-12")
     with store.change():
         store.enqueue(site, empty, kind="month", series=month)
         store.enqueue(site, prior, kind="month", series="2012-12")
-    with pytest.raises(ParseError, match="archive incomplete"):
-        process_page(
-            store,
-            site,
-            store.lookup(site.key, prior),
-            Page(prior, 200, b"[]", {"x-wp-total": "0"}),
-            2010,
-            2026,
-        )
+    if school == "ucsantacruz":
+        with pytest.raises(ParseError, match="archive incomplete"):
+            process_page(
+                store,
+                site,
+                store.lookup(site.key, prior),
+                Page(prior, 200, b"[]", {"x-wp-total": "0"}),
+                2010,
+                2026,
+            )
     process_page(
         store,
         site,

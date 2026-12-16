@@ -7,6 +7,9 @@ from urllib.parse import urlencode
 from .extract import ParseError
 from .sites import api_url, today, year_month_day
 
+# Both publishers have opinion pieces that lost their categories in migration.
+MIGRATED_CATEGORIES = {"ucsantacruz", "swarthmore"}
+
 
 def month_url(site, month, page=1):
     return api_url(site, page) + "&" + month_range(month)
@@ -126,7 +129,7 @@ def check_month(store, site, row, page, retrieved):
         raise ParseError("empty month query without confirmed total")
     if month < site.month_checks_from:
         raise ParseError("publisher category archive incomplete for this month")
-    if site.key == "ucsantacruz":
+    if site.key in MIGRATED_CATEGORIES:
         store.enqueue(
             site,
             category_audit_url(site, month),
@@ -152,7 +155,7 @@ def check_categories(store, site, row, page, retrieved):
     month, index = row["series"], row["page"]
     primary = store.lookup(site.key, month_url(site, month))
     if (
-        site.key != "ucsantacruz"
+        site.key not in MIGRATED_CATEGORIES
         or month < site.month_checks_from
         or not primary
         or primary["status"] != "done"
@@ -184,7 +187,7 @@ def check_categories(store, site, row, page, retrieved):
             raise ParseError("invalid monthly categories schema")
         if set(post["categories"]).intersection(site.api_categories):
             raise ParseError("category indexes disagree")
-        # ID 1 is WordPress's catch-all, called Other Stories at this paper.
+        # ID 1 is WordPress's catch-all, called Other Stories at Santa Cruz.
         untagged += not set(post["categories"]).difference({1})
     if untagged:
         reason = f"unverified month with {untagged} unclassified posts on page {index}"

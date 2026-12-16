@@ -24,7 +24,7 @@ from .inventory import lfs_files
 from .sites import SITES, year_month_day
 from .store import digest, pack, space
 
-SUPPORTED = ("yale", "ucsb", "ucsantacruz")
+SUPPORTED = ("yale", "ucsb", "ucsantacruz", "swarthmore")
 RECOVERY_REVISION = {"ucsb": "v3", "yale": "v2"}
 ROLE = re.compile(
     r"(?:& )?(?:Staff|Guest|Contributing) (?:Columnist|Reporter|Photographer|Producer|Writer)s?"
@@ -83,6 +83,11 @@ def from_legacy(site, row, filename, ordinal):
             # The exported bio widget repeats the full credit as its header.
             body.pop(-2)
         body, notes = separate_notices(site, body)
+    elif site.key == "swarthmore":
+        title = clean(row["title"])
+        if not title or lines[0] != title or lines[-1] != "Share this:FacebookX":
+            raise ParseError("unrecognized Phoenix header or footer")
+        body, notes = separate_notices(site, lines[1:-1])
     elif site.key == "ucsantacruz":
         # The archived export repeats the printed title, then flattens the
         # entire body into one line. Do not invent the lost paragraph breaks.
@@ -141,7 +146,12 @@ def recover_historical(store, schools, *, project=PROJECT, fetch=True):
         if key not in SUPPORTED or SITES[key].access != "full":
             raise ValueError(f"Unsupported historical recovery for {key}")
         site = SITES[key]
-        path = project / "data" / f"{key}-opinion.parquet"
+        filename = (
+            "swarthmore-opinions.parquet"
+            if key == "swarthmore"
+            else f"{key}-opinion.parquet"
+        )
+        path = project / "data" / filename
         source = store.db.execute(
             "SELECT * FROM sources WHERE file=? AND error=''", (path.name,)
         ).fetchone()

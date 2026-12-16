@@ -22,6 +22,9 @@ def original(key):
         else f"New seeds | Daily Nexus\n{PROSE}\nViews expressed on the Opinion page are those of their authors."
     )
     url = "/blog/2019/02/23/garden/" if key == "yale" else "/2019-02-23/garden/"
+    if key == "swarthmore":
+        url = "/2019/02/23/garden/"
+        content = f"New seeds\n{PROSE}\nShare this:FacebookX"
     return {
         "title": "New seeds",
         "body": content,
@@ -32,11 +35,15 @@ def original(key):
     }
 
 
-@pytest.mark.parametrize("key", ["yale", "ucsb"])
+@pytest.mark.parametrize("key", ["yale", "ucsb", "swarthmore"])
 def test_historical_data_always_separate(tmp_path, key):
     data = tmp_path / "data"
     data.mkdir()
-    path = data / f"{key}-opinion.parquet"
+    path = data / (
+        "swarthmore-opinions.parquet"
+        if key == "swarthmore"
+        else f"{key}-opinion.parquet"
+    )
     row = original(key)
     pq.write_table(pa.Table.from_pylist([row]), path)
     signature = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -68,13 +75,28 @@ def test_historical_data_always_separate(tmp_path, key):
                 if x["institution"] == key and x["year"] == "2019"
             )
             assert r["historical_only"] == "1" and r["articles"] == "0"
-        # Matching accepted versions automatically suppress older fallback rows.
+        # Confirmed non-articles and matching accepted versions both suppress
+        # fallback rows. A failed fetch alone is not an exclusion.
         with store.change() as db:
             store.enqueue(SITES[key], row["url"])
+            db.execute("UPDATE urls SET status='excluded' WHERE url=?", (row["url"],))
+            assert not db.execute("SELECT 1 FROM legacy_only").fetchone()
+            db.execute("UPDATE urls SET status='failed' WHERE url=?", (row["url"],))
+            assert db.execute("SELECT 1 FROM legacy_only").fetchone()
             db.execute(
                 "UPDATE urls SET article_id='accepted' WHERE url=?", (row["url"],)
             )
         assert not store.db.execute("SELECT 1 FROM legacy_only").fetchone()
+
+
+def test_historical_phoenix_requires_both_title_and_footer():
+    row = original("swarthmore")
+    for change in [
+        {"title": "Wrong title"},
+        {"body": row["body"].split("Share this")[0]},
+    ]:
+        with pytest.raises(ValueError, match="header or footer"):
+            from_legacy(SITES["swarthmore"], row | change, "archive", 1)
 
 
 def test_historical_rejects_unverified_dates_and_permissions():

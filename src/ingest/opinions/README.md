@@ -35,10 +35,11 @@ gap. After verification the article keeps its original ID, publication evidence
 and byline. The complete text source is in `source_archive`, and `metadata/notes.parquet`
 retains the header page hash.
 
-When publisher access fails, `recover-legacy --school yale --school ucsb --school ucsantacruz` checks
+When publisher access fails, `recover-legacy --school yale --school ucsb --school ucsantacruz --school swarthmore` checks
 the original file hashes and separates usable text under `historical/` at the
 next validation. These records have no known retrieval time. They remain
-outside current counts and disappear from that export when a current article matches.
+outside current counts and disappear from that export when the publisher copy
+is accepted or the URL is confirmed to be outside the collection.
 The single-line Santa Cruz bodies are flagged for lost paragraph boundaries.
 
 For permitted clippings use `recover clips.json`. Each JSON list item describes a

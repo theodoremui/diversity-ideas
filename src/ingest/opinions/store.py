@@ -57,10 +57,6 @@ CREATE TABLE IF NOT EXISTS incomplete_articles (
 CREATE TABLE IF NOT EXISTS historical (
  file TEXT,ordinal INTEGER,sha256 TEXT,school TEXT,url TEXT,alias TEXT,year INTEGER,month INTEGER,
  data BLOB NOT NULL, PRIMARY KEY(file,ordinal), UNIQUE(school,url));
-CREATE VIEW IF NOT EXISTS legacy_only AS
- SELECT h.* FROM historical h JOIN sources s ON s.file=h.file AND s.sha256=h.sha256
- WHERE s.error='' AND NOT EXISTS (
-   SELECT 1 FROM urls u WHERE u.school=h.school AND u.alias=h.alias AND u.article_id IS NOT NULL);
 CREATE TABLE IF NOT EXISTS budgets (domain TEXT PRIMARY KEY, next_at REAL, delay REAL);
 CREATE TABLE IF NOT EXISTS robots (
  host TEXT PRIMARY KEY, checked REAL, status INTEGER, text TEXT, error TEXT);
@@ -74,6 +70,20 @@ CREATE TABLE IF NOT EXISTS months (
  school TEXT, month TEXT, source TEXT NOT NULL, checked TEXT, PRIMARY KEY(school,month));
 CREATE TABLE IF NOT EXISTS events (
  school TEXT, url TEXT, timestamp TEXT, code INTEGER, error TEXT, retry_at REAL);
+"""
+
+# A historical extract can include the introduction to a video or illustration.
+# A current decision to exclude that URL also excludes its historical copy.
+HISTORICAL_VIEW = """
+BEGIN;
+DROP VIEW IF EXISTS legacy_only;
+CREATE VIEW legacy_only AS
+ SELECT h.* FROM historical h JOIN sources s ON s.file=h.file AND s.sha256=h.sha256
+ WHERE s.error='' AND NOT EXISTS (
+   SELECT 1 FROM urls u WHERE u.school=h.school AND u.alias=h.alias
+     AND (u.article_id IS NOT NULL OR u.status='excluded'));
+PRAGMA user_version=1;
+COMMIT;
 """
 
 
@@ -163,6 +173,8 @@ class Store:
             self.db.execute("PRAGMA journal_mode=WAL")
             self.db.execute("PRAGMA synchronous=FULL")
             self.db.executescript(SCHEMA)
+            if self.db.execute("PRAGMA user_version").fetchone()[0] < 1:
+                self.db.executescript(HISTORICAL_VIEW)
             with self.db:
                 self.db.execute(
                     "UPDATE urls SET status='queued',attempts=max(0,attempts-1),reason='interrupted' WHERE status='working'"
