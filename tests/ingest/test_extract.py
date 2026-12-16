@@ -1039,3 +1039,90 @@ def test_printed_role_and_standalone_illustration_on_legacy_sno():
     page.body = page.body.replace(b"Editorial Cartoonist", b"Guest Columnist")
     with pytest.raises(ParseError, match="missing or truncated"):
         extract(SITES[key], page)
+
+
+def test_swarthmore_mixed_blocks_keep_inline_text_in_source_order():
+    html = (
+        "<div>Opening <b>words</b> before the first paragraph."
+        f"<p>{START}</p><div>Another <a href='/'>idea</a>.</div>"
+        f"<p>{END}</p>Our final thoughts.</div><div class='sharedaddy'>Share this</div>"
+    )
+    result = extract(SITES["swarthmore"], article("swarthmore", contents=html))
+    assert result["paragraphs"] == [
+        "Opening words before the first paragraph.",
+        START,
+        "Another idea.",
+        END,
+        "Our final thoughts.",
+    ]
+    assert (
+        result["source_matches"] and "possible_omission" not in result["review_flags"]
+    )
+
+
+@pytest.mark.parametrize("nested", [True, False])
+def test_diary_retains_caption_sequence_only_under_day_headings(nested):
+    def entry(day, text):
+        caption = (
+            f"<figure><img src='photo.jpg'><figcaption>{text}</figcaption></figure>"
+        )
+        if nested:
+            return f"<center><b>{day}</b><br>{caption}</center>"
+        return f"<center>{day}</center><br>{caption}"
+
+    contents = (
+        "<p>Reflections from the garden on our first fall planting.</p>"
+        + entry("Day #4", START)
+        + entry("The 5th of November", END)
+        + "<figure><figcaption>Site image</figcaption></figure>"
+    )
+    page = article("swarthmore", contents=contents)
+    ordinary = extract(SITES["swarthmore"], page)
+    assert len(ordinary["paragraphs"]) == 1
+    page.body = page.body.replace(b"Editorial:", b"Diary:")
+    out = extract(SITES["swarthmore"], page)
+    assert out["paragraphs"][1:] == ["Day #4", START, "The 5th of November", END]
+    assert out["source_matches"] and "diary_in_captions" in out["review_flags"]
+    page.body = page.body.replace(END.encode(), b"")
+    with pytest.raises(ParseError, match="incomplete photo diary"):
+        extract(SITES["swarthmore"], page)
+
+
+def test_guardian_letter_signature_and_submissions_policy_are_separate():
+    notice = (
+        "The Guardian welcomes letters from its readers. All letters must be signed."
+    )
+    page = article(
+        "ucsd",
+        author="",
+        contents=(
+            f"<p>Dear Editor,</p><p>{START}</p>"
+            "<address>—<strong>Robin Test</strong><br>Campus gardener</address>"
+            f"<address>▶ {notice}</address>"
+        ),
+    )
+    out = extract(SITES["ucsd"], page)
+    assert out["authors"] == ["Robin Test"] and not out["byline"]
+    assert out["paragraphs"][-2:] == ["—Robin Test", "Campus gardener"]
+    assert out["publisher_notes"] == ["▶ " + notice] and out["source_matches"]
+    assert "author_in_signature" in out["review_flags"]
+
+
+def test_cornell_multimedia_requires_video_credits_and_no_article():
+    intro = "<p>A short introduction to our campus interview.</p><p>Filmed by A Test</p><p>Edited by Someone Else</p>"
+    head = (
+        '<meta property="article:section" content="Opinion">'
+        '<meta property="article:section" content="Multimedia">'
+    )
+    site = SITES["cornell"]
+    with pytest.raises(Excluded, match="video introduction"):
+        extract(site, article(site.key, head=head, contents=intro))
+    assert (
+        END
+        in extract(site, article(site.key, head=head, contents=intro + CONTENT))[
+            "paragraphs"
+        ]
+    )
+    assert extract(site, article(site.key, contents=intro))["paragraphs"][0].startswith(
+        "A short"
+    )

@@ -799,7 +799,7 @@ def test_emerald_dated_story_cards_stop_before_the_historical_range():
     assert not result.links[0].published and result.next_url.endswith("/page/3/")
 
 
-@pytest.mark.parametrize("key", ["cornell", "upenn"])
+@pytest.mark.parametrize("key", ["cornell", "upenn", "dartmouth"])
 @pytest.mark.parametrize("first", [True, False])
 def test_story_card_supplies_missing_day_regardless_of_crawl_order(store, key, first):
     import json
@@ -812,7 +812,7 @@ def test_story_card_supplies_missing_day_regardless_of_crawl_order(store, key, f
     url = site.url(path)
     card = (
         '<span class="dateline">Tuesday, April 17, 2018</span>'
-        if key == "cornell"
+        if key in {"cornell", "dartmouth"}
         else '<div class="combo-line"><span>April 17, 2018</span></div>'
     )
     html = f'<article><h3 class="headline"><a href="{page.url}">Item</a></h3>{card}</article>'

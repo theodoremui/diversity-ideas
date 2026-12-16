@@ -562,7 +562,13 @@ def check_written_format(site, labels, paragraphs):
             for p in paragraphs
         ):
             raise Excluded("drawing credit without prose")
-    if site.key == "cornell" and any(x.lower() == "video" for x in labels):
+    if site.key == "cornell" and (
+        any(x.lower() == "video" for x in labels)
+        or (
+            any(x.lower() == "multimedia" for x in labels)
+            and any(p.casefold().startswith("filmed by ") for p in paragraphs)
+        )
+    ):
         credits = sum(
             bool(re.match(r"^(?:Hosted|Filmed|Edited|Produced) by\b", p, re.IGNORECASE))
             for p in paragraphs
@@ -625,7 +631,10 @@ NOTICE_PATTERNS = {
         r"|This article appeared on page \d+ of the .{1,60} print edition of the Nexus\.$"
         r"|Got an anonymous question for AJ\? Submit (?:them )?here!$"
     ),
-    "ucsd": r"Editor['’]s note: The following is a satirical article",
+    "ucsd": (
+        r"Editor['’]s note: The following is a satirical article"
+        r"|(?:▶\s*)?The Guardian welcomes letters from its readers\. All letters must"
+    ),
     "uoregon": (
         r"Editor['’]s note: The Daily Emerald welcomes guest viewpoints or letters to the editor"
         rf"|{EMERALD_WRITER}|{EMERALD_STUDENTS}"
@@ -672,12 +681,21 @@ def separate_notices(site, paragraphs):
     return prose, notes
 
 
-def unpack_nested_lists(node):
-    """Make the text around a nested list into its own ordered blocks."""
-    for item in node.select("li:has(> ol), li:has(> ul), li:has(> p)"):
+def wrap_inline_runs(node, site):
+    """Keep text on either side of a nested block in document order."""
+    selector = "li:has(> ol), li:has(> ul), li:has(> p)"
+    if site.key == "swarthmore":
+        # Unstyled containers in migrated articles mix text, links, and P nodes.
+        bare = "div:not([class]):not([id])"
+        selector += f", :scope > {bare}, :scope > {bare} > {bare}"
+    for item in node.select(selector):
         wrapper = None
         for child in list(item.children):
             if child.name in {
+                "div",
+                "table",
+                "hr",
+                "pre",
                 "ol",
                 "ul",
                 "p",
@@ -696,6 +714,39 @@ def unpack_nested_lists(node):
                 wrapper = BeautifulSoup("", "html.parser").new_tag("p")
                 child.insert_before(wrapper)
             wrapper.append(child.extract())
+
+
+def photo_diary(node, title):
+    """A dated sequence of diary entries can live entirely in figure captions."""
+    if not re.search(r"\bdiary\b", title, re.IGNORECASE):
+        return False
+    entries = []
+    for center in node.select(":scope > center"):
+        figure = center.find("figure", recursive=False)
+        heading = center.select_one(":scope > b, :scope > strong") if figure else center
+        if re.fullmatch(
+            r"Day #\d+|The \d{1,2}(?:st|nd|rd|th) of [A-Za-z]+",
+            text(heading),
+            re.IGNORECASE,
+        ):
+            entries.append(
+                (heading, figure or center.find_next_sibling(["center", "figure"]))
+            )
+    if len(entries) < 2:
+        return False
+    for heading, figure in entries:
+        if (
+            not figure
+            or figure.name != "figure"
+            or not (caption := figure.select_one("figcaption"))
+            or not text(caption)
+        ):
+            raise ParseError("incomplete photo diary")
+        heading.name = "h3"
+        figure.replace_with(caption)
+        caption.name = "p"
+        caption.attrs = {}
+    return True
 
 
 def paragraphs_from(nodes, site, title=""):
@@ -725,10 +776,12 @@ def paragraphs_from(nodes, site, title=""):
         for blank in node.select("li p"):
             if not text(blank):
                 blank.replace_with("\n\n")
-        unpack_nested_lists(node)
+        wrap_inline_runs(node, site)
         # Some migrated posts mix headings or greetings with DIV paragraphs.
         # A fallback only for pages with no P nodes loses the main text.
         candidates = BLOCKS
+        if site.key == "ucsd":
+            candidates += ", :scope > address"
         if site.key in {"ucsantacruz", "ucsb"}:
             candidates += ', :scope > div:is(:not([class]), [class=""]):not([id])'
         blocks = [b for b in node.select(candidates) if not b.select_one(BLOCKS)]
@@ -1225,6 +1278,19 @@ def extract(
     # its visible text before discarding the page. Ignore formatting whitespace.
     source = "".join(n.get_text() for n in nodes)
     source = "".join(clean(source).split())
+    if site.key == "swarthmore" and any(photo_diary(node, title) for node in nodes):
+        flags.append("diary_in_captions")
+    if site.key == "ucsd" and not names and len(nodes) == 1:
+        first = text(nodes[0].select_one(":scope > p"))
+        sig = nodes[0].select_one(":scope > address > strong")
+        if (
+            sig
+            and re.fullmatch(r"Dear Editors?[:,]", first, re.IGNORECASE)
+            and text(sig.parent).startswith(("—", "–"))
+            and 2 <= len(text(sig).split()) <= 6
+        ):
+            names = [text(sig)]
+            flags.append("author_in_signature")
     cartoon = re.search(r"\bcartoonist\b", byline, re.IGNORECASE) and (
         any(n.select_one("figure img") for n in nodes)
         or soup.select_one(".sno-story-wrap img.feature-image")

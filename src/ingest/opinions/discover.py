@@ -56,6 +56,7 @@ def nofollow(node):
 CARD_DATES = {
     "uoregon": ".catlist-date .time-wrapper",
     "cornell": "span.dateline",
+    "dartmouth": "span.dateline",
     "upenn": ".combo-line > span",
 }
 

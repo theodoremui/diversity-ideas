@@ -34,7 +34,7 @@ describes how to reproduce them. The research archive and comparison tables are 
 * Each accepted paragraph is checked against the page during HTML extraction. The
   audit checks stored hashes, structure, dates and flags. Validation replays the
   publication date and its source using the original evidence. A visible dateline
-  takes priority over a conflicting timestamp. For Cornell and Penn stories
+  takes priority over a conflicting timestamp. For Cornell, Dartmouth and Penn stories
   without a full date, the collector checks the date on the exact story card.
   It retains the listing URL and falls back to the month if the cards disagree.
   Greater precision is used only when it agrees with the higher-priority source.

@@ -7,6 +7,7 @@ from dataclasses import asdict
 
 from . import FIRST, LAST, VERSION
 from .discover import (
+    CARD_DATES,
     MIGRATED_PHRASES,
     aggie_edition,
     discover,
@@ -248,8 +249,10 @@ def legacy_recovery(store, site, start, end, blocked=""):
 
 def supply_card_date(store, site, a, url):
     """Fill an incomplete SNworks date from an exact, independently dated link."""
-    if site.key not in {"cornell", "upenn"} or (
-        a["date_precision"] == "day" and a["date_source"] != "listing"
+    if (
+        site.layout != "snworks"
+        or site.key not in CARD_DATES
+        or (a["date_precision"] == "day" and a["date_source"] != "listing")
     ):
         return False
     rows = store.db.execute(
@@ -423,7 +426,8 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
                     (site.key, site.url(link.href, page.url), page.url, link.published),
                 )
             check_date = (
-                site.key in {"cornell", "upenn"}
+                site.layout == "snworks"
+                and site.key in CARD_DATES
                 and link.published
                 and not link.exclusion
             )
