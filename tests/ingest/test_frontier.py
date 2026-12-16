@@ -643,3 +643,21 @@ def test_incomplete_category_migration_never_proves_absence(
         store, site, details, Page(second, 200, data, {"x-wp-total": "1"}), 2010, 2026
     )
     assert bool(store.db.execute("SELECT * FROM months").fetchone()) == verified
+
+
+def test_sitemap_uses_primary_location_despite_nested_media_urls():
+    site = SITES["ucsb"]
+    original = site.url("/2013-01-30/letters-from-the-editors/")
+    other = site.url("/2013-02-06/garden/")
+    doc = f"""<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"
+        xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">
+        <url><loc>{original}</loc><lastmod>2020-05-11</lastmod>
+        <image:image><image:loc>https://example.test/photo.jpg</image:loc></image:image></url>
+        <url><loc>{other}</loc><news:news><news:keywords>Opinion</news:keywords></news:news>
+        <image:loc>https://example.test/second.jpg</image:loc></url>
+        </urlset>"""
+    result = sitemap(site, Page(site.url("/post-sitemap.xml"), 200, doc.encode(), {}))
+    assert result.inspected == 2
+    assert [i.href for i in result.links] == [original, other]
+    assert result.links[0].lastmod == "2020-05-11"

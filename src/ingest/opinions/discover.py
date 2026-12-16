@@ -232,12 +232,19 @@ def sitemap(site, page):
     is_index = root.tag.split("}")[-1] == "sitemapindex"
     if not is_index and root.tag.split("}")[-1] != "urlset":
         raise ParseError("unknown sitemap format")
+    namespace = root.tag.rpartition("}")[0]
     for entry in root:
-        fields = {
-            e.tag.split("}")[-1]: e.text.strip()
-            for e in entry.iter()
-            if e.text and e.text.strip()
-        }
+        # Only a direct, sitemap-namespace loc identifies the entry. Nested
+        # image:loc and video:loc are media URLs, sometimes on other hosts.
+        fields = {}
+        for e in entry:
+            prefix, _, key = e.tag.rpartition("}")
+            if prefix == namespace and e.text and e.text.strip():
+                fields[key] = e.text.strip()
+        for e in entry.iter():
+            key = e.tag.split("}")[-1]
+            if key in {"keywords", "genres"} and e.text:
+                fields[key] = e.text.strip()
         url = site.url(fields.get("loc", ""))
         if not url:
             continue
@@ -260,7 +267,7 @@ def sitemap(site, page):
                 ]
             )
             if re.search(
-                r"(?:^|[/ ,_-])(?:opinion[s]?|editorial[s]?|op-ed|guest-column|open-letter|letter-to-the-editor)(?:$|[/ ,_-])",
+                r"(?:^|[/ ,_-])(?:opinions?|editorials?|op-eds?|guest-columns?|open-letters?|letters?-(?:to|from)-the-editors?)(?:$|[/ ,_-])",
                 signal,
                 re.IGNORECASE,
             ):

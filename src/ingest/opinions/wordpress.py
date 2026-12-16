@@ -135,6 +135,7 @@ def rendered_article(site, item, row, listed, page, retrieved):
     evidence = {"datePublished": item["date"], "listing": listed}
     if item.get("modified_gmt"):
         evidence["dateModified"] = item["modified_gmt"] + "Z"
+    section = "Opinión" if "Opinión" in labels else site.section
     a = build_record(
         site,
         original=url,
@@ -145,8 +146,10 @@ def rendered_article(site, item, row, listed, page, retrieved):
         byline=name,
         authors=[name],
         paragraphs=paragraphs,
-        section=site.section,
-        subsection=next((label for label in labels if label != site.section), ""),
+        section=section,
+        subsection=next(
+            (label for label in labels if label not in {section, site.section}), ""
+        ),
         labels=labels,
         evidence=evidence,
         flags=[],

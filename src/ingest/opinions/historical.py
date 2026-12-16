@@ -24,7 +24,7 @@ from .sites import SITES, year_month_day
 from .store import digest, pack, space
 
 SUPPORTED = ("yale", "ucsb", "ucsantacruz")
-RECOVERY_REVISION = {"ucsb": "v2"}
+RECOVERY_REVISION = {"ucsb": "v3"}
 ROLE = re.compile(
     r"(?:& )?(?:Staff|Guest|Contributing) (?:Columnist|Reporter|Photographer|Producer|Writer)s?"
     r"(?: & (?:Staff|Guest|Contributing) (?:Columnist|Reporter|Writer)s?)?",
@@ -36,6 +36,8 @@ def from_legacy(site, row, filename, ordinal):
     if site.access != "full" or site.key not in SUPPORTED:
         raise ValueError("Historical text recovery is unavailable for this publication")
     raw = row["body"] or ""
+    if re.search(r"<(?:script|iframe|object|embed)\b", raw, re.IGNORECASE):
+        raise ParseError("unparsed historical embed")
     lines = [t for line in raw.splitlines() if (t := clean(line))]
     url = site.url(row["url"])
     when = year_month_day(url)

@@ -569,11 +569,15 @@ def paragraphs_from(nodes, site, title=""):
                 remove.decompose()
         for br in node.select("br"):
             br.replace_with("\n\n")
-        # Some migrated letters have a greeting in P and plain DIV paragraphs.
-        # A fallback only for pages with no P nodes loses the entire letter.
+        # Empty P elements at the end of LI text are not child paragraphs.
+        for blank in node.select("li p"):
+            if not text(blank):
+                blank.replace_with("\n\n")
+        # Some migrated posts mix headings or greetings with DIV paragraphs.
+        # A fallback only for pages with no P nodes loses the main text.
         candidates = BLOCKS
-        if site.key == "ucsantacruz":
-            candidates += ", :scope > div:not([class]):not([id])"
+        if site.key in {"ucsantacruz", "ucsb"}:
+            candidates += ', :scope > div:is(:not([class]), [class=""]):not([id])'
         blocks = [b for b in node.select(candidates) if not b.select_one(BLOCKS)]
         if not blocks:
             # Older posts are plain text separated by BRs or top-level divs.
@@ -911,6 +915,10 @@ def extract(
         r"^(?:DATA|INTERACTIVE)\s*[|:]", title, re.IGNORECASE
     ) and any(n.select_one("figure iframe") for n in nodes)
     if site.key == "ucsb" and soup.select_one(".custom-layout-post iframe"):
+        interactive = True
+    if site.key == "ucsb" and any(
+        n.select_one(".os_widget, [data-opinionstage-embed-url]") for n in nodes
+    ):
         interactive = True
     paragraphs = paragraphs_from(nodes, site, title)
     cleaned_words = sum(len(n.get_text().split()) for n in nodes)

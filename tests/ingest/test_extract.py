@@ -574,3 +574,27 @@ def test_santa_barbara_distinguishes_prose_print_notes_and_withdrawal():
             ),
             origin="sitemap",
         )
+
+
+def test_nexus_mixed_bilingual_blocks_and_empty_list_paragraphs():
+    page = article(
+        "ucsb",
+        contents=f"""
+        <div>{START}</div><h2>About the garden</h2>
+        <ol><li><span>More space for vegetables.<p></p></span></li>
+            <li><span>More space for trees.</span></li></ol>
+        <div class="">Más espacio para las plantas.</div><p>{END}</p>""",
+    )
+    result = extract(SITES["ucsb"], page)
+    assert result["paragraphs"] == [
+        START,
+        "About the garden",
+        "More space for vegetables.",
+        "More space for trees.",
+        "Más espacio para las plantas.",
+        END,
+    ]
+    assert result["source_matches"]
+    page = article("ucsb", contents='<div data-opinionstage-embed-url="/poll"></div>')
+    with pytest.raises(Excluded, match="interactive feature"):
+        extract(SITES["ucsb"], page)

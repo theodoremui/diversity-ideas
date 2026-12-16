@@ -305,6 +305,8 @@ papers:
       38444: U-Mail
       37809: Virtual Reality
       1523: Weather
+      38342: Opinión
+      38743: Science Opinion
     # Cross-checked the rendered API against early, middle and recent HTML.
     rendered_batch: 8
     archive: https://www.library.ucsb.edu/special-collections/ucsb-daily-nexus-and-antecedent-newspapers
