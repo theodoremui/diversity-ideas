@@ -59,6 +59,10 @@ describes how to reproduce them. The research archive and comparison tables are 
   academic role. On Dartmouth letters, a series of class-year signatures
   can be confirmed by the same names in the closing biography. A surname
   alone does not identify an individual.
+  Texas Firing Lines compilations keep their published groupings.
+  `partial_signature_list` identifies records that mix signed contributions
+  and unattributed comments. A historical selection published again in 2016
+  is flagged for possible syndication with the date of the republication.
   Older California Aggie columns sometimes print a name only in a closing
   message. A lone emphasized name corroborated by the contact line or a named
   sign-off can supply an author, with a review flag. No name is built from an

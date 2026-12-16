@@ -2755,3 +2755,84 @@ def test_redirect_only_penn_articles_honor_embedded_nofollow():
         extract(SITES["upenn"], article("upenn", head=head, contents=js))
     real = extract(SITES["upenn"], article("upenn", head=head, contents=CONTENT + js))
     assert START in real["body"] and "window.location" not in real["body"]
+
+
+@pytest.mark.parametrize(
+    ("end", "names", "role"),
+    [
+        (["—Sam Lee, physics senior"], ["Sam Lee"], "student"),
+        (["— Lee Park", "Physics, math and history junior"], ["Lee Park"], "student"),
+        (
+            ["— UT alumnus Kai Bell, in response to an earlier report."],
+            ["Kai Bell"],
+            "unknown",
+        ),
+        (
+            ["Rosa West is a senior research fellow in the School of Music."],
+            ["Rosa West"],
+            "unknown",
+        ),
+        (["— Submitted by physics and math junior Jo Chen"], ["Jo Chen"], "student"),
+        (["— Online commenter GardenFan"], [], "unknown"),
+    ],
+)
+def test_texan_letters_identify_printed_writers_only(end, names, role):
+    site = SITES["utaustin"]
+    page = article(
+        "utaustin",
+        author="",
+        head='<meta property="article:section" content="firing-lines">',
+        contents=CONTENT + "".join(f"<p>{p}</p>" for p in end),
+    )
+    page.body = page.body.replace(
+        b"Editorial: Support the garden", b"Letter to the Editor: Campus garden"
+    )
+    a = extract(site, page, label="Firing Lines")
+    assert a["authors"] == names
+    assert a["author_type"] == role
+    assert a["byline"] is None and "missing_byline" in a["review_flags"]
+
+
+def test_identify_texan_group_signatures_without_counting_usernames():
+    from src.ingest.opinions.extract import PRINTED_NAME
+    from src.ingest.opinions.texan import letter_names
+
+    def names(paragraphs, flags, title="The campus paths"):
+        return letter_names(title, "Firing Lines", paragraphs, PRINTED_NAME, flags)
+
+    group = [
+        "CAMPUS PATHS",
+        START,
+        "Lee Wu",
+        "PARK ACCESS",
+        END,
+        "Pat Hill, history junior",
+    ]
+    flags = []
+    assert names(group, flags) == ["Lee Wu", "Pat Hill"]
+    assert "author_in_signature" in flags
+    assert names(group[:-1], []) == []
+    partial = [START, "—Sam Lee, history junior", END, "— Online commenter RedBird"]
+    flags = []
+    assert names(partial, flags) == ["Sam Lee"]
+    assert "partial_signature_list" in flags and "student_signatures" not in flags
+
+    older = [
+        "We revisit two letters.",
+        "New paths",
+        "To the Editor:",
+        START,
+        "Ada Lee",
+        "Box 100",
+        "More gardens",
+        "To the Editor:",
+        END,
+        "Mia Park",
+        "Box 101",
+    ]
+    flags = []
+    assert names(older, flags, "Fifty Years Later: 1966 Firing Lines") == [
+        "Ada Lee",
+        "Mia Park",
+    ]
+    assert "possible_syndication" in flags
