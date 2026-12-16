@@ -14,6 +14,12 @@ describes how to reproduce them. The research archive and comparison tables are 
   Canonical aliases share one record. Exact or closely related texts at distinct
   addresses are retained and grouped for analysis. The duplicate check compares
   five-word sequences using Jaccard similarity of at least 0.75 after candidate selection.
+* Published captions, cartoonist disclaimers, gallery codes, poll graphics, audio
+  descriptions and video question menus can appear in opinion indexes. The
+  archive excludes these when the page contains no written piece. A transcript
+  or a written argument accompanying a player can qualify. The private URL
+  table records the reason for each exclusion. A broken attachment with no
+  identifiable format remains a gap.
 * Separate publisher notes retain credits, disclaimers and republication notices.
   For example, Swarthmore pieces identified as coming from The Daily Gazette
   carry a syndication flag. The author list can include names explicitly
@@ -99,6 +105,37 @@ describes how to reproduce them. The research archive and comparison tables are 
 | UC Santa Cruz | The [library guide](https://guides.library.ucsc.edu/ucsc-campus-history/articles) points to microfilm and the publisher. The opinion category begins in November 2012. The paper [accepts letters](https://cityonahillpress.com/submit-2/). Migrated letters require an explicit heading or a letter salutation and matching permalink. For articles before October 2013, a search for columns and editorials supplies candidates. The opening paragraphs must identify the piece as a column or editorial, or the paper must take an explicit position in its own name under its institutional byline. A shared publishing account alone cannot establish who wrote the article. Three pieces in Elections and Other Stories carry a verified editorial board byline. These classifications carry review flags. No zero before October 2013 is inferred from the category index. Later zero months require a second check for posts lacking categories. |
 | UC Santa Barbara | The [library guide](https://www.library.ucsb.edu/special-collections/ucsb-daily-nexus-and-antecedent-newspapers) points to the publisher for recent issues. The digital library returned HTTP 403 for its robots file. The [print archive](https://dailynexus.com/archives) starts in 2015, leaving a 2014 print-only gap. The [publisher taxonomy](https://dailynexus.com/wp-json/wp/v2/categories?parent=1604) places Weather under Opinion. Spanish-language Opinión and Science Opinion have separate parent sections. The collector uses HTML and rendered WordPress posts after cross-checks. Two older comparisons have the flag `legacy_difference_unverified` because a later source review encountered an access challenge. |
 | UT Austin | The [Daily Texan guide](https://guides.lib.utexas.edu/dailytexan/search) describes a collection through 2019. The repository returned HTTP 403 for its robots file. The publisher places [Firing Lines](https://thedailytexan.com/category/opinion/firing-lines/) in the Opinion section. These submissions are classified as reader letters, with open letters and explicitly headed guest pieces distinguished. The separate [30 Column](https://thedailytexan.com/category/30-column/) series contains farewell columns by departing staff. Those appearing only there retain the original section and the flag `standalone_farewell_column` for optional exclusion. One September 2018 page contains only a placeholder in the article and the public WordPress record. |
+
+## Migrated categories and signatures
+
+UC San Diego's [Editorials](https://ucsdguardian.org/category/editorials/) and
+[Op-Ed](https://ucsdguardian.org/category/op-ed/) archives contain material
+outside the main Opinion category. The collection also checks the separate
+Community Statements, Letter from the Editor and Letters to the Editor indexes.
+The publisher filed many early letters under News or Uncategorized. The collector
+checks exact phrases in titles and text through a link-only metadata search and
+reviews the first eight months of 2010 across desks. It requires evidence on
+the actual page. A passing mention of an editor is insufficient.
+
+The original category stays in `section`. A greeting and sign-off can identify a
+letter. Several letters printed under one headline stay together, with the
+signatures in reading order. The group is classified as students only if every
+letter has an identified student author. A signed exchange with multiple writers,
+including an opinion editor, is marked `signed_opinion_roundtable`. Unmarked
+commentary can still be missed.
+
+For Swarthmore, the [Op-Ed](https://swarthmorephoenix.com/category/op-ed/)
+and [Letters](https://swarthmorephoenix.com/category/review-2/letters/)
+categories supplement the main opinion listings. The Voices and Columnists indexes
+also contain features, news and reviews. A Voices item identified as an open
+letter in its published headline keeps its original labels.
+
+Expanding the category set invalidates earlier empty-month checks. The new
+checks compare the complete category listings with the publisher's dated post
+counts. A second all-post check looks for missing categories. WordPress category
+1 is usually a catch-all. The Highlander identifies it as
+[News](https://www.highlandernews.org/category/news/). The collector verifies
+the published category identity before using it in a Riverside check.
 
 ## Cornell search checks
 
