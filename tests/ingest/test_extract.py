@@ -523,3 +523,54 @@ def test_migrated_letter_mixes_paragraphs_with_unstyled_blocks():
     result = extract(SITES["ucsantacruz"], page, origin="sitemap")
     assert result["paragraphs"] == ["Dear Editor,", START, END]
     assert result["source_matches"]
+
+
+@pytest.mark.parametrize(
+    ("category", "expected"),
+    [
+        ("Mind, Body &amp;amp; Soul, Opinion, Sample Author", "Mind, Body & Soul"),
+        ("Opinion, Editor", None),
+        ("Opinion, Opinion Editor", None),
+        ("Science Opinion, Staff", "Science Opinion"),
+        ("sign of the times", "Sign of the Times"),
+    ],
+)
+def test_santa_barbara_preserves_exact_category_names(category, expected):
+    site = SITES["ucsb"]
+    page = article(
+        site.key, head=f'<meta property="article:section" content="{category}">'
+    )
+    record = extract(site, page, origin="legacy")
+    assert record["subsection"] == expected
+    assert all(c in site.sections.values() for c in record["section_labels"])
+
+
+def test_santa_barbara_distinguishes_prose_print_notes_and_withdrawal():
+    site = SITES["ucsb"]
+    first = "A version of this article appeared in the Thursday issue of the newspaper."
+    last = "Views expressed on the Opinion page do not necessarily reflect the board."
+    credits = f"<p>{first}</p><p>{last}</p>"
+    record = extract(site, article(site.key, contents=CONTENT + credits))
+    assert record["paragraphs"] == [START, END] and record["publisher_notes"] == [
+        first,
+        last,
+    ]
+    with pytest.raises(ParseError, match="missing or truncated"):
+        extract(site, article(site.key, contents=credits))
+    with pytest.raises(Excluded, match="withdrawal"):
+        extract(
+            site,
+            article(
+                site.key,
+                contents="<p>Editor’s note: This story was removed last week by the editor.</p>",
+            ),
+        )
+    with pytest.raises(Excluded, match="outside opinion"):
+        extract(
+            site,
+            article(
+                site.key,
+                head='<meta property="article:section" content="Sports, Opinion Editor">',
+            ),
+            origin="sitemap",
+        )

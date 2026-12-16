@@ -426,7 +426,11 @@ def merge_sections(site, record, sections):
             continue
         if section not in record["section_labels"]:
             record["section_labels"].append(section)
-        if not record["subsection"] and section.lower() != record["section"].lower():
+        if (
+            not record["subsection"]
+            and section.lower() != record["section"].lower()
+            and not (site.key == "ucsb" and section in {"Opinion", "Opinión"})
+        ):
             record["subsection"] = section
     byline = record["byline"] or ""
     kind = genre(
@@ -455,6 +459,13 @@ def source_check(source, paragraphs):
 
 def check_written_format(site, labels, paragraphs):
     """Exclude publisher-identified artwork and video credits, not transcripts."""
+    if len(paragraphs) == 1 and re.match(
+        r"^\*?(?:Editor['’]s note:\s*)?This (?:article|story|post|column) "
+        r"(?:has been|was) (?:removed|withdrawn|retracted|taken down)\b",
+        paragraphs[0],
+        re.IGNORECASE,
+    ):
+        raise Excluded("publisher withdrawal notice without article")
     if site.key == "ucdavis" and any(
         re.match(r"^Disclaimer:\s*\(?This cartoon is humor\b", p, re.IGNORECASE)
         for p in paragraphs
@@ -463,7 +474,7 @@ def check_written_format(site, labels, paragraphs):
             p
             for p in paragraphs
             if not re.match(
-                r"^(?:Disclaimer:|Drawn by\b|Illustrated by\b|Original:)",
+                r"^[‘’“”'\"]?(?:Disclaimer:|Drawn by\b|Illustrated by\b|Original:)",
                 p,
                 re.IGNORECASE,
             )
@@ -494,6 +505,13 @@ NOTICE_PATTERNS = {
         r"|opinion@theaggie\.org$"
     ),
     "ucr": r"Op-Eds are not edited by The Highlander|\*This is a satirical piece and is not intended",
+    "ucsb": (
+        r"(?:The )?views expressed on the opinion page do not necessarily reflect"
+        r"|A version of this (?:article|story|column) appeared in\b"
+        r"|This is a Daily Nexus online exclusive\.?$"
+        r"|This article appeared online only at dailynexus\.com"
+        r"|Got an anonymous question for AJ\? Submit (?:them )?here!$"
+    ),
     "ucsd": r"Editor['’]s note: The following is a satirical article",
     "uoregon": r"Editor['’]s note: The Daily Emerald welcomes guest viewpoints or letters to the editor",
 }
@@ -516,7 +534,12 @@ def separate_notices(site, paragraphs):
             )
             and not re.search(r"[.!?]\s+\w", p)
         )
-        if credit or (edge and pattern and re.match(pattern, p, re.IGNORECASE)):
+        if credit or (
+            edge
+            and pattern
+            and re.match(pattern, p, re.IGNORECASE)
+            and (site.key != "ucsb" or len(p) < 240)
+        ):
             notes.append(p)
         else:
             prose.append(p)
@@ -579,6 +602,20 @@ def paragraphs_from(nodes, site, title=""):
     return chunks
 
 
+def nexus_sections(site, labels):
+    """The Nexus mixes category names, slugs and author names in articleSection."""
+    found = []
+    # Match entire names before splitting any labels. Mind, Body & Soul is
+    # a single category, and Opinion Editor can be a byline.
+    for label in labels:
+        value = clean(html.unescape(label)).casefold()
+        for path, category in site.sections.items():
+            slug = path.rstrip("/").split("/")[-1].replace("-", " ")
+            if value == slug or f", {category.casefold()}, " in f", {value}, ":
+                found.append(category)
+    return unique(found)
+
+
 def classify(site, soup, info, title, label, origin, flags):
     keywords = info.get("keywords") or []
     if isinstance(keywords, str):
@@ -618,6 +655,10 @@ def classify(site, soup, info, title, label, origin, flags):
         for x in labels
         if OPINION.search(x) or x.lower() in {v.lower() for v in site.sections.values()}
     ]
+    if site.key == "ucsb":
+        targeted = nexus_sections(site, labels)
+        if targeted:
+            labels = targeted.copy()
     if not targeted and origin in {"legacy", "sitemap"}:
         if site.key == "ucsantacruz" and re.match(
             r"^Correction\s*:", title, re.IGNORECASE
@@ -654,6 +695,11 @@ def classify(site, soup, info, title, label, origin, flags):
         raise Excluded("publisher section outside opinion")
     if NON_TEXT.match(title):
         raise Excluded("non-written format")
+    if site.key == "ucsb":
+        categories = nexus_sections(site, [*labels, label])
+        section = "Opinión" if "Opinión" in categories else site.section
+        sub = next((c for c in categories if c not in {"Opinion", "Opinión"}), "")
+        return section, sub, categories
     section = next(
         (x for x in targeted if x.lower() in {"opinion", "opinions", "opinión"}),
         site.section,
@@ -671,8 +717,6 @@ def classify(site, soup, info, title, label, origin, flags):
     )
     if not sub and label.lower() != section.lower():
         sub = label
-    if not sub and site.key == "ucsb" and labels:
-        sub = next((x for x in labels if x.lower() != section.lower()), "")
     return section, sub, unique(labels + [label])
 
 

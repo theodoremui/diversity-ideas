@@ -16,9 +16,11 @@ from .extract import (
     Excluded,
     ParseError,
     build_record,
+    check_written_format,
     clean,
     merge_sections,
     paragraphs_from,
+    separate_notices,
     source_check,
     text,
 )
@@ -122,7 +124,14 @@ def rendered_article(site, item, row, listed, page, retrieved):
         raise ParseError("check article format")
     body = BeautifulSoup(item["content"]["rendered"], "lxml")
     visible = "".join(clean(body.get_text()).split())
-    paragraphs = paragraphs_from([body], site)
+    paragraphs = paragraphs_from([body], site, title)
+    if len(body.get_text().split()) > 40 + 1.15 * sum(
+        len(p.split()) for p in paragraphs
+    ):
+        raise ParseError("check incomplete rendered paragraphs")
+    check_written_format(site, labels, paragraphs)
+    source_matches = source_check(visible, paragraphs)
+    paragraphs, notes = separate_notices(site, paragraphs)
     evidence = {"datePublished": item["date"], "listing": listed}
     if item.get("modified_gmt"):
         evidence["dateModified"] = item["modified_gmt"] + "Z"
@@ -145,7 +154,8 @@ def rendered_article(site, item, row, listed, page, retrieved):
         archive=page.url,
         retrieved=retrieved,
         source_hash=digest(json.dumps(item, ensure_ascii=False, sort_keys=True)),
-        source_matches=source_check(visible, paragraphs),
+        source_matches=source_matches,
+        publisher_notes=notes,
     )
     if a["review_flags"]:
         raise ParseError("check printed article")
