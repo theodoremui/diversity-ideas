@@ -337,3 +337,28 @@ def test_archive_503_retries_respect_server_wait(db):
     ).fetchone()[0]
     assert until >= now[0] + 243
     assert db.lookup(SITE.key, URL)["next_at"] >= now[0] + 243
+
+
+def test_capture_redirect_accepts_only_the_same_permalink_without_final_slash(db):
+    process(db, index())
+    remote = wayback.host(SITE, CAP)
+    target = CAP.rstrip("/")
+    assert remote.url(target) == target
+    assert not remote.url(target + "-new")
+    row = db.lookup(SITE.key, URL)
+    page = replace(article(), url=target, redirects=(target,))
+    assert process_page(db, SITE, row, page, 2010, 2026) == "accepted"
+    a = record(db)
+    assert a["canonical_url"] == URL and a["source_archive"] == target
+
+
+def test_curly_apostrophe_in_surname_matches_straight_byline_without_rewriting_either(
+    db,
+):
+    title = "O’Connor: A different bus schedule"
+    process(db, index(title))
+    process(db, article(title, "Jo O'Connor"))
+    a = record(db)
+    assert (
+        a["byline"] == "Jo O'Connor" and a["title"] == title and a["genre"] == "column"
+    )

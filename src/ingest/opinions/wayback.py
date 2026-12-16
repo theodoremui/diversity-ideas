@@ -40,7 +40,7 @@ SUBJECT = re.compile(
     r"editorial|open letter|opinion|op-ed)\s*[:|–-]",
     re.IGNORECASE,
 )
-ARTICLE = re.compile(r"/201[234]/\d{2}/\d{2}/[a-zA-Z0-9_-]+/")
+ARTICLE = re.compile(r"/201[234]/\d{2}/\d{2}/[a-zA-Z0-9_-]+/?")
 LIST = re.compile(r"/section/opinion/(?:letters-to-the-editor/)?(?:page/\d+/)?")
 GENERIC = {"Emerald", "Daily Emerald", "Emerald Staff", "Emerald Media"}
 
@@ -72,7 +72,7 @@ class ReplaySite(Site):
             return ""
         # A closer snapshot may change the timestamp but not the publisher
         # host, scheme, permalink or section.
-        return url if original == self.target else ""
+        return url if original.rstrip("/") == self.target.rstrip("/") else ""
 
 
 def host(site, capture):
@@ -137,12 +137,15 @@ async def retrieve(client, site, row):
         row["kind"] != INDEX
         and (
             row["kind"] != "article"
-            or site.url(original) != row["url"]
+            or site.url(original).rstrip("/") != row["url"].rstrip("/")
             or not ARTICLE.fullmatch(urlsplit(original).path)
         )
     ):
         raise ParseError("capture does not match queued URL")
     delay = await client.policy(site, original)
+    if row["kind"] == "article":
+        alternate = original[:-1] if original.endswith("/") else original + "/"
+        delay = max(delay, await client.policy(site, alternate))
     if delay > remote.delay:
         remote = replace(remote, delay=delay)
     return await client.get(remote, row["series"])
@@ -152,7 +155,7 @@ def document(site, row, page):
     remote = host(site, row["series"])
     when, original, path = unpack_url(page.url)
     if (
-        remote.target != original
+        remote.target.rstrip("/") != original.rstrip("/")
         or page.status != 200
         or any(not remote.url(url) for url in page.redirects)
     ):
@@ -441,11 +444,14 @@ def save(store, site, row, page, retrieved):
         return listing(store, site, row, page, soup, path)
     if (
         row["kind"] != "article"
-        or site.url(original) != row["url"]
+        or site.url(original).rstrip("/") != row["url"].rstrip("/")
         or not ARTICLE.fullmatch(path)
     ):
         raise ParseError("capture does not match article")
-    if meta(soup, "og:url") not in {original, page.url}:
+    if meta(soup, "og:url").rstrip("/") not in {
+        original.rstrip("/"),
+        page.url.rstrip("/"),
+    }:
         raise ParseError("canonical URL disagrees with capture")
     articles = soup.select('#content article[id^="post-"]')
     if len(articles) != 1:
@@ -468,7 +474,8 @@ def save(store, site, row, page, retrieved):
         and byline
         and byline not in GENERIC
         and len(byline.split()) >= 2
-        and title.partition(":")[0].casefold() == byline.split()[-1].casefold()
+        and title.partition(":")[0].casefold().replace("’", "'")
+        == byline.split()[-1].casefold().replace("’", "'")
     )
     body = article.select(".entry-content")
     if len(body) != 1:
