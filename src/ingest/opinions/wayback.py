@@ -302,12 +302,87 @@ def original_day(box, original, when):
     }
 
 
-def credits(byline, paragraphs, flags):
+def signed_names(paragraphs, emphasized):
+    """A single credit line can contain a full roster of elected officers."""
+    if "Signed," in paragraphs:
+        signers = []
+        for p in paragraphs[paragraphs.index("Signed,") + 1 :]:
+            # The archive occasionally wraps an affiliation onto a new line.
+            if (
+                signers
+                and signers[-1].endswith(", International")
+                and re.fullmatch(r"Student (?:Association|Assn\.) Co-Director", p)
+            ):
+                signers[-1] += " " + p
+            else:
+                signers.append(p)
+        names = []
+        for line in signers:
+            name, _, role = line.partition(", ")
+            if (
+                not re.fullmatch(PRINTED_NAME, name)
+                or emerald.POSITION.search(name)
+                or not role
+                or len(role) > 130
+                or not (
+                    emerald.POSITION.search(role)
+                    or re.search(r"\b(?:VP of|PFC At Large)\b", role)
+                )
+                or re.search(r"[.!?]$|\band \d+\b", role)
+            ):
+                return []
+            names.append(name)
+        return names
+    last = paragraphs[-1]
+    if last.startswith("— "):
+        office = (
+            r"(?:ASUO (?:Senate (?:President|Ombudsperson|Treasurer)|Senator|"
+            r"Freshman Representative|President)|OAB Student Vice President)"
+        )
+        roster = [
+            re.fullmatch(rf"{office} ({PRINTED_NAME})", part)
+            for part in last[2:].split(", ")
+        ]
+        if all(roster):
+            return [m[1] for m in roster]
+    for line in emphasized:
+        if not last.endswith(line):
+            continue
+        if line not in (last, last.removeprefix("— ")) and not (
+            line.startswith("— ")
+            and last.removesuffix(line).rstrip().endswith((".", "?", "!"))
+        ):
+            continue
+        person = re.fullmatch(
+            rf"(?:— )?({PRINTED_NAME})(?:, (?:MD|former Oregon [\w ]+(?:, \d{{4}}-\d{{2}})?))?",
+            line,
+        )
+        if (
+            person
+            and person[1] not in GENERIC
+            and not emerald.POSITION.search(person[1])
+        ):
+            return [person[1]]
+    if len(paragraphs) >= 3:
+        name = paragraphs[-2]
+        if (
+            paragraphs[-3] in {"Thank you for your time,", "Sincerely,"}
+            and re.fullmatch(PRINTED_NAME, name)
+            and re.fullmatch(r"(?:Head Drum Major|GTF), [\w /-]+", last)
+        ):
+            return [name]
+        officer = re.fullmatch(rf"({PRINTED_NAME}), Former [\w ]+ Senator", name)
+        if officer and re.fullmatch(r"[\w ]+ Engineer, [\w ]+", last):
+            return [officer[1]]
+    return []
+
+
+def credits(byline, paragraphs, flags, *, letter=False, emphasized=()):
     names = individual_authors([byline]) if byline and byline not in GENERIC else []
     notes = []
     if len(paragraphs) > 1 and re.match(
         r"^(?:Editor['’]s [Nn]ote:\s*If you would like to submit a letter|"
-        r"This guest viewpoint is authored by )",
+        r"This guest viewpoint is authored by |Correction: )",
         paragraphs[-1],
         re.IGNORECASE,
     ):
@@ -318,6 +393,10 @@ def credits(byline, paragraphs, flags):
         if person and not names:
             flags.append("author_in_publisher_note")
             names = [person[1]]
+            if re.match(
+                r"ASUO student senator\b", notes[0][person.end() :], re.IGNORECASE
+            ):
+                flags.append("student_in_publisher_note")
     if not names and len(paragraphs) > 1:
         names, evidence = emerald.letter_signatures(paragraphs, PRINTED_NAME)
         flags.extend(evidence)
@@ -325,7 +404,7 @@ def credits(byline, paragraphs, flags):
         last = paragraphs[-1]
         signers = individual_authors([last])
         if re.fullmatch(
-            r"(?:Respectfully|Sincerely|In solidarity|Toward Justice and in Solidarity),",
+            r"(?:Respectfully|Sincerely|In solidarity|Toward Justice and in Solidarity|Thanks for your time),",
             paragraphs[-2],
             re.IGNORECASE,
         ) and all(
@@ -334,6 +413,14 @@ def credits(byline, paragraphs, flags):
         ):
             names = signers
             flags.append("author_in_signature")
+    if letter and len(paragraphs) > 1:
+        if not names and (names := signed_names(paragraphs, emphasized)):
+            flags.append("author_in_signature")
+            if len(names) != len(set(names)):
+                flags.append("repeated_signature")
+                names = list(dict.fromkeys(names))
+        if names == [paragraphs[-2]] and paragraphs[-1] == "Student":
+            flags.append("student_signatures")
     return names, notes
 
 
@@ -458,7 +545,9 @@ def save(store, site, row, page, retrieved):
         raise ParseError("expected one archived article")
     article = articles[0]
     title = text(article.select_one(".entry-header .entry-title"))
-    box = article.select_one(".entry-header .author-box")
+    box = article.select_one(
+        ".entry-header .author-box, .entry-header > .well.well-small"
+    )
     byline = text(box.select_one("a")) if box else ""
     evidence = original_day(box, original, when)
     labels = []
@@ -481,6 +570,7 @@ def save(store, site, row, page, retrieved):
     if len(body) != 1:
         raise ParseError("missing archived article body")
     source = "".join(clean(body[0].get_text()).split())
+    emphasized = [text(e) for e in body[0].select("p > em, p > strong") if text(e)]
     paragraphs = paragraphs_from(body, site, title)
     matched = source_check(source, paragraphs)
     if matched:
@@ -499,7 +589,31 @@ def save(store, site, row, page, retrieved):
         labels.append(explicit[0][:-1].strip())
     if signed:
         flags.append("signed_column")
-    authors, notes = credits(byline, paragraphs, flags)
+    authors, notes = credits(
+        byline,
+        paragraphs,
+        flags,
+        letter=section == LETTERS or title.startswith("Letter:"),
+        emphasized=emphasized,
+    )
+    if (
+        not authors
+        and section == LETTERS
+        and byline == "Emerald"
+        and title.startswith("Letter:")
+        and len(paragraphs) >= 3
+        and paragraphs[-2].endswith((".", "!", "?"))
+        and len(paragraphs[-2].split()) >= 4
+        and len(paragraphs[-1].split()) == 2
+        and re.fullmatch(PRINTED_NAME, paragraphs[-1])
+        and not emerald.POSITION.search(paragraphs[-1])
+        and not re.search(
+            r"\b(?:Council|Board|Sports|Office|Party|Team|Services|Staff|Emerald|Club|Society|Senate|Department|Association|Union|Committee)\b",
+            paragraphs[-1],
+        )
+    ):
+        authors = [paragraphs[-1]]
+        flags.append("standalone_letter_signature")
     a = build_record(
         site,
         original=original,

@@ -379,3 +379,72 @@ def test_embed_in_mixed_desk_is_not_a_failed_opinion_article_unless_labeled(db, 
     )
     with pytest.raises(ParseError if label else Excluded):
         process(db, p)
+
+
+@pytest.mark.parametrize(
+    ("closing", "expected"),
+    [
+        (
+            "<p>Thanks for your time,</p><p><strong>Jordan Lloyd</strong></p>",
+            ["Jordan Lloyd"],
+        ),
+        ("<p><em>— Jamie Monroe, MD</em></p>", ["Jamie Monroe"]),
+        (
+            "<p>— ASUO Senator K.J. Brown, ASUO Senator Tory Gardner</p>",
+            ["K.J. Brown", "Tory Gardner"],
+        ),
+        ("<p>— ASUO Senator K.J. Brown, other representatives</p>", []),
+        (
+            "<p>Signed,</p><p>Jay Barton, ASUO Chair, International</p><p>Student Assn. Co-Director</p><p>Pat Callas, Program VP of Arts</p>",
+            ["Jay Barton", "Pat Callas"],
+        ),
+        ("<p>Signed,</p><p>Jay Barton, ASUO Chair</p><p>and 20 more</p>", []),
+        ("<p>See you next week.</p><p>City Council</p>", []),
+    ],
+)
+def test_archive_letter_signatures_are_distinct_from_house_account(
+    db, closing, expected
+):
+    p = article(end=closing)
+    p.body = p.body.replace(b'class="author-box"', b'class="well well-small"')
+    process(db, p)
+    a = record(db)
+    assert a["authors"] == expected and a["byline"] == "Emerald"
+
+
+def test_archive_correction_preserved_separately_from_letter(db):
+    process(
+        db,
+        article(
+            end="<p>Sincerely,</p><p>Nandi Banerjee</p><p><strong>Correction:</strong> The meeting starts at six.</p>"
+        ),
+    )
+    a = record(db)
+    assert a["publisher_notes"] == ["Correction: The meeting starts at six."]
+    assert a["authors"] == ["Nandi Banerjee"] and "Correction:" not in a["body"]
+
+
+def test_multiple_printed_roles_for_one_signer_keep_both_rows(db):
+    p = article(
+        end="<p>Signed,</p><p>Joan Gomez, ASUO President</p><p>Jack Moore, Club Secretary</p><p>Joan Gomez, Finance Chair</p>"
+    )
+    process(db, p)
+    a = record(db)
+    assert a["authors"] == ["Joan Gomez", "Jack Moore"]
+    assert (
+        "repeated_signature" in a["review_flags"] and a["body"].count("Joan Gomez") == 2
+    )
+
+
+@pytest.mark.parametrize(
+    ("signature", "names"), [("Taylor Roy", ["Taylor Roy"]), ("City Council", [])]
+)
+def test_standalone_signature_requires_publisher_letter_card(db, signature, names):
+    title = "Letter: Winter hours"
+    path = LIST + "letters-to-the-editor/"
+    p = index(title, heading="Letters to the Editor")
+    process(db, replace(p, url=path))
+    process(db, article(title, end=f"<p>{signature}</p>"))
+    a = record(db)
+    assert a["authors"] == names
+    assert ("standalone_letter_signature" in a["review_flags"]) == bool(names)
