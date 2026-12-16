@@ -184,6 +184,10 @@ def test_aggie_contributors_in_contacts_and_biographies():
     assert out["genre"] == "satire" and out["publisher_notes"] == [contact]
     assert out["paragraphs"] == [START, END]
     assert "author_in_publisher_note" in out["review_flags"]
+    credits = [contact, "Graphic by Jamie Test", "Photo by Taylor Example"]
+    out = read("</p><p>".join(credits))
+    assert out["paragraphs"] == [START, END] and out["publisher_notes"] == credits
+    assert out["authors"] == ["LUIS PÉREZ"]
     bio = "JANE DOE is a fourth-year music major."
     out = read(bio)
     assert out["authors"] == ["JANE DOE"] and out["author_type"] == "student"
@@ -1085,6 +1089,55 @@ def test_publisher_notices_supply_genre_or_republication_evidence(
     assert a["genre"] == expected
     if key == "swarthmore":
         assert "possible_syndication" in a["review_flags"]
+
+
+@pytest.mark.parametrize(
+    ("key", "notice"),
+    [
+        ("cornell", "Share this: EmailShare on Tumblr"),
+        ("cornell", "Click Here to Read the Previous Part"),
+        (
+            "cornell",
+            "Curious about Cornelliana? Submit your questions to ask@cornellsun.com.",
+        ),
+        ("swarthmore", "Please support student journalism."),
+        ("swarthmore", "Artwork by Alex Test"),
+        ("ucdavis", "Graphic by Alex Test"),
+        ("ucsb", "Submit your questions to online@dailynexus.com!"),
+        (
+            "dartmouth",
+            "Submissions may be sent to both opinion@thedartmouth.com and editor@thedartmouth.com. Submissions will receive a response within three business days.",
+        ),
+        (
+            "upenn",
+            "Have opinions of your own you would like to share? Submit a guest column.",
+        ),
+        (
+            "uoregon",
+            "Think you found something worthy of Take a Minute? Hit me up on Twitter!",
+        ),
+    ],
+)
+def test_template_prompts_and_image_credits_are_notes(key, notice):
+    page = article(key, contents=CONTENT + f"<p>{notice}</p>")
+    row = extract(SITES[key], page)
+    assert row["paragraphs"] == [START, END]
+    assert notice in row["publisher_notes"]
+    assert "possible_boilerplate" not in row["review_flags"]
+
+
+def test_credit_does_not_turn_a_withdrawal_notice_into_an_article():
+    notice = (
+        "<p>On March 4, The California Aggie published a Guest Opinion entitled "
+        "“The garden vote.” The vote was misreported and the article has been removed.</p>"
+        "<p>Graphic by Alex Test</p>"
+    )
+    with pytest.raises(Excluded, match="withdrawal"):
+        extract(SITES["ucdavis"], article("ucdavis", contents=notice))
+    actual = "<p>Graphic by Alex Test shows why we need additional funding.</p>"
+    row = extract(SITES["ucdavis"], article("ucdavis", contents=actual + notice))
+    assert "shows why" in row["body"] and len(row["paragraphs"]) == 2
+    assert row["publisher_notes"] == ["Graphic by Alex Test"]
 
 
 def test_emerald_author_in_notice_is_not_a_printed_byline():

@@ -1097,6 +1097,7 @@ AGGIE_CONTACT = (
 )
 AGGIE_REACH = rf"({PRINTED_NAME}) can be reached at \S+@\S+\.\S+$"
 AGGIE_CREDIT = rf"(?:Reach|Contact|E-?mail) ({PRINTED_NAME}) at \S+@\S+\.\S+$"
+AGGIE_ART = re.compile(rf"(?:Photo|Graphic|Illustration) by {PRINTED_NAME}\.?")
 AGGIE_SENIOR_NOTE = (
     r"This column is (?:a )?part of our (\d{4}) Senior Issue\. "
     r"The rest of the issue can be found\s*here\.$"
@@ -1318,15 +1319,28 @@ def gazette_text(line):
     return GAZETTE_BYTES.sub(decode, GAZETTE_BYTES.sub(decode, line))
 
 
-def check_written_format(site, labels, paragraphs):
-    """Exclude publisher-identified artwork and video credits, not transcripts."""
-    if len(paragraphs) == 1 and re.match(
+def withdrawal_notice(site, paragraphs):
+    """A single publisher notice can survive alongside a standalone credit."""
+    if len(paragraphs) != 1:
+        return False
+    if re.match(
         r"^\*?(?:Editor['’]s note:\s*)?This (?:article|story|post|column) "
         r"(?:has been|was) (?:removed|withdrawn|retracted|taken down)\b",
         paragraphs[0],
         re.IGNORECASE,
     ):
-        raise Excluded("publisher withdrawal notice without article")
+        return True
+    return site.key == "ucdavis" and bool(
+        re.fullmatch(
+            r"On [A-Z][a-z]+ \d{1,2}, The California Aggie published "
+            r"a Guest Opinion entitled .{1,500}the article has been removed\.",
+            paragraphs[0],
+        )
+    )
+
+
+def check_written_format(site, labels, paragraphs):
+    """Exclude publisher-identified artwork and video credits, not transcripts."""
     if (
         site.key == "dartmouth"
         and len(paragraphs) == 1
@@ -1512,19 +1526,29 @@ def emerald_guest_credit(paragraphs):
 # Anchored, site-specific notices rather than general rules about short prose.
 # Preserve the publisher's own wording, separate from the research text.
 NOTICE_PATTERNS = {
-    "cornell": r"The (?:Cornell Daily )?Sun is interested in publishing a broad",
+    "cornell": (
+        r"The (?:Cornell Daily )?Sun is interested in publishing a broad"
+        r"|Curious about Cornelliana\?.{0,100}Submit your questions to \S+@cornellsun\.com\."
+        r"(?: Ezra[’']s Oracle appears .{0,65}\.)?$"
+    ),
     "dartmouth": (
         r"(?:Opinion columns|Guest columns|Guest articles|Letters to the Editor) represent "
         r"the views of their author\(s\), which are not necessarily those of The Dartmouth\.$"
         r"|This article is featured in the \d{4} [\w’' -]{1,55} Special Issue\.$"
+        r"|Submissions(?: and questions)? may be sent to both opinion@thedartmouth\.com "
+        r"and editor@thedartmouth\.com\. Submissions will receive a response within three business days\.$"
     ),
-    "upenn": r"Editorials represent the majority view of members of The Daily Pennsylvanian Editorial Board.{0,360}letters@thedp\.com\.?$",
+    "upenn": (
+        r"Editorials represent the majority view of members of The Daily Pennsylvanian Editorial Board.{0,360}letters@thedp\.com\.?$"
+        r"|Have opinions of your own you would like to share\? Submit a guest column\.$"
+    ),
     "swarthmore": (
         r"(?:Editor['’]s note: )?The opinions expressed in this article are solely the author['’]s and do not reflect"
         r"|Staff Editorial$"
         r"|Editor['’]s note: For this regular column,.{0,380}for clarity and syntax only\.$"
         r"|The Gazette (?:now features|features|is starting) .{0,100}student radio station WSRN\..{0,200}on 91\.5 FM\.$"
         r"|You can also download the mp3\.$"
+        r"|Please support student journalism\.$"
         r"|Letters to the editor reflect the views of their writers and not those of the Phoenix staff or Editorial Board\. "
         r"The Phoenix does not edit letter submissions for content or factual accuracy\.$"
         r"|Editor['’]s note: This article was initially published in The Daily Gazette,.{0,210}about the DG\.$"
@@ -1547,6 +1571,7 @@ NOTICE_PATTERNS = {
         r"|This article appeared online only at dailynexus\.com"
         r"|This article appeared on page \d+ of the .{1,60} print edition of the Nexus\.$"
         r"|Got an anonymous question for AJ\? Submit (?:them )?here!$"
+        r"|Submit your questions to online@dailynexus\.com!$"
     ),
     "ucsd": (
         r"Editor['’]s note: The following is a satirical article"
@@ -1556,6 +1581,8 @@ NOTICE_PATTERNS = {
     ),
     "uoregon": (
         r"Editor['’]s note: The Daily Emerald welcomes guest viewpoints or letters to the editor"
+        r"|Take a Minute is a daily post that will catch you up (?:on )?Internet happenings on campus and around the world\.$"
+        r"|Think you found something worthy of (?:the next )?Take a Minute\? Hit (?:us|me) up on Twitter!$"
         r"|Editor['’]s note: The following student-written op-ed, submitted to the Emerald,.{0,320}across college campuses\.$"
         rf"|{EMERALD_WRITER}|{EMERALD_STUDENTS}|{EMERALD_SUBMISSION}|{EMERALD_NAMED}"
     ),
@@ -1572,8 +1599,22 @@ def separate_notices(site, paragraphs):
     """Return prose and edge notices in source order. Keep author bios in prose."""
     pattern = NOTICE_PATTERNS.get(site.key)
     prose, notes = [], []
+    end = len(paragraphs)
+    if site.key == "ucdavis":
+        # The closing contact line can precede both graphic and photo credits.
+        while end and AGGIE_ART.fullmatch(paragraphs[end - 1]):
+            end -= 1
     for i, p in enumerate(paragraphs):
-        edge = i < 2 or i >= len(paragraphs) - 2
+        edge = i < 2 or i >= end - 2
+        # Part navigation sometimes comes before several faculty bios. An
+        # exact label can be separated without deleting a prose hyperlink.
+        if site.key == "cornell" and re.fullmatch(
+            r"Click Here to Read the (?:Next|Previous) Part|Share this:\s*Email\s*Share on Tumblr",
+            p,
+            re.IGNORECASE,
+        ):
+            notes.append(p)
+            continue
         if site.key == "dartmouth" and i >= len(paragraphs) - 2:
             # The disclaimer is sometimes appended to the author's bio, even
             # without a space. Preserve the biography and its punctuation.
@@ -1583,7 +1624,7 @@ def separate_notices(site, paragraphs):
                 notes.append(tail[1])
                 continue
         credit = (
-            site.key == "ucsd"
+            site.key in {"ucsd", "swarthmore"}
             and i >= len(paragraphs) - 2
             and len(p) < 140
             and re.match(
@@ -1592,9 +1633,9 @@ def separate_notices(site, paragraphs):
                 re.IGNORECASE,
             )
             and not re.search(r"[.!?]\s+\w", re.sub(r"\b[A-Z]\. ", "", p))
-        )
+        ) or (site.key == "ucdavis" and AGGIE_ART.fullmatch(p))
         contact = (
-            (site.key == "ucdavis" and i >= len(paragraphs) - 2 and aggie_contact(p))
+            (site.key == "ucdavis" and i >= end - 2 and aggie_contact(p))
             or (
                 site.key == "uoregon"
                 and i == len(paragraphs) - 1
@@ -3248,6 +3289,8 @@ def extract(
     check_written_format(site, labels, paragraphs)
     source_matches = source_check(source, paragraphs)
     paragraphs, notes = separate_notices(site, paragraphs)
+    if withdrawal_notice(site, paragraphs):
+        raise Excluded("publisher withdrawal notice without article")
     if reason := media_only(site.key, title, labels, medium, paragraphs, notes):
         raise Excluded(reason)
     if medium in {"video", "episode"} and (
