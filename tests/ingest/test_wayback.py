@@ -776,3 +776,29 @@ def test_credit_in_past_tense_on_newer_guest_letter(db):
     a = record(db)
     assert a["genre"] == "letter" and a["authors"] == ["Jo Lee"]
     assert a["publisher_notes"] == [credit]
+
+
+def test_pre_transition_satire_requires_an_identified_category(db):
+    page = first_layout(
+        day="April 26, 2011", classes="category-opinion category-shallot"
+    )
+    earlier = replace(
+        page,
+        url=page.url.replace("/2012/", "/2011/"),
+        body=page.body.replace(b"/2012/", b"/2011/"),
+    )
+    original = wayback.unpack_url(earlier.url)[1]
+    with db.change():
+        db.enqueue(
+            SITE, original, priority=16, exclusion="outside reviewed archive layout"
+        )
+        wayback.queue(db, SITE, earlier.url)
+    row = db.lookup(SITE.key, SITE.url(original))
+    assert row["status"] == "queued" and row["series"] == earlier.url
+    assert process_page(db, SITE, row, earlier, 2010, 2026) == "accepted"
+    a = db.article(db.lookup(SITE.key, SITE.url(original))["article_id"])
+    integrity(a)
+    assert a["genre"] == "satire" and a["section"] == "Shallot"
+    assert a["published"] == "2011-04-26"
+    with pytest.raises(ParseError):
+        wayback.unpack_url(earlier.url.replace("/2011/", "/2009/"))

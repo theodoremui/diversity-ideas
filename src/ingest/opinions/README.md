@@ -52,8 +52,9 @@ approved HTTPS replay URL per line in a private text file. For example,
 `https://web.archive.org/web/20130404234301/http://dailyemerald.com/section/opinion/letters-to-the-editor/`.
 After the Oregon pilot, run `uv run python -m src.ingest.opinions queue-web captures.txt`,
 then `uv run python -m src.ingest.opinions resume --school uoregon`.
-Only the historical opinion indexes and dated article paths on this publisher
-are supported. Each article needs independent publication evidence and an
+The opinion indexes can link to earlier issues. Only dated article paths on
+this publisher between 2010 and 2014 are eligible. Each article needs
+independent publication evidence and an
 opinion label or a signed column in a matching index. The queue checks both
 hosts' access directives, preserves the replay citation and uses the original
 publisher URL for identity. A capture timestamp cannot supply a publication day.

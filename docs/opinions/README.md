@@ -217,6 +217,9 @@ mixed other desks into those pages. A Community card alone cannot establish
 opinion status. In the older category layout, the heading, the card's
 Opinion category and the requested subcategory must agree. These pages
 include dedicated indexes for columns, editorials, letters and Shallot.
+The Shallot category identifies satire. When a matched archived article
+retains a specific desk, `archive_desk_check` records the comparison and
+`archived_desks` in the evidence preserves the labels.
 In the later layout the collector checks for an explicit genre, a match under
 Letters or Opinion, or a column with the same post ID, headline and signed
 surname. On matched Community pages the paper also identifies guest writers

@@ -41,7 +41,7 @@ SUBJECT = re.compile(
     r"editorial|open letter|opinion|op-ed)\s*[:|–-]",
     re.IGNORECASE,
 )
-ARTICLE = re.compile(r"/201[234]/\d{2}/\d{2}/[a-zA-Z0-9_-]+/?")
+ARTICLE = re.compile(r"/201[0-4]/\d{2}/\d{2}/[a-zA-Z0-9_-]+/?")
 DESKS = {
     "letters-to-the-editor": LETTERS,
     "column": "Column",
@@ -144,6 +144,16 @@ def queue(store, site, capture, *, parent="", section="", exclusion=""):
             priority=16,
             exclusion=exclusion,
         )
+        if not exclusion:
+            # A reviewed category can now include posts originally skipped
+            # because they used the preceding template.
+            store.db.execute(
+                """UPDATE urls SET series=?,status='queued',reason=''
+                   WHERE school=? AND url=? AND kind='article' AND priority=16
+                     AND status='excluded' AND reason='outside reviewed archive layout'
+                     AND attempts=0 AND article_id IS NULL""",
+                (capture, site.key, site.url(original)),
+            )
         # An explicit catalogue timestamp is more precise than the time
         # embedded in navigation links on a page archived on a different day.
         if not parent:
@@ -714,7 +724,9 @@ def legacy_header(article):
     return title, meta, author, subjects
 
 
-def migrated_copy(store, site, row, title, evidence, paragraphs, page, retrieved):
+def migrated_copy(
+    store, site, row, title, evidence, paragraphs, page, retrieved, labels=()
+):
     """Match a moved article by its heading, publication window and body.
 
     The migrated feed sometimes shifts displayed dates by one day. Keep both
@@ -766,6 +778,15 @@ def migrated_copy(store, site, row, title, evidence, paragraphs, page, retrieved
         archived_permalink=evidence["url"],
     )
     flags = set(other["review_flags"]) | {"archive_date_check"}
+    desks = [name for name in labels if name in DESKS.values()]
+    if desks:
+        original["archived_desks"] = desks
+        flags.add("archive_desk_check")
+        other["section_labels"] = list(
+            dict.fromkeys([*other["section_labels"], *desks])
+        )
+        if not other["subsection"] and other["genre"] == "opinion":
+            other["subsection"] = desks[0]
     if sequence_hash:
         original["archived_words_hash"] = sequence_hash
         flags.add("changed_archive_slug")
@@ -796,7 +817,11 @@ def migrated_copy(store, site, row, title, evidence, paragraphs, page, retrieved
         flags.update(["author_in_bio", "archived_submission", "guest_submission"])
         other["subsection"] = other["subsection"] or "Guest Viewpoint"
     other["review_flags"] = sorted(flags)
-    if flags & {"author_in_archived_byline", "archived_submission"}:
+    if flags & {
+        "author_in_archived_byline",
+        "archived_submission",
+        "archive_desk_check",
+    }:
         merge_sections(site, other, [])
     other["extraction_status"] = "review"
     other["date_evidence"] = json.dumps(original, sort_keys=True, ensure_ascii=False)
@@ -821,6 +846,19 @@ def check_dates(article, evidence):
     capture = evidence.get("archived_source") if migrated else article["source_archive"]
     when, original, _ = unpack_url(capture or "")
     day = original_day(evidence.get("archive_dateline", ""), original, when)
+    if "archive_desk_check" in flags or "archived_desks" in evidence:
+        desks = evidence.get("archived_desks")
+        if (
+            not migrated
+            or "archive_desk_check" not in flags
+            or not isinstance(desks, list)
+            or not desks
+            or any(
+                d not in DESKS.values() or d not in article["section_labels"]
+                for d in desks
+            )
+        ):
+            raise ValueError("archived desk evidence mismatch")
     if "changed_archive_slug" in flags or "archived_words_hash" in evidence:
         sequence = word_sequence(article["body"])
         if (
@@ -922,7 +960,7 @@ def save(store, site, row, page, retrieved):
     matched = source_check(source, paragraphs)
     if matched:
         alias = migrated_copy(
-            store, site, row, title, evidence, paragraphs, page, retrieved
+            store, site, row, title, evidence, paragraphs, page, retrieved, labels
         )
         if alias:
             return alias

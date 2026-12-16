@@ -278,7 +278,7 @@ def genre(title, subsection, byline, notices=()):
     ):
         return "satire"
     if (
-        subsection.casefold() in {"humor", "satire"}
+        subsection.casefold() in {"humor", "satire", "shallot"}
         or re.match(r"^(?:humor|satire)\s*:", title, re.IGNORECASE)
         or any(
             re.search(
