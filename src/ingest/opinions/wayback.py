@@ -63,7 +63,7 @@ GENERIC = {
     "Freelance",
 }
 GUEST_CREDIT = re.compile(
-    rf"^(?:Editor['’]s [Nn]ote: )?This guest viewpoint is authored by "
+    rf"^(?:Editor['’]s [Nn]ote: )?This guest viewpoint (?:is|was) authored by "
     rf"(?:(freshman|sophomore|junior|senior) )?({PRINTED_NAME}), "
 )
 STUDENT_COMMENTARY = re.compile(
@@ -335,14 +335,16 @@ def original_day(box, original, when):
         r"([A-Z][a-z]{2,8})\.? (\d\d?)(?:, (\d{4}))? at \d{1,2}:\d\d [ap]m\.?$",
         displayed,
     )
-    if (
-        not match
-        or issued.strftime("%A") != match[1]
-        or not issued.strftime("%B").startswith(match[2])
-        or issued.day != int(match[3])
-        or (match[4] and str(issued.year) != match[4])
-        or when.date() < issued
-    ):
+    full = f"{issued:%B} {issued.day}, {issued.year}"
+    printed = re.fullmatch(rf"(?:By .{{1,160}} )?Published {full}", displayed)
+    abbreviated = (
+        match
+        and issued.strftime("%A") == match[1]
+        and issued.strftime("%B").startswith(match[2])
+        and issued.day == int(match[3])
+        and (not match[4] or str(issued.year) == match[4])
+    )
+    if when.date() < issued or not (printed or abbreviated):
         raise ParseError("archived dateline disagrees with permalink or capture")
     return {
         "url": day,
@@ -593,7 +595,9 @@ def archived_credit(record, dateline):
         or record["genre"] not in {"editorial", "opinion", "column"}
     ):
         return ""
-    match = re.match(rf"^Posted by ({PRINTED_NAME}) on \w+day,", dateline)
+    match = re.match(rf"^Posted by ({PRINTED_NAME}) on \w+day,", dateline) or re.match(
+        rf"^By ({PRINTED_NAME}) Published [A-Z][a-z]+ \d\d?, \d{{4}}$", dateline
+    )
     if not match or match[1] in GENERIC:
         return ""
     name = match[1]
@@ -656,6 +660,58 @@ def remove_navigation(body):
         raise ParseError("unrecognized text in archived related links")
     panel.decompose()
     return True
+
+
+def remove_legacy_footer(body):
+    """Drop a trailing series of topic links and the older sharing widget."""
+    share = body.select_one(":scope > div.snap_nopreview.sharing.robots-nocontent")
+    if share and text(share.select_one(".sharing_label")) == "Share this:":
+        share.decompose()
+    last = body.find_all(recursive=False)
+    if (
+        not last
+        or last[-1].name != "p"
+        or not text(last[-1]).startswith("Related topics:")
+    ):
+        return
+    topics = last[-1]
+    links = topics.select("a[href]")
+    if (
+        not links
+        or not all(
+            "tag" in link.get("rel", [])
+            and (match := CAPTURE.fullmatch(link["href"]))
+            and match[3].startswith("/topics/")
+            for link in links
+        )
+        or "".join(text(topics).split())
+        != "Relatedtopics:" + ",".join("".join(text(link).split()) for link in links)
+    ):
+        raise ParseError("unrecognized archived topic links")
+    topics.decompose()
+
+
+def legacy_header(article):
+    """The early template gives a full date and post categories on the story."""
+    classes = set(article.get("class", []))
+    if not (
+        {"post", "type-post", "status-publish", "single", article["id"]} <= classes
+        and re.fullmatch(r"post-\d+", article["id"])
+    ):
+        raise ParseError("unexpected archived post container")
+    title = text(article.select_one(":scope > .entry-title"))
+    meta = article.select_one(":scope > .entry-meta")
+    if not meta or len(meta.select(".timestamp .entry-date")) != 1:
+        raise ParseError("missing archived dateline")
+    author = text(meta.select_one(".byline .author"))
+    day = text(meta.select_one(".timestamp .entry-date"))
+    if text(meta) != (f"By {author} " if author else "") + f"Published {day}":
+        raise ParseError("ambiguous archived dateline")
+    subjects = []
+    if "category-opinion" in classes:
+        subjects = [v for k, v in DESKS.items() if "category-" + k in classes]
+        subjects.append("Opinion")
+    return title, meta, author, subjects
 
 
 def migrated_copy(store, site, row, title, evidence, paragraphs, page, retrieved):
@@ -826,26 +882,38 @@ def save(store, site, row, page, retrieved):
         or any(value.rstrip("/") not in targets for value in identity)
     ):
         raise ParseError("canonical URL disagrees with capture")
-    articles = soup.select('#content article[id^="post-"]')
+    articles = soup.select(
+        '#content article[id^="post-"], #content > div.post[id^="post-"]'
+    )
     if len(articles) != 1:
         raise ParseError("expected one archived article")
     article = articles[0]
-    title = text(article.select_one(".entry-header .entry-title"))
-    box = article.select_one(
-        ".entry-header .author-box, .entry-header > .well.well-small"
-    )
-    byline = text(box.select_one("a")) if box else ""
+    legacy = article.name == "div"
+    if legacy:
+        title, box, byline, subjects = legacy_header(article)
+    else:
+        title = text(article.select_one(".entry-header .entry-title"))
+        box = article.select_one(
+            ".entry-header .author-box, .entry-header > .well.well-small"
+        )
+        byline = text(box.select_one("a")) if box else ""
+        subjects = []
     evidence = original_day(box, original, when)
     labels = matched_labels(store, site, row, article, title)
     flags = ["web_archive"]
-    section = labels[0] if labels else ""
-    if section:
+    if labels:
         flags.append("archive_card_match")
+    if subjects:
+        flags.append("archive_post_categories")
+        labels = list(dict.fromkeys([*subjects, *labels]))
+    section = labels[0] if labels else ""
     explicit = SUBJECT.match(title)
     signed = section == "Community" and signed_heading(title, byline)
     body = article.select(".entry-content")
     if len(body) != 1:
         raise ParseError("missing archived article body")
+    if legacy:
+        remove_legacy_footer(body[0])
     if remove_navigation(body[0]):
         flags.append("archived_navigation_removed")
     source = "".join(clean(body[0].get_text()).split())

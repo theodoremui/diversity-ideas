@@ -223,8 +223,9 @@ surname. On matched Community pages the paper also identifies guest writers
 in explicit credits. An institutional position requires an Emerald byline,
 an “Our Stance” or election recommendation heading and corresponding
 language in the article. The author type remains unknown unless the source
-identifies the board. The collector compares the visible weekday, month and day to the dated
-permalink. When a newer edition has moved, a matching title and slug,
+identifies the board. The collector compares a full publication date or
+the visible weekday, month and day to the dated permalink. When a newer
+edition has moved, a matching title and slug,
 a date within one day and at least 85% shared five-word sequences in both
 versions link the old URL to one article. When the slug has changed, the
 same title and publication window must be accompanied by at least 50 words
@@ -237,6 +238,11 @@ If migration left only a house account, the credited name printed with the
 archived dateline can supply the author. The original line is retained in
 `date_evidence`, and `author_in_archived_byline` marks that source. This
 rule leaves named authors and the current byline intact.
+The quality table counts an older Emerald timestamp pattern under
+`fixed_import_time`. Both machine-readable publication fields show 22:00 UTC
+on many pages through 2018. The flag alone leaves the date unchanged.
+`archive_date_check` counts articles with a matched earlier publication date,
+including those where both editions agree. An article can have both flags.
 These selected captures leave gaps. Automated checks for empty months begin in
 November 2014, when regular coverage resumes. The generic Archives category
 alone cannot establish a post's subject.

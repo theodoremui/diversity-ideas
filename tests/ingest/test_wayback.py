@@ -690,3 +690,89 @@ def test_embedded_navigation_requires_a_complete_related_link_block(db):
     assert "Transit" not in a["body"] and "Related" not in a["body"]
     assert a["publisher_notes"] == ["Follow Jo Lee on Twitter @example"]
     assert "archived_navigation_removed" in a["review_flags"]
+
+
+def first_layout(day="April 26, 2012", classes="category-opinion category-column"):
+    p = CAP.replace("2013/01/24", "2012/04/26")
+    return document(
+        p,
+        f"""
+        <link rel="canonical" href="{p}">
+        <div id="post-9" class="post-9 post type-post status-publish single {classes}">
+          <h2 class="entry-title">A better bus ride</h2>
+          <div class="entry-meta">
+            <div class="byline">By <span class="author"><a>Jo Lee</a></span></div>
+            <div class="timestamp">Published <span class="entry-date">{day}</span></div>
+          </div>
+          <div class="entry-content">
+            <p>Late buses take students home safely.</p>
+            <p>We can afford the additional service.</p>
+            <div class="snap_nopreview sharing robots-nocontent"><ul>
+              <li class="sharing_label">Share this:</li><li>Share by email</li>
+            </ul></div>
+            <p>Related topics: <a rel="tag" href="{BASE}{PUBLISHER}/topics/buses/">Buses</a>,
+            <a rel="tag" href="{BASE}{PUBLISHER}/topics/town/">Town</a></p>
+          </div>
+          <div>About Jo Lee</div>
+        </div>""",
+    )
+
+
+def test_original_emerald_article_checks_full_day_and_embedded_category(db):
+    p = first_layout()
+    original = SITE.url(wayback.unpack_url(p.url)[1])
+    with db.change():
+        wayback.queue(db, SITE, p.url)
+    row = db.lookup(SITE.key, original)
+    with pytest.raises(ParseError, match="dateline"):
+        process_page(db, SITE, row, first_layout("April 25, 2012"), 2010, 2026)
+    with pytest.raises(Excluded):
+        process_page(db, SITE, row, first_layout(classes="category-news"), 2010, 2026)
+    with pytest.raises(ParseError, match="topic links"):
+        process_page(
+            db,
+            SITE,
+            row,
+            replace(p, body=p.body.replace(b"Town</a>", b"Town</a> actual prose")),
+            2010,
+            2026,
+        )
+    assert process_page(db, SITE, row, p, 2010, 2026) == "accepted"
+    a = db.article(db.lookup(SITE.key, original)["article_id"])
+    integrity(a)
+    assert a["authors"] == ["Jo Lee"]
+    assert a["published"] == "2012-04-26" and a["genre"] == "column"
+    assert a["section_labels"] == ["Column", "Opinion"]
+    assert a["paragraphs"] == [
+        "Late buses take students home safely.",
+        "We can afford the additional service.",
+    ]
+
+
+def test_import_clock_only_marks_the_two_matching_machine_readable_fields():
+    from src.ingest.opinions.extract import publication
+
+    fixed = "2011-10-23T22:00:00+00:00"
+    fields = {
+        "dateline": "October 23, 2011",
+        "published_time": fixed,
+        "datePublished": fixed,
+    }
+    flags = []
+    assert publication(SITE, fields, flags) == ("2011-10-23", "dateline")
+    assert flags == ["fixed_import_time"]
+    for site, other in [
+        (SITES["ucsd"], fields),
+        (SITE, dict(fields, published_time=fixed.replace("22:", "21:"))),
+    ]:
+        flags = []
+        publication(site, other, flags)
+        assert "fixed_import_time" not in flags
+
+
+def test_credit_in_past_tense_on_newer_guest_letter(db):
+    credit = "This guest viewpoint was authored by Jo Lee, coordinator at the city transit commission."
+    process(db, article(end=f"<p>{credit}</p>"))
+    a = record(db)
+    assert a["genre"] == "letter" and a["authors"] == ["Jo Lee"]
+    assert a["publisher_notes"] == [credit]

@@ -215,6 +215,18 @@ def publication(site: Site, evidence, flags):
         flags.append("uncertain_date")
     if source == "url":
         flags.append("url_date")
+    # An older Emerald import sets both machine-readable fields to the
+    # same UTC hour throughout the year. The clock alone cannot establish
+    # a correction. Keep the publisher's day pending contemporary evidence.
+    if (
+        site.key == "uoregon"
+        and re.fullmatch(
+            r"201[0-8]-\d\d-\d\dT22:00:00(?:\+00:00|Z)",
+            str(evidence.get("datePublished", "")),
+        )
+        and evidence["datePublished"] == evidence.get("published_time")
+    ):
+        flags.append("fixed_import_time")
     if not FIRST <= int(chosen[:4]) <= LAST or chosen > today().isoformat():
         raise Excluded(
             "future publication"

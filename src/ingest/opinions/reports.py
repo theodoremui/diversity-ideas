@@ -179,6 +179,8 @@ def coverage_tables(store, groups, as_of, audited=()):
             "missing_byline": not a["byline"],
             "uncertain_date": a["date_precision"] != "day",
             "conflicting_dates": "conflicting_dates" in a["review_flags"],
+            "fixed_import_time": "fixed_import_time" in a["review_flags"],
+            "archive_date_check": "archive_date_check" in a["review_flags"],
             "confirmed_clock_offsets": bool(
                 json.loads(a["date_evidence"]).get("local_clock_fields")
             ),
@@ -274,6 +276,8 @@ def coverage_tables(store, groups, as_of, audited=()):
                             "missing_byline",
                             "uncertain_date",
                             "conflicting_dates",
+                            "fixed_import_time",
+                            "archive_date_check",
                             "confirmed_clock_offsets",
                             "possible_omission",
                             "possible_syndication",
