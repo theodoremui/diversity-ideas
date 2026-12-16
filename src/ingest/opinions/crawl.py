@@ -849,6 +849,37 @@ async def step(store, client, site, row, start, end, since=""):
         return outcome, ""
 
 
+def preserve_outage(db, site, recent, now):
+    """Keep a run of connection failures resumable, including exhausted URLs."""
+    ids = {uid for _, uid in recent}
+    slots = ",".join("?" for _ in ids)
+    rows = db.execute(
+        f"""SELECT * FROM urls WHERE school=? AND id IN ({slots})
+        AND code IS NULL AND article_id IS NULL AND status IN ('queued','failed')
+        AND reason IN ('ClientConnectorDNSError','ClientConnectorError',
+                       'ConnectionTimeoutError','SocketTimeoutError','TimeoutError')""",
+        (site.key, *ids),
+    ).fetchall()
+    if len(rows) != len(ids):
+        return False
+    # Keep the last delay through a restart. Do not extend this retry to
+    # publisher errors, opt-outs, or an unrelated failure from an earlier run.
+    until = now + backoff(max(r["attempts"] for r in rows))
+    db.execute(
+        f"""UPDATE urls SET status='queued',attempts=0,next_at=max(next_at,?)
+        WHERE school=? AND id IN ({slots})""",
+        (until, site.key, *ids),
+    )
+    domains = {site.domain}
+    if any(wayback.is_capture(r) for r in rows):
+        domains.add("web.archive.org")
+    db.executemany(
+        "UPDATE budgets SET next_at=max(next_at,?) WHERE domain=?",
+        [(until, d) for d in domains],
+    )
+    return True
+
+
 async def run_site(
     store, client, site, *, start=FIRST, end=LAST, pilot=False, limit=None, since=""
 ):
@@ -906,18 +937,27 @@ async def run_site(
         outcome, stop = await step(store, client, site, row, start, end, since)
         count += 1
         totals[outcome] += 1
-        recent = (recent + [outcome])[-8:]
+        recent = (recent + [(outcome, row["id"])])[-8:]
         if count % 100 == 0:
             print(f"{stamp()} {site.key} {count:,} requests {dict(totals)}", flush=True)
-        if stop or (len(recent) == 8 and set(recent) <= {"failed", "queued"}):
-            stop = stop or "paused after repeated failures"
+        if stop or (
+            len(recent) == 8
+            and all(result in {"failed", "queued"} for result, _ in recent)
+        ):
             with store.change() as db:
-                store.note(site.key, "paused", site.base, stop)
-                if pilot or stop != "paused after repeated failures":
+                reason = stop or "paused after repeated failures"
+                if (
+                    not stop
+                    and not pilot
+                    and preserve_outage(db, site, recent, client.clock())
+                ):
+                    reason = "connection unavailable, run resume after reconnecting"
+                store.note(site.key, "paused", site.base, reason)
+                if pilot or stop:
                     db.execute(
                         "UPDATE urls SET status=CASE WHEN article_id IS NULL THEN 'failed' ELSE 'accepted' END,reason=? WHERE "
                         + where,
-                        (stop, site.key),
+                        (reason, site.key),
                     )
             break
     if pilot:

@@ -1656,3 +1656,42 @@ def test_oregon_sparse_and_untagged_months_stay_open(store):
             == "done"
         )
         assert not store.db.execute("SELECT 1 FROM months").fetchone()
+
+
+@pytest.mark.parametrize("offline", [True, False])
+def test_outage_preserves_only_jobs_that_never_reached_the_publisher(tmp_path, offline):
+    root = tmp_path / "archive"
+    site = SITES["ucsd"]
+    page = article("ucsd")
+    second = site.url("/2023/02/12/another-essay/")
+    stale = site.url("/2020/02/12/older-essay/")
+    dns = FetchError("ClientConnectorDNSError", retry=True)
+    with Store(root) as store:
+        with store.change() as db:
+            store.enqueue(site, stale)
+            db.execute(
+                "UPDATE urls SET status='failed',reason='ClientConnectorDNSError',attempts=4 WHERE url=?",
+                (stale,),
+            )
+            store.enqueue(site, page.url)
+            store.enqueue(site, second)
+        requests = [dns] * 8 if offline else [(503, b"outage", {})] * 8
+        c = FakeClient(store, [(404, b"", {}), *requests])
+        asyncio.run(run_site(store, c, site, limit=8))
+        assert store.db.execute("select count(*) from events").fetchone()[0] == 8
+        assert store.lookup(site.key, stale)["status"] == "failed"
+        for url in [page.url, second]:
+            row = store.lookup(site.key, url)
+            assert row["status"] == ("queued" if offline else "failed")
+            if offline:
+                assert row["attempts"] == 0
+                assert row["next_at"] >= c.now + backoff(4)
+    if offline:
+        with Store(root) as store:
+            client = FakeClient(store, [page])
+            client.now = c.now
+            asyncio.run(run_site(store, client, site, limit=1))
+            assert client.calls[0][1] >= c.now + backoff(4)
+            assert store.lookup(site.key, page.url)["status"] == "accepted"
+            assert store.lookup(site.key, second)["status"] == "queued"
+            assert store.lookup(site.key, stale)["status"] == "failed"
