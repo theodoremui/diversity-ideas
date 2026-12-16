@@ -661,3 +661,36 @@ def test_sitemap_uses_primary_location_despite_nested_media_urls():
     assert result.inspected == 2
     assert [i.href for i in result.links] == [original, other]
     assert result.links[0].lastmod == "2020-05-11"
+
+
+def test_legacy_phrase_discovery_is_not_a_section_classification(store):
+    import json
+
+    from src.ingest.opinions.crawl import seed
+    from src.ingest.opinions.discover import migrated_index_url
+
+    site = SITES["ucsantacruz"]
+    seed(store, site, 2010, 2026)
+    url = migrated_index_url(site, "this column")
+    target = site.url("/2012/11/03/garden/")
+    row = store.lookup(site.key, url)
+    data = json.dumps(
+        [
+            {
+                "link": target,
+                "date": "2012-11-03T12:30:17",
+                "modified_gmt": "2012-11-03T18:00:00",
+                "categories": [],
+            }
+        ]
+    ).encode()
+    with pytest.raises(ParseError):
+        process_page(
+            store, site, row, Page(url, 200, data, {"x-wp-total": "2"}), 2010, 2026
+        )
+    process_page(
+        store, site, row, Page(url, 200, data, {"x-wp-total": "1"}), 2010, 2026
+    )
+    assert store.lookup(site.key, target)["priority"] == 14
+    with pytest.raises(ValueError):
+        migrated_index_url(SITES["princeton"], "this column")

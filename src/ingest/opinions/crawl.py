@@ -6,7 +6,13 @@ from collections import Counter
 from dataclasses import asdict
 
 from . import FIRST, LAST, VERSION
-from .discover import discover, letter_index_url, senior_columns
+from .discover import (
+    MIGRATED_PHRASES,
+    discover,
+    letter_index_url,
+    migrated_index_url,
+    senior_columns,
+)
 from .extract import Excluded, ParseError, extract, merge_sections
 from .http import Client, FetchError, backoff
 from .months import check_categories, check_month, month_url, seed_month_checks
@@ -139,6 +145,15 @@ def seed(store, site, start, end, incremental=False):
                 refresh=incremental,
             )
         if site.key == "ucsantacruz" and site.access == "full":
+            for phrase in MIGRATED_PHRASES:
+                store.enqueue(
+                    site,
+                    migrated_index_url(site, phrase),
+                    kind="migrated",
+                    series=phrase,
+                    parent="config",
+                    priority=2,
+                )
             store.enqueue(
                 site,
                 letter_index_url(site, 1),
@@ -318,6 +333,7 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
                 "month": 11,
                 "sitemap": 14,
                 "letters": 14,
+                "migrated": 14,
             }.get(row["kind"], 10)
             if link.kind == "sitemap":
                 priority = 3

@@ -620,7 +620,33 @@ def nexus_sections(site, labels):
     return unique(found)
 
 
-def classify(site, soup, info, title, label, origin, flags):
+def migrated_self_description(site, canonical, soup):
+    """Require a self-description, not a reference to someone else's work."""
+    if site.key != "ucsantacruz" or not (
+        "2010-01" <= year_month_day(canonical)[:7] < site.month_checks_from
+    ):
+        return ""
+    for para in soup.select(".post-single-content p")[:5]:
+        p = clean(para.get_text())
+        if p.startswith(('"', "“")) or para.find_parent("blockquote"):
+            continue
+        if re.search(
+            r"editor['’]s note:\s*this editorial\b|(?:in|of) this editorial,\s*(?:the )?City on a Hill Press"
+            r"|expected to read this editorial\.",
+            p,
+            re.IGNORECASE,
+        ):
+            return "Editorials"
+        if re.search(
+            r"\b(?:write|writing) this column\b|of my columns,\s*I['’]m writing this one\b",
+            p,
+            re.IGNORECASE,
+        ):
+            return "Columns"
+    return ""
+
+
+def classify(site, soup, info, title, label, origin, flags, canonical):
     keywords = info.get("keywords") or []
     if isinstance(keywords, str):
         keywords = keywords.split(",")
@@ -684,8 +710,27 @@ def classify(site, soup, info, title, label, origin, flags):
             targeted = [heading.group()]
             labels.extend(targeted)
             flags.append("classified_by_headline")
+        elif (
+            site.key == "ucsantacruz"
+            and not labels
+            and re.search(
+                r"/letters?-to-the-editors?(?:-\d+)?/?$", canonical, re.IGNORECASE
+            )
+            and re.fullmatch(
+                r"(?:Dear|To the) Editors?[,:]?",
+                text(soup.select_one(".post-single-content p")),
+                re.IGNORECASE,
+            )
+        ):
+            targeted = ["Letter to the Editor"]
+            labels.extend(targeted)
+            flags.append("letter_salutation_and_permalink")
         elif labels:
             raise Excluded("publisher section outside opinion")
+        elif description := migrated_self_description(site, canonical, soup):
+            targeted = [description]
+            labels.extend(targeted)
+            flags.append("classified_by_self_description")
         else:
             raise ParseError("opinion classification unverified")
     if (
@@ -882,7 +927,7 @@ def extract(
     }
     byline, names = bylines(site, soup, info)
     section, sub, labels = classify(
-        site, soup, info, title, label or site.section, origin, flags
+        site, soup, info, title, label or site.section, origin, flags, canonical
     )
     if site.personal:
         notices = unique(

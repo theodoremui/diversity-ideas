@@ -598,3 +598,55 @@ def test_nexus_mixed_bilingual_blocks_and_empty_list_paragraphs():
     page = article("ucsb", contents='<div data-opinionstage-embed-url="/poll"></div>')
     with pytest.raises(Excluded, match="interactive feature"):
         extract(SITES["ucsb"], page)
+
+
+def test_city_letter_without_descriptive_title_requires_salutation_and_permalink():
+    site = SITES["ucsantacruz"]
+    page = article(site.key, contents="<p>Dear Editor,</p>" + CONTENT, author="Staff")
+    page.body = page.body.replace(
+        b"Editorial: Support the garden", b"The cost of seeds"
+    )
+    with pytest.raises(ParseError, match="classification unverified"):
+        extract(site, page, origin="sitemap")
+    page.url = site.url("/2018/04/17/letters-to-the-editor-25/")
+    a = extract(site, page, origin="sitemap")
+    assert (
+        a["genre"] == "letter"
+        and "letter_salutation_and_permalink" in a["review_flags"]
+    )
+    page.body = page.body.replace(b"Dear Editor,", b"Dear Students,")
+    with pytest.raises(ParseError, match="classification unverified"):
+        extract(site, page, origin="sitemap")
+
+
+def test_untagged_early_self_description_requires_the_publishers_own_words():
+    site = SITES["ucsantacruz"]
+    page = article(
+        site.key,
+        contents="<p>Editor's note: This editorial originally ran in print.</p>"
+        + CONTENT,
+        author="Staff",
+    )
+    page.body = page.body.replace(
+        b"Editorial: Support the garden", b"A garden for the future"
+    )
+    with pytest.raises(ParseError, match="classification unverified"):
+        extract(site, page, origin="sitemap")
+    page.url = site.url("/2012/04/17/garden/")
+    page.body = page.body.replace(b"2018-04-17", b"2012-04-17")
+    a = extract(site, page, origin="sitemap")
+    assert (
+        a["genre"] == "editorial"
+        and "classified_by_self_description" in a["review_flags"]
+    )
+    page.body = page.body.replace(
+        b"Editor's note: This editorial originally ran in print.",
+        b"I am writing this column to you.",
+    )
+    assert extract(site, page, origin="sitemap")["genre"] == "column"
+    page.body = page.body.replace(
+        b"I am writing this column to you.",
+        b"Another paper published this column first.",
+    )
+    with pytest.raises(ParseError, match="classification unverified"):
+        extract(site, page, origin="sitemap")

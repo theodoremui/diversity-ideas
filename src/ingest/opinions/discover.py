@@ -223,6 +223,57 @@ def letters(site, page, index):
     return result
 
 
+MIGRATED_PHRASES = ("This editorial", "this column", "my column")
+
+
+def migrated_index_url(site, phrase):
+    if (
+        site.key != "ucsantacruz"
+        or site.access != "full"
+        or phrase not in MIGRATED_PHRASES
+    ):
+        raise ValueError("unsupported archive discovery query")
+    return (
+        site.base
+        + "/wp-json/wp/v2/posts?"
+        + urlencode(
+            {
+                "search": f'"{phrase}"',
+                "search_columns[]": "post_content",
+                "after": "2009-12-31T23:59:59",
+                "before": f"{site.month_checks_from}-01T00:00:00",
+                "per_page": 100,
+                "_fields": "link,date,categories,modified_gmt",
+            }
+        )
+    )
+
+
+def migrated_index(site, page, phrase):
+    """Small closed historical indexes. The hit itself is never sufficient evidence."""
+    if page.url != migrated_index_url(site, phrase):
+        raise ParseError("migrated post index redirected")
+    try:
+        rows = json.loads(page.body)
+        total = int(page.headers.get("x-wp-total", ""))
+    except (ValueError, TypeError) as exc:
+        raise ParseError("invalid migrated post index") from exc
+    if not isinstance(rows, list) or not rows or total != len(rows):
+        raise ParseError("empty or incomplete migrated post index")
+    result = Listing(inspected=total, terminal="migrated post index checked")
+    for row in rows:
+        if (
+            not isinstance(row, dict)
+            or not isinstance(row.get("link"), str)
+            or not site.is_article(row["link"])
+            or not isinstance(row.get("modified_gmt"), str)
+            or not "2010-01" <= year_month_day(row["link"])[:7] < site.month_checks_from
+        ):
+            raise ParseError("changed migrated post index schema")
+        result.links.append(Link(row["link"], site.section, row["modified_gmt"] + "Z"))
+    return result
+
+
 def sitemap(site, page):
     try:
         root = ElementTree.fromstring(page.body)
@@ -334,6 +385,8 @@ def discover(site: Site, page: Page, row, start):
         return sitemap(site, page)
     if kind == "issues":
         return crimson_issues(site, page)
+    if kind == "migrated":
+        return migrated_index(site, page, row["series"])
     if kind == "letters":
         result = letters(site, page, row["page"])
     elif kind in {"api", "month"}:
