@@ -80,6 +80,7 @@ def listing(site: Site, page: Page, series: str, index: int, label: str):
         raise ParseError("publisher nofollow directive")
     result = Listing()
     numbers = []
+    self_next = explicit_last = False
     for a in soup.select("a[href], link[rel=next][href]"):
         href = site.url(a["href"], page.url)
         if not href:
@@ -87,6 +88,13 @@ def listing(site: Site, page: Page, series: str, index: int, label: str):
         number = page_number(href, series)
         if number is not None:
             numbers.append(number)
+            if (
+                site.layout == "snworks"
+                and number == index
+                and text(a).casefold().startswith("last")
+                and a.find_parent(class_="pagination")
+            ):
+                explicit_last = True
             if number == index + 1:
                 if not result.next_url or not nofollow(a):
                     result.next_url = href
@@ -96,7 +104,16 @@ def listing(site: Site, page: Page, series: str, index: int, label: str):
                 or "next" in a.get("class", [])
                 or text(a).lower().startswith("next")
             ):
-                raise ParseError("repeated pagination link")
+                if number != index or not a.find_parent(class_="pagination"):
+                    raise ParseError("repeated pagination link")
+                self_next = True
+    # The publisher sometimes points both Next and Last at the final page.
+    # Its stories are still new. Require an independent last-page indicator,
+    # a way back, and no link beyond the current page.
+    if self_next and not (
+        explicit_last and index > 1 and index - 1 in numbers and max(numbers) == index
+    ):
+        raise ParseError("repeated pagination link")
     for ignore in soup.select(
         "nav,footer,aside,.fixed-sidebar,.sidebar,.trending-row,.widget,.recommended,.related,.more-like-this"
     ):

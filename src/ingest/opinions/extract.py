@@ -4,6 +4,7 @@ import html
 import json
 import re
 from datetime import date, datetime, timedelta
+from difflib import SequenceMatcher
 from hashlib import sha256
 
 from bs4 import BeautifulSoup
@@ -425,6 +426,51 @@ def bylines(site, soup, info):
     return byline, individual_authors(names)
 
 
+def aggie_opening(nodes, description, flags):
+    """Verify an opening paragraph migrated into a headshot's caption.
+
+    The publisher's description must continue the deck into the caption.
+    When the migration dropped linked words, require a single insertion and
+    an exact overlap with the remainder before joining the two source spans.
+    """
+    if len(nodes) < 2 or len(nodes[0].select("p")) != 1:
+        return ""
+    first, second = nodes[:2]
+    figure = first.find_next_sibling()
+    if (
+        not figure
+        or figure.name != "figure"
+        or figure.find_next_sibling() is not second
+        or not figure.select_one("img")
+    ):
+        return ""
+    deck = text(first)
+    caption = text(figure.select_one(":scope > figcaption"))
+    if (
+        not 1 <= len(deck) < 220
+        or not 100 <= len(caption) <= 6000
+        or not description.startswith(deck + " ")
+        or caption[:64] in text(second)
+    ):
+        return ""
+    excerpt = description[len(deck) + 1 :][:1000]
+    parts = SequenceMatcher(None, caption, excerpt, autojunk=False).get_opcodes()
+    if (
+        len(parts) >= 3
+        and [part[0] for part in parts[:3]] == ["equal", "insert", "equal"]
+        and parts[0][2] >= 5
+        and parts[1][4] - parts[1][3] <= 100
+        and parts[2][2] - parts[2][1] >= 80
+    ):
+        _, _, end, _, through = parts[2]
+        caption = excerpt[:through] + caption[end:]
+        flags.append("link_text_from_publisher_description")
+    elif not excerpt.startswith(caption[:80]):
+        return ""
+    flags.append("opening_in_caption")
+    return caption
+
+
 def aggie_byline(paragraphs, byline, authors):
     """Move matching printed credits at either edge into byline metadata."""
     prefix = re.compile(r"^(?:written |submitted )?by\s*:?\s+(?=\S)", re.IGNORECASE)
@@ -684,7 +730,7 @@ def separate_notices(site, paragraphs):
 def wrap_inline_runs(node, site):
     """Keep text on either side of a nested block in document order."""
     selector = "li:has(> ol), li:has(> ul), li:has(> p)"
-    if site.key == "swarthmore":
+    if site.key in {"swarthmore", "ucr"}:
         # Unstyled containers in migrated articles mix text, links, and P nodes.
         bare = "div:not([class]):not([id])"
         selector += f", :scope > {bare}, :scope > {bare} > {bare}"
@@ -705,7 +751,7 @@ def wrap_inline_runs(node, site):
                 "h4",
                 "h5",
                 "h6",
-            }:
+            } or (child.name and child.select_one(BLOCKS)):
                 wrapper = None
                 continue
             if wrapper is None:
@@ -1276,7 +1322,15 @@ def extract(
             caption.extract()
     # Hash the original source and compare every retained paragraph against
     # its visible text before discarding the page. Ignore formatting whitespace.
-    source = "".join(n.get_text() for n in nodes)
+    opening = (
+        aggie_opening(nodes, meta(soup, "og:description"), flags)
+        if site.key == "ucdavis"
+        else ""
+    )
+    source_parts = [n.get_text() for n in nodes]
+    if opening:
+        source_parts.insert(1, opening)
+    source = "".join(source_parts)
     source = "".join(clean(source).split())
     if site.key == "swarthmore" and any(photo_diary(node, title) for node in nodes):
         flags.append("diary_in_captions")
@@ -1306,6 +1360,11 @@ def extract(
     ):
         interactive = True
     paragraphs = paragraphs_from(nodes, site, title)
+    if opening:
+        if not paragraphs or clean(nodes[0].get_text()) != paragraphs[0]:
+            raise ParseError("unmatched deck before opening paragraph")
+        paragraphs.insert(1, opening)
+        selector += " + verified opening figcaption"
     if medium == "cartoon" and (
         not paragraphs
         or (

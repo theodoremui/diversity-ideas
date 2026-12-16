@@ -1126,3 +1126,46 @@ def test_cornell_multimedia_requires_video_credits_and_no_article():
     assert extract(site, article(site.key, contents=intro))["paragraphs"][0].startswith(
         "A short"
     )
+
+
+@pytest.mark.parametrize("linked", [True, False])
+def test_aggie_opening_must_match_deck_and_publisher_description(linked):
+    site = SITES["ucdavis"]
+    prefix = "Students reported "
+    tail = "a shortage of shade in the busiest areas. " + START + " " + END
+    extra = "to the campus committee " if linked else ""
+    lead = prefix + extra + tail
+    deck = "The campus garden grows."
+    raw = f"""<html><head><meta property="og:description" content="{deck} {lead[:160]}"></head>
+    <body><article><h1>Support the garden</h1>
+    <div class="flex flex-col gap-4"><p class="overflow-wrap-anywhere"><strong>{deck}</strong></p></div>
+    <figure><img src="headshot.jpg"><figcaption>{prefix}{tail}</figcaption></figure>
+    <div class="flex flex-col gap-4"><p class="overflow-wrap-anywhere">{END}</p></div>
+    </article></body></html>"""
+
+    def parse(source):
+        return extract(
+            site, Page(site.url("/2018/04/17/garden"), 200, source.encode(), {})
+        )
+
+    out = parse(raw)
+    assert out["subtitle"] == deck and out["paragraphs"] == [lead, END]
+    assert out["source_matches"] and "opening_in_caption" in out["review_flags"]
+    assert ("link_text_from_publisher_description" in out["review_flags"]) == linked
+    for invalid in (
+        raw.replace("og:description", "other"),
+        raw.replace(deck, "Wrong deck", 1),
+        raw.replace("Students reported", "Other text", 1),
+        raw.replace("</figure>", "</figure><aside></aside>"),
+    ):
+        assert "opening_in_caption" not in parse(invalid)["review_flags"]
+
+
+@pytest.mark.parametrize("key", ["swarthmore", "ucr"])
+def test_inline_wrapper_containing_block_does_not_hide_sibling_prose(key):
+    mixed = (
+        f"<div><em>{START}</em><strong><p>Our garden</p></strong><em>{END}</em></div>"
+    )
+    result = extract(SITES[key], article(key, contents=mixed))
+    assert result["paragraphs"] == [START, "Our garden", END]
+    assert result["source_matches"]

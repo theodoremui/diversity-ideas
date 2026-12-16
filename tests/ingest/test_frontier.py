@@ -959,3 +959,33 @@ def test_penn_topic_page_requires_an_explicit_column_index():
     )
     with pytest.raises(ParseError, match="nofollow"):
         penn_columns(site, Page(url, 200, html, {"x-robots-tag": "nofollow"}))
+
+
+def test_snworks_terminal_next_requires_explicit_last_and_preceding_page(store):
+    site = SITES["cornell"]
+    series = "/section/opinion"
+    url = site.url(series + "?page=3&per_page=20")
+    html = b"""<article><h3 class="headline"><a href="/article/2014/03/late">New</a></h3></article>
+    <ul class="pagination">
+    <li><a href="/section/opinion?page=2&amp;per_page=20">Previous</a></li>
+    <li><a href="/section/opinion?page=3&amp;per_page=20">Next</a></li>
+    <li><a href="/section/opinion?page=3&amp;per_page=20">Last</a></li></ul>"""
+    with store.change():
+        store.enqueue(site, url, kind="listing", series=series, page=3)
+    row = store.lookup(site.key, url)
+    assert (
+        process_page(store, site, row, Page(url, 200, html, {}), 2010, 2026) == "done"
+    )
+    assert (
+        store.lookup(site.key, site.url("/article/2014/03/late"))["status"] == "queued"
+    )
+    assert store.lookup(site.key, url)["reason"].endswith("last linked page")
+    for invalid in (
+        html.replace(b"Last", b"3"),
+        html.replace(b"page=2", b"page=1"),
+        html.replace(
+            b"</ul>", b'<li><a href="/section/opinion?page=4">4</a></li></ul>'
+        ),
+    ):
+        with pytest.raises(ParseError, match="repeated pagination"):
+            listing(site, Page(url, 200, invalid, {}), series, 3, "Opinion")
