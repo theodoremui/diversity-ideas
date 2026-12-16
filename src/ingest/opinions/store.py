@@ -234,6 +234,17 @@ class Store:
         url = site.url(href, parent if parent.startswith("https://") else "")
         if not url:
             return
+        if site.key == "ucdavis" and section == "Senior Issue" and not exclusion:
+            # The issue index uses zero-padded WordPress paths, including a
+            # preview query. Prefer the independently listed public permalink.
+            public = site.url(site.alias(url))
+            listed = self.lookup(site.key, public)
+            if (
+                listed
+                and listed["kind"] == "article"
+                and listed["section"].startswith("Senior Columns ")
+            ):
+                url = public
         status, reason = "queued", ""
         if exclusion:
             status, reason = "excluded", exclusion

@@ -1583,6 +1583,33 @@ def test_diary_retains_caption_sequence_only_under_day_headings(nested):
         extract(SITES["swarthmore"], page)
 
 
+def test_guardian_collective_byline_keeps_only_named_faculty_in_author_list():
+    credit = "Faculty members may sign this statement here, using their names or position titles."
+    html = CONTENT + (
+        "<p>Signed,</p><div>P. J. Smith, Linguistics</div>"
+        "<div>Assistant Professor, History</div><div>Professor, Arts</div>"
+        f"<div>Jordan Lee, Education</div><p>{credit}</p>"
+    )
+
+    def read(content, byline="UCSD Faculty"):
+        return extract(SITES["ucsd"], article("ucsd", contents=content, author=byline))
+
+    a = read(html)
+    assert (
+        a["authors"] == ["P. J. Smith", "Jordan Lee"] and a["byline"] == "UCSD Faculty"
+    )
+    assert (
+        a["publisher_notes"] == [credit] and "author_in_signature" in a["review_flags"]
+    )
+    assert "Assistant Professor, History" in a["paragraphs"] and a["source_matches"]
+    assert read(html, "An Editor")["authors"] == ["An Editor"]
+    assert read(html.replace("Signed,", "From,"))["authors"] == ["UCSD Faculty"]
+    assert read(html.replace(credit, ""))["authors"] == ["UCSD Faculty"]
+    assert read(html.replace("Professor, Arts", "A regular sentence."))["authors"] == [
+        "UCSD Faculty"
+    ]
+
+
 def test_guardian_letter_signature_and_submissions_policy_are_separate():
     notice = (
         "The Guardian welcomes letters from its readers. All letters must be signed."
@@ -1669,6 +1696,29 @@ def test_only_unique_standalone_riverside_argument_headings_survive():
     out = extract(SITES["ucr"], article("ucr", contents=html))
     assert out["source_matches"] and out["paragraphs"] == [START, quote, END]
     assert "unique_pullquote" in out["review_flags"]
+
+
+def test_santa_cruz_keeps_attributed_dialogue_and_omits_contact_blocks():
+    lines = [
+        "Sam Lee: What can we plant?",
+        "Robin Doe: More trees.",
+        "— Garden, act two",
+    ]
+
+    def read(lines):
+        middle = "".join(f"<address>{line}</address>" for line in lines)
+        html = f"<p>{START}</p>{middle}<p>{END}</p>"
+        return extract(SITES["ucsantacruz"], article("ucsantacruz", contents=html))
+
+    a = read(lines)
+    assert a["paragraphs"] == [START, *lines, END] and a["source_matches"]
+    assert "dialogue_in_address_tags" in a["review_flags"]
+    assert read(lines[:-1])["paragraphs"] == [START, END]
+    assert read([lines[0], lines[0], lines[-1]])["paragraphs"] == [START, END]
+    assert read(["Garden club", "150 Main Road", "— Board"])["paragraphs"] == [
+        START,
+        END,
+    ]
 
 
 def test_cornell_retains_only_standalone_quoted_prose_in_order():

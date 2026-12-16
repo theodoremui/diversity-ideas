@@ -14,9 +14,11 @@ from .extract import (
     NON_TEXT,
     Excluded,
     ParseError,
+    aggie_byline,
     build_record,
     check_written_format,
     clean,
+    migrated_heading,
     parsed_date,
     separate_notices,
 )
@@ -24,13 +26,31 @@ from .inventory import lfs_files
 from .sites import SITES, year_month_day
 from .store import digest, pack, space
 
-SUPPORTED = ("yale", "ucsb", "ucsantacruz", "swarthmore")
+SUPPORTED = ("yale", "ucsb", "ucsantacruz", "swarthmore", "ucdavis")
 RECOVERY_REVISION = {"ucsb": "v3", "yale": "v3"}
 ROLE = re.compile(
     r"(?:& )?(?:Staff|Guest|Contributing) (?:Columnist|Reporter|Photographer|Producer|Writer)s?"
     r"(?: & (?:Staff|Guest|Contributing) (?:Columnist|Reporter|Writer)s?)?",
     re.IGNORECASE,
 )
+ARTWORK_ONLY = "archived cartoon credits without prose"
+
+
+def aggie_text(raw):
+    """Recover complete UTF-8 sequences misread as Latin-1, before stripping spaces."""
+
+    def restore(match):
+        try:
+            fixed = match[0].encode("latin-1").decode("utf-8")
+        except UnicodeDecodeError:
+            return match[0]
+        return fixed if fixed.isprintable() or fixed in {"\xa0", "\ufeff"} else match[0]
+
+    return re.sub(
+        r"[\xc2-\xdf][\x80-\xbf]|[\xe0-\xef][\x80-\xbf]{2}|[\xf0-\xf4][\x80-\xbf]{3}",
+        restore,
+        raw,
+    )
 
 
 def from_legacy(site, row, filename, ordinal):
@@ -39,7 +59,8 @@ def from_legacy(site, row, filename, ordinal):
     raw = row["body"] or ""
     if re.search(r"<(?:script|iframe|object|embed)\b", raw, re.IGNORECASE):
         raise ParseError("unparsed historical embed")
-    lines = [t for line in raw.splitlines() if (t := clean(line))]
+    content = aggie_text(raw) if site.key == "ucdavis" else raw
+    lines = [t for line in content.splitlines() if (t := clean(line))]
     url = site.url(row["url"])
     when = year_month_day(url)
     if len(when) != 10 or not site.is_article(url) or int(when[:4]) != row["year"]:
@@ -47,6 +68,7 @@ def from_legacy(site, row, filename, ordinal):
     if len(lines) < 2:
         raise ParseError("missing historical text")
     byline, subtitle, authors, evidence, notes = "", "", [], {}, []
+    flags = ["legacy_only"]
     if site.key == "yale":
         # Yale's old plain-text layout repeats the heading, then optionally
         # supplies a deck. Require a dated header and a known sidebar boundary.
@@ -82,6 +104,41 @@ def from_legacy(site, row, filename, ordinal):
         ):
             # The exported bio widget repeats the full credit as its header.
             body.pop(-2)
+        body, notes = separate_notices(site, body)
+    elif site.key == "ucdavis":
+        title = clean(aggie_text(row["title"] or ""))
+        if not title or lines[0] != title:
+            raise ParseError("unrecognized Aggie header")
+        if content != raw:
+            flags.append("repaired_encoding")
+        body = lines[1:]
+        byline, authors = aggie_byline(body, "", [])
+        if (
+            re.match(r"^Cartoon\s*:", title, re.IGNORECASE)
+            and byline
+            and len(body) == 1
+            and re.fullmatch(
+                r"(?:[A-ZÀ-Þ.’' -]+ / AGGIE|Disclaimer: The views and opinions expressed "
+                r"by individual cartoonists .{0,200}The California Aggie\.)",
+                body[0],
+            )
+        ):
+            raise Excluded(ARTWORK_ONLY)
+        # A handful of legacy records actually belong to news or sports.
+        # Require an explicit opinion heading or a signed letter with a deck.
+        if (
+            byline
+            and body
+            and re.fullmatch(
+                r"A letter to (?:our|the) (?:UC )?Davis community",
+                body[0],
+                re.IGNORECASE,
+            )
+        ):
+            subtitle = body.pop(0)
+            flags.append("letter_in_deck")
+        elif not migrated_heading(site, title, []):
+            raise ParseError("unconfirmed historical opinion heading")
         body, notes = separate_notices(site, body)
     elif site.key == "swarthmore":
         title = clean(row["title"])
@@ -129,6 +186,8 @@ def from_legacy(site, row, filename, ordinal):
     ):
         raise ParseError("insufficient historical prose")
     evidence["url"] = when
+    if len(body) == 1 and site.key != "yale":
+        flags.append("lost_paragraph_boundaries")
     record = build_record(
         site,
         original=row["url"],
@@ -143,9 +202,7 @@ def from_legacy(site, row, filename, ordinal):
         subsection="",
         labels=[site.section],
         evidence=evidence,
-        flags=["legacy_only", "lost_paragraph_boundaries"]
-        if len(body) == 1 and site.key != "yale"
-        else ["legacy_only"],
+        flags=flags,
         method="historical_parquet",
         archive=f"data/{filename}#row={ordinal}",
         retrieved=None,
@@ -153,6 +210,8 @@ def from_legacy(site, row, filename, ordinal):
         source_matches=True,
         publisher_notes=notes,
     )
+    if "letter_in_deck" in flags:
+        record["genre"] = "letter"
     record["extraction_status"] = "historical_only"
     return record
 
@@ -162,11 +221,8 @@ def recover_historical(store, schools, *, project=PROJECT, fetch=True):
         if key not in SUPPORTED or SITES[key].access != "full":
             raise ValueError(f"Unsupported historical recovery for {key}")
         site = SITES[key]
-        filename = (
-            "swarthmore-opinions.parquet"
-            if key == "swarthmore"
-            else f"{key}-opinion.parquet"
-        )
+        suffix = "opinions" if key in {"swarthmore", "ucdavis"} else "opinion"
+        filename = f"{key}-{suffix}.parquet"
         path = project / "data" / filename
         source = store.db.execute(
             "SELECT * FROM sources WHERE file=? AND error=''", (path.name,)
@@ -207,6 +263,22 @@ def recover_historical(store, schools, *, project=PROJECT, fetch=True):
                     try:
                         a = from_legacy(site, row, path.name, ordinal)
                     except (ParseError, Excluded) as exc:
+                        if isinstance(exc, Excluded) and str(exc) == ARTWORK_ONLY:
+                            # Preserve the 404, date and source as evidence even
+                            # when a verified clipping resolves the scope question.
+                            changed = db.execute(
+                                """UPDATE urls SET status='excluded',reason=? WHERE school=?
+                                AND alias=? AND priority=18 AND kind='article' AND code=404
+                                AND status='failed' AND article_id IS NULL""",
+                                (ARTWORK_ONLY, key, site.alias(row["url"])),
+                            ).rowcount
+                            if changed:
+                                store.note(
+                                    key,
+                                    "historical artwork",
+                                    row["url"],
+                                    f"{path.name} row {ordinal}, SHA-256 {sha}",
+                                )
                         counts[str(exc)] += 1
                         continue
                     url = a["canonical_url"]

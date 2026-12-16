@@ -35,12 +35,15 @@ gap. After verification the article keeps its original ID, publication evidence
 and byline. The complete text source is in `source_archive`, and `metadata/notes.parquet`
 retains the header page hash.
 
-When publisher access fails, `recover-legacy --school yale --school ucsb --school ucsantacruz --school swarthmore` checks
+When publisher access fails, `recover-legacy --school yale --school ucsb --school ucsantacruz --school swarthmore --school ucdavis` checks
 the original file hashes and separates usable text under `historical/` at the
 next validation. These records have no known retrieval time. They remain
 outside current counts and disappear from that export when the publisher copy
 is accepted or the URL is confirmed to be outside the collection.
 The single-line Santa Cruz bodies are flagged for lost paragraph boundaries.
+Davis recovery requires a matched heading and explicit opinion evidence.
+A missing cartoon with only an artist credit and disclaimer in the verified
+historical file keeps its HTTP status and is excluded from written coverage.
 
 For permitted clippings use `recover clips.json`. Each JSON list item describes a
 single article and a source citation. Paths are relative to the manifest.

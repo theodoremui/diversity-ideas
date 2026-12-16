@@ -6,7 +6,7 @@ import pyarrow.parquet as pq
 import pytest
 
 from src.ingest.opinions.export import validate
-from src.ingest.opinions.historical import from_legacy, recover_historical
+from src.ingest.opinions.historical import aggie_text, from_legacy, recover_historical
 from src.ingest.opinions.inventory import inventory
 from src.ingest.opinions.sites import SITES
 from src.ingest.opinions.store import Store
@@ -25,8 +25,11 @@ def original(key):
     if key == "swarthmore":
         url = "/2019/02/23/garden/"
         content = f"New seeds\n{PROSE}\nShare this:FacebookX"
+    if key == "ucdavis":
+        url = "/2019/02/23/garden/"
+        content = f"Column: New seeds\n{PROSE}"
     return {
-        "title": "New seeds",
+        "title": "Column: New seeds" if key == "ucdavis" else "New seeds",
         "body": content,
         "year": 2019,
         "month": 2,
@@ -35,13 +38,13 @@ def original(key):
     }
 
 
-@pytest.mark.parametrize("key", ["yale", "ucsb", "swarthmore"])
+@pytest.mark.parametrize("key", ["yale", "ucsb", "swarthmore", "ucdavis"])
 def test_historical_data_always_separate(tmp_path, key):
     data = tmp_path / "data"
     data.mkdir()
     path = data / (
-        "swarthmore-opinions.parquet"
-        if key == "swarthmore"
+        f"{key}-opinions.parquet"
+        if key in {"swarthmore", "ucdavis"}
         else f"{key}-opinion.parquet"
     )
     row = original(key)
@@ -87,6 +90,61 @@ def test_historical_data_always_separate(tmp_path, key):
                 "UPDATE urls SET article_id='accepted' WHERE url=?", (row["url"],)
             )
         assert not store.db.execute("SELECT 1 FROM legacy_only").fetchone()
+
+
+def test_aggie_legacy_requires_matching_headline_and_opinion_evidence():
+    site = SITES["ucdavis"]
+    title = "New seeds"
+    deck = "A letter to our Davis community"
+    damaged = "—".encode().decode("latin1")
+    byline = f"By Jordan Lee {damaged} jordan@example.org"
+    row = original(site.key) | {
+        "title": title,
+        "body": f"{title}\n{deck}\n{byline}\n{PROSE}",
+    }
+    a = from_legacy(site, row, "archive", 1)
+    assert a["genre"] == "letter" and a["subtitle"] == deck
+    assert a["authors"] == ["Jordan Lee"] and a["body"] == PROSE.strip()
+    assert "repaired_encoding" in a["review_flags"] and "—" in a["byline"]
+    assert a["source_hash"] == hashlib.sha256(row["body"].encode()).hexdigest()
+    assert aggie_text(f"Åsa {damaged}\xa0François") == "Åsa —\xa0François"
+    for change in (
+        {"title": "Other"},
+        {"body": row["body"].replace(deck, "")},
+        {"body": row["body"].replace(byline, "")},
+    ):
+        with pytest.raises(ValueError, match="header|opinion heading"):
+            from_legacy(site, row | change, "archive", 1)
+
+
+@pytest.mark.parametrize(
+    "credit",
+    [
+        "JORDAN LEE / AGGIE",
+        "Disclaimer: The views and opinions expressed by individual cartoonists belong to them, and may differ from those of The California Aggie.",
+    ],
+)
+def test_aggie_credit_only_cartoon_preserves_http_evidence(tmp_path, credit):
+    data = tmp_path / "data"
+    data.mkdir()
+    site = SITES["ucdavis"]
+    title = "Cartoon: New seeds"
+    row = original(site.key) | {
+        "title": title,
+        "body": f"{title}\n{credit}\nBy: Jordan Lee — jordan@example.org",
+    }
+    pq.write_table(pa.Table.from_pylist([row]), data / "ucdavis-opinions.parquet")
+    with Store(tmp_path / "archive") as s:
+        inventory(s, project=tmp_path, fetch=False)
+        u = site.url(site.alias(row["url"]))
+        with s.change() as db:
+            s.enqueue(site, u, priority=18)
+            db.execute("UPDATE urls SET status='failed',code=404,reason='HTTP 404'")
+        recover_historical(s, [site.key], project=tmp_path, fetch=False)
+        saved = s.lookup(site.key, u)
+        assert saved["code"] == 404 and saved["status"] == "excluded"
+        assert "cartoon" in saved["reason"]
+        assert not s.db.execute("SELECT 1 FROM historical").fetchone()
 
 
 def test_historical_phoenix_requires_both_title_and_footer():

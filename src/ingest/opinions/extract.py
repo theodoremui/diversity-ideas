@@ -475,6 +475,24 @@ GUARDIAN_ROLE = (
     r"|Editor[- ]in[- ]Chief|Editorial Assistant)"
 )
 GUARDIAN_CONTACT = rf"Readers can contact ({GUARDIAN_NAME}) at \[email protected\]\.?"
+FACULTY_INVITATION = r"Faculty members may sign this statement here, using their names or position titles\."
+
+
+def faculty_signatures(paragraphs):
+    """Some signers specify only their academic rank and department."""
+    if paragraphs.count("Signed,") != 1:
+        return []
+    names = []
+    for line in paragraphs[paragraphs.index("Signed,") + 1 :]:
+        name, _, unit = line.partition(", ")
+        if not unit:
+            return []
+        if re.fullmatch(r"(?:(?:Assistant|Associate) )?Professor", name):
+            continue
+        if not re.fullmatch(PRINTED_NAME, name):
+            return []
+        names.append(name)
+    return unique(names)
 
 
 def guardian_signatures(paragraphs, title):
@@ -1109,6 +1127,7 @@ NOTICE_PATTERNS = {
         r"Editor['’]s note: The following is a satirical article"
         r"|(?:▶\s*)?The Guardian welcomes letters from its readers\. All letters must"
         rf"|{GUARDIAN_CONTACT}$"
+        rf"|{FACULTY_INVITATION}$"
     ),
     "uoregon": (
         r"Editor['’]s note: The Daily Emerald welcomes guest viewpoints or letters to the editor"
@@ -1257,6 +1276,29 @@ def photo_diary(node, title):
         figure.replace_with(caption)
         caption.name = "p"
         caption.attrs = {}
+    return True
+
+
+def quoted_dialogue(node):
+    """A migrated Santa Cruz review prints each exchange as an ADDRESS tag."""
+    lines = node.select(":scope > address")
+    if (
+        len(lines) < 3
+        or not text(lines[-1]).startswith("— ")
+        or any(line.select_one("a, img, iframe") for line in lines)
+        or any(a.find_next_sibling() is not b for a, b in itertools.pairwise(lines))
+    ):
+        return False
+    speakers = set()
+    for line in lines[:-1]:
+        name, _, speech = text(line).partition(": ")
+        if not speech or not re.fullmatch(PRINTED_NAME, name):
+            return False
+        speakers.add(name)
+    if len(speakers) < 2:
+        return False
+    for line in lines:
+        line.name = "p"
     return True
 
 
@@ -1715,6 +1757,15 @@ def build_record(
         paragraphs = [p for p in paragraphs if not EMERALD_DIVIDER.fullmatch(p)]
     if (
         site.key == "ucsd"
+        and source_matches
+        and byline == "UCSD Faculty"
+        and any(re.fullmatch(FACULTY_INVITATION, n) for n in publisher_notes)
+        and (signed := faculty_signatures(paragraphs))
+    ):
+        authors = signed
+        flags.append("author_in_signature")
+    if (
+        site.key == "ucsd"
         and not byline
         and not authors
         and source_matches
@@ -2063,6 +2114,8 @@ def extract(
     source = "".join(clean(source).split())
     if site.key == "swarthmore" and any(photo_diary(node, title) for node in nodes):
         flags.append("diary_in_captions")
+    if site.key == "ucsantacruz" and any(quoted_dialogue(node) for node in nodes):
+        flags.append("dialogue_in_address_tags")
     if site.key in {"ucr", "cornell"}:
         for node in nodes:
             if unique_pullquotes(node, site):

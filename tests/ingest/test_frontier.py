@@ -997,6 +997,21 @@ def test_aggie_senior_issue_routes_introduction_to_individual_essays(store):
     assert not store.lookup(site.key, site.url("/2020/06/09/three/"))
 
 
+def test_public_senior_index_corroborates_old_edition_link(store):
+    site = SITES["ucdavis"]
+    public = site.url("/2020/6/9/one")
+    legacy = site.url("/2020/06/09/one/?preview=true")
+    with store.change():
+        store.enqueue(site, public, section="Senior Columns 2020", priority=10)
+        store.enqueue(site, legacy, section="Senior Issue", priority=10)
+    assert not store.lookup(site.key, legacy)
+    assert store.lookup(site.key, public)["status"] == "queued"
+    assert store.db.execute(
+        "SELECT 1 FROM discoveries WHERE url=? AND original=? AND section='Senior Issue'",
+        (public, legacy),
+    ).fetchone()
+
+
 def test_caption_review_covers_only_the_reviewed_text_and_credited_writer(store):
     from src.ingest.opinions.store import digest
 
