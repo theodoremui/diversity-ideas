@@ -108,6 +108,31 @@ def test_terms_redirect_and_robots_denial(store):
     assert len(client.calls) == 2
 
 
+def test_publisher_error_redirect_observes_retry_budget(store):
+    site = SITES["cornell"]
+    page = article(site.key)
+    with store.change():
+        store.enqueue(site, page.url)
+    transient = (
+        302,
+        b"Temporary error",
+        {"location": "/error/500", "retry-after": "75"},
+    )
+    client = FakeClient(store, [(404, b"", {}), transient, page])
+    asyncio.run(run_site(store, client, site, limit=2))
+    assert [call[0] for call in client.calls] == [
+        site.base + "/robots.txt",
+        page.url,
+        page.url,
+    ]
+    assert client.calls[2][1] - client.calls[1][1] >= 75
+    assert store.lookup(site.key, page.url)["status"] == "accepted"
+    assert store.db.execute("SELECT code,error FROM events").fetchone()[:] == (
+        500,
+        "publisher error redirect 500",
+    )
+
+
 def test_interrupted_download_recovers_on_next_writer(tmp_path):
     archive = tmp_path / "out"
     site = SITES["ucsd"]

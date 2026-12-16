@@ -238,6 +238,23 @@ class Client:
                             redirects=tuple(chain + [page.headers.get("location", "")]),
                         )
                     chain.append(new)
+                    # SNworks sometimes redirects an unavailable story to an
+                    # explicit error path which itself returns a generic 200.
+                    error = re.fullmatch(r"/error/(\d{3})/?", urlsplit(new).path)
+                    if (
+                        site.layout == "snworks"
+                        and error
+                        and int(error[1]) in TRANSIENT
+                    ):
+                        raise FetchError(
+                            f"publisher error redirect {error[1]}",
+                            code=int(error[1]),
+                            retry=True,
+                            wait=retry_seconds(
+                                page.headers.get("retry-after"), self.clock()
+                            ),
+                            redirects=tuple(chain),
+                        )
                     target = new
                     continue
                 wait = retry_seconds(page.headers.get("retry-after"), self.clock())
