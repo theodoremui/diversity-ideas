@@ -661,3 +661,111 @@ def test_publisher_directives_combine_across_tags(target):
     with pytest.raises(ParseError, match="noarchive"):
         extract(SITES["ucr"], page)
     assert not article("ucr").forbids("noarchive")
+
+
+@pytest.mark.parametrize(
+    "caption",
+    [
+        "<p>Drawn by: A. Artist — artist@example.org</p>",
+        "<p>artist@example.org</p><p>(This cartoon is humor and/or satire.)</p>",
+        "<p>Title: Cartoon</p><p>Headline: The garden</p><p>artist@example.org Disclaimer: (This cartoon is humor and/or satire.)</p>",
+    ],
+)
+def test_davis_standalone_art_credits_require_absence_of_prose(caption):
+    site = SITES["ucdavis"]
+    with pytest.raises(Excluded, match="without prose"):
+        extract(site, article(site.key, contents=caption))
+    out = extract(site, article(site.key, contents=CONTENT + caption))
+    assert out["paragraphs"][:2] == [START, END]
+
+
+@pytest.mark.parametrize(
+    ("key", "notice", "expected"),
+    [
+        (
+            "swarthmore",
+            "Editor’s note: This article was initially published in The Daily Gazette, our former paper. Learn more about the DG.",
+            "opinion",
+        ),
+        (
+            "ucdavis",
+            "(This article is humor and/or satire. Events are fictional.)",
+            "satire",
+        ),
+        (
+            "utaustin",
+            "Editor’s note: This column was submitted to the Texan by a member of the UT community.",
+            "opinion",
+        ),
+        (
+            "dartmouth",
+            "Guest articles represent the views of their author(s), which are not necessarily those of The Dartmouth.",
+            "guest_essay",
+        ),
+        (
+            "dartmouth",
+            "Opinion columns represent the views of their author(s), which are not necessarily those of The Dartmouth.",
+            "column",
+        ),
+        ("ucr", "Letters to the Editor are not edited by The Highlander.", "letter"),
+        ("ucsd", "Graphic courtesy of Example A. Artist.", "opinion"),
+        (
+            "upenn",
+            "Editorials represent the majority view of members of The Daily Pennsylvanian Editorial Board. Contact letters@thedp.com.",
+            "opinion",
+        ),
+        (
+            "ucsb",
+            "This article appeared on page 8 of the spring print edition of the Nexus.",
+            "opinion",
+        ),
+    ],
+)
+def test_publisher_notices_supply_genre_or_republication_evidence(
+    key, notice, expected
+):
+    page = article(key, author="Sam Test", contents=CONTENT + f"<p>{notice}</p>")
+    page.body = page.body.replace(b"Editorial: Support", b"Support")
+    a = extract(SITES[key], page)
+    assert a["paragraphs"] == [START, END]
+    assert a["publisher_notes"] == [notice]
+    assert a["genre"] == expected
+    if key == "swarthmore":
+        assert "possible_syndication" in a["review_flags"]
+
+
+def test_emerald_author_in_notice_is_not_a_printed_byline():
+    site = SITES["uoregon"]
+    for notice, expected, role in (
+        (
+            "This letter reflects the opinions of its writer, Jordan A. Example, and not of The Emerald as an organization.",
+            ["Jordan A. Example"],
+            "unknown",
+        ),
+        (
+            "The views expressed below are those of students Sam Example and Kim Test, and do not necessarily reflect those of the Daily Emerald.",
+            ["Sam Example", "Kim Test"],
+            "student",
+        ),
+    ):
+        page = article(site.key, author="", contents=f"<p>{notice}</p>" + CONTENT)
+        a = extract(site, page)
+        assert not a["byline"]
+        assert a["authors"] == expected and a["author_type"] == role
+        assert "author_in_publisher_note" in a["review_flags"]
+        assert a["paragraphs"] == [START, END]
+        assert a["publisher_notes"] == [notice]
+
+
+def test_past_class_membership_is_not_current_enrollment():
+    from src.ingest.opinions.extract import author_type
+
+    for text, role in (
+        ("Lin Test is a member of the Class of 2014.", "unknown"),
+        ("Lin Test was a senior when it opened.", "unknown"),
+        ("Lin Test is a member of the Class of 2024.", "student"),
+    ):
+        assert (
+            author_type("Lin Test", None, ["Lin Test"], [text], "opinion", "2021-10")
+            == role
+        )

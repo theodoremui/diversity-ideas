@@ -247,6 +247,21 @@ def genre(title, subsection, byline, notices=()):
         return "satire"
     if subsection.casefold() in {"debates", "debate", "highlander write-off"}:
         return "debate"
+    for p in notices:
+        if re.match(
+            r"Letters to the editor (?:represent|are not edited)", p, re.IGNORECASE
+        ):
+            return (
+                "open_letter"
+                if re.search(r"\bopen letter\b", title, re.IGNORECASE)
+                else "letter"
+            )
+        if re.match(
+            r"Guest (?:columns|articles) represent the views", p, re.IGNORECASE
+        ):
+            return "guest_essay"
+        if re.match(r"Opinion columns represent the views", p, re.IGNORECASE):
+            return "column"
     label = title + " " + subsection
     for name, pattern in (
         ("open_letter", r"\bopen letter\b"),
@@ -273,9 +288,14 @@ def genre(title, subsection, byline, notices=()):
     return "opinion"
 
 
-def author_type(byline, subtitle, authors, paragraphs, kind):
+def author_type(byline, subtitle, authors, paragraphs, kind, published="", notices=()):
     if re.search(r"editorial board|edit board|board of editors", byline, re.IGNORECASE):
         return "editorial_board"
+    if any(
+        p.startswith("The views expressed below are those of students ")
+        for p in notices
+    ):
+        return "student"
     if (
         re.search(
             r"\b(?:guest(?: writer| columnist| author| contributor)?|visiting (?:scholar|professor))\b",
@@ -308,10 +328,11 @@ def author_type(byline, subtitle, authors, paragraphs, kind):
             return "student"
         pattern = (
             re.escape(name)
-            + r"\s+(?:is|was) (?:a |an )?(?:(?:college |rising |current |first[- ]year |graduate )?(?:first[- ]year|freshman|sophomore|junior|senior|student|undergraduate|member of the class of \d{4}))\b"
+            + r"\s+is (?:a |an )?(?:(?:college |rising |current |first[- ]year |graduate )?(?:first[- ]year|freshman|sophomore|junior|senior|student|undergraduate|member of the class of (\d{4})))\b"
         )
         if any(
-            re.search(pattern, p, re.IGNORECASE)
+            (match := re.search(pattern, p, re.IGNORECASE))
+            and (not match[1] or (published and match[1] >= published[:4]))
             for p in paragraphs[:2] + paragraphs[-2:]
         ):
             return "student"
@@ -441,7 +462,13 @@ def merge_sections(site, record, sections):
     )
     record["genre"] = kind
     record["author_type"] = author_type(
-        byline, record["subtitle"], record["authors"], record["paragraphs"], kind
+        byline,
+        record["subtitle"],
+        record["authors"],
+        record["paragraphs"],
+        kind,
+        record["published"],
+        record.get("publisher_notes", ()),
     )
 
 
@@ -466,21 +493,26 @@ def check_written_format(site, labels, paragraphs):
         re.IGNORECASE,
     ):
         raise Excluded("publisher withdrawal notice without article")
-    if site.key == "ucdavis" and any(
-        re.match(r"^Disclaimer:\s*\(?This cartoon is humor\b", p, re.IGNORECASE)
-        for p in paragraphs
-    ):
+    if site.key == "ucdavis" and paragraphs:
+        cartoon = r"(?:\S+@\S+\s+)?(?:Disclaimer:\s*)?\(?This cartoon is humor\b"
+        labelled = any(re.match(cartoon, p, re.IGNORECASE) for p in paragraphs)
+        drawing = r"""[‘’“”'"]?(?:Drawn|Illustrated) by\b"""
         prose = [
             p
             for p in paragraphs
             if not re.match(
-                r"^[‘’“”'\"]?(?:Disclaimer:|Drawn by\b|Illustrated by\b|Original:)",
+                rf"(?:{cartoon}|{drawing}|Original:|Title: Cartoon$|Headline:|\S+@\S+$)",
                 p,
                 re.IGNORECASE,
             )
         ]
-        if not prose or (len(prose) == 1 and len(prose[0].split()) < 5):
+        if labelled and (not prose or (len(prose) == 1 and len(prose[0].split()) < 5)):
             raise Excluded("cartoon credits and disclaimer without prose")
+        if not prose and any(
+            re.fullmatch(drawing + r":?\s+.{1,80}\s+\S+@\S+", p, re.IGNORECASE)
+            for p in paragraphs
+        ):
+            raise Excluded("drawing credit without prose")
     if site.key == "cornell" and any(x.lower() == "video" for x in labels):
         credits = sum(
             bool(re.match(r"^(?:Hosted|Filmed|Edited|Produced) by\b", p, re.IGNORECASE))
@@ -494,26 +526,62 @@ def check_written_format(site, labels, paragraphs):
             raise Excluded("video introduction and credits without transcript")
 
 
+EMERALD_WRITER = (
+    r"This (?:letter|guest viewpoint) reflects the opinions of its writer, "
+    r"([^,]{2,80}), and not of The Emerald as an organization\.$"
+)
+EMERALD_STUDENTS = (
+    r"The views expressed below are those of students ([^,]{2,100}), "
+    r"and do not necessarily reflect those of the Daily Emerald\.$"
+)
+
+
+def emerald_authors(notices):
+    """Recover signed attributions without inventing a byline."""
+    for p in notices:
+        match = re.fullmatch(EMERALD_WRITER, p) or re.fullmatch(EMERALD_STUDENTS, p)
+        if match:
+            return [clean(name) for name in match[1].split(" and ")]
+    return []
+
+
 # Anchored, site-specific notices rather than general rules about short prose.
 # Preserve the publisher's own wording, separate from the research text.
 NOTICE_PATTERNS = {
     "cornell": r"The (?:Cornell Daily )?Sun is interested in publishing a broad",
-    "swarthmore": r"The opinions expressed in this article are solely the author['’]s and do not reflect",
+    "dartmouth": (
+        r"(?:Opinion columns|Guest columns|Guest articles|Letters to the Editor) represent "
+        r"the views of their author\(s\), which are not necessarily those of The Dartmouth\.$"
+        r"|This article is featured in the \d{4} [\w’' -]{1,55} Special Issue\.$"
+    ),
+    "upenn": r"Editorials represent the majority view of members of The Daily Pennsylvanian Editorial Board.{0,360}letters@thedp\.com\.?$",
+    "swarthmore": (
+        r"The opinions expressed in this article are solely the author['’]s and do not reflect"
+        r"|Editor['’]s note: This article was initially published in The Daily Gazette,.{0,210}about the DG\.$"
+    ),
     "ucdavis": (
-        r"Disclaimer:\s*\(?This article is humor and/or satire"
+        r"(?:Disclaimer:\s*)?\(?This article is humor and/or satire"
         r"|columnists alone and do not necessarily indicate"
         r"|opinion@theaggie\.org$"
     ),
-    "ucr": r"Op-Eds are not edited by The Highlander|\*This is a satirical piece and is not intended",
+    "ucr": (
+        r"(?:Op-Eds|Letters to the Editor) are not edited by The Highlander"
+        r"|\*This is a satirical piece and is not intended"
+    ),
     "ucsb": (
         r"(?:The )?views expressed on the opinion page do not necessarily reflect"
         r"|A version of this (?:article|story|column) appeared in\b"
         r"|This is a Daily Nexus online exclusive\.?$"
         r"|This article appeared online only at dailynexus\.com"
+        r"|This article appeared on page \d+ of the .{1,60} print edition of the Nexus\.$"
         r"|Got an anonymous question for AJ\? Submit (?:them )?here!$"
     ),
     "ucsd": r"Editor['’]s note: The following is a satirical article",
-    "uoregon": r"Editor['’]s note: The Daily Emerald welcomes guest viewpoints or letters to the editor",
+    "uoregon": (
+        r"Editor['’]s note: The Daily Emerald welcomes guest viewpoints or letters to the editor"
+        rf"|{EMERALD_WRITER}|{EMERALD_STUDENTS}"
+    ),
+    "utaustin": r"Editor['’]s note: This column was submitted to the Texan by (?:a member|members) of the UT community\.$",
 }
 
 
@@ -532,7 +600,7 @@ def separate_notices(site, paragraphs):
                 p,
                 re.IGNORECASE,
             )
-            and not re.search(r"[.!?]\s+\w", p)
+            and not re.search(r"[.!?]\s+\w", re.sub(r"\b[A-Z]\. ", "", p))
         )
         if credit or (
             edge
@@ -828,13 +896,17 @@ def build_record(
     if re.search(r"(?:\.{3}|…|\[\s*\.{3}\s*\])$", body):
         flags.append("possibly_truncated")
     if re.search(
-        r"(?:first|originally) (?:published|appeared)|republished (?:from|with)|reprinted (?:from|with)",
-        body,
+        r"(?:first|originally|initially) (?:published|appeared)|republished (?:from|with)|reprinted (?:from|with)",
+        "\n".join([body, *publisher_notes]),
         re.IGNORECASE,
     ):
         flags.append("possible_syndication")
     if len(paragraphs) > 4 and len(set(paragraphs)) < 0.8 * len(paragraphs):
         flags.append("repeated_paragraphs")
+    if site.key == "uoregon" and not authors:
+        authors = emerald_authors(publisher_notes)
+        if authors:
+            flags.append("author_in_publisher_note")
     kind = genre(title, subsection, byline, publisher_notes)
     return {
         "article_id": digest(site.key + "\0" + canonical),
@@ -852,7 +924,9 @@ def build_record(
         "word_count": words,
         "byline": byline or None,
         "authors": authors,
-        "author_type": author_type(byline, subtitle, authors, paragraphs, kind),
+        "author_type": author_type(
+            byline, subtitle, authors, paragraphs, kind, published, publisher_notes
+        ),
         "section": section,
         "subsection": subsection or None,
         "section_labels": labels,

@@ -14,6 +14,12 @@ describes how to reproduce them. The research archive and comparison tables are 
   Canonical aliases share one record. Exact or closely related texts at distinct
   addresses are retained and grouped for analysis. The duplicate check compares
   five-word sequences using Jaccard similarity of at least 0.75 after candidate selection.
+* Separate publisher notes retain credits, disclaimers and republication notices.
+  For example, Swarthmore pieces identified as coming from The Daily Gazette
+  carry a syndication flag. The author list can include names explicitly
+  supplied in a publisher note. Such records retain a missing byline when
+  no actual byline is printed. Class years earlier than the publication year
+  cannot establish student status.
 * The baseline contains 60,011 in-range rows across all 16 papers, including eight
   staged Git LFS objects. It has 38,278 dates recorded on the first of the month.
   Old day values serve only as comparison data. Missing rows include changed
