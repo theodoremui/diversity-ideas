@@ -245,7 +245,24 @@ def structured(soup):
     return {}
 
 
+NEXUS_SATIRE = (
+    r"Note: All [“\"]Morning Stack[”\"] articles are fictional.{0,150}stack of satire!$"
+    r"|\*?This article is intended to be read purely as satire\.(?: Happy April Fool[’']s Day!)?$"
+)
+OREGON_SATIRE = (
+    r"(?:Editor[’']s note: This satirical (?:piece|article|column) is part of (?:our|the Emerald[’']s)"
+    r"|Disclaimer: This is a part of our satirical) [“\"]?Shallot[”\"]? series\."
+    r".{0,35}content is unbelievabl[ey] fake\.$"
+)
+
+
 def genre(title, subsection, byline, notices=()):
+    if any(
+        re.fullmatch(NEXUS_SATIRE, p, re.IGNORECASE)
+        or re.fullmatch(OREGON_SATIRE, p, re.IGNORECASE)
+        for p in notices
+    ):
+        return "satire"
     if (
         subsection.casefold() in {"humor", "satire"}
         or re.match(r"^(?:humor|satire)\s*:", title, re.IGNORECASE)
@@ -383,6 +400,24 @@ def author_type(
         return "student"
     if "signed_by_editorial_board" in flags or (
         "Staff Editorial" in notices and byline == "The Phoenix"
+    ):
+        return "editorial_board"
+    if (
+        kind == "editorial"
+        and byline
+        in {
+            "The Cornell Daily Sun",
+            "By The Cornell Daily Sun",
+            "By Opinion Department",
+        }
+        and any(
+            p.startswith(
+                "The above editorial reflects the opinions of The Cornell Daily Sun."
+            )
+            and "penned collaboratively" in p
+            and "Opinion Editor" in p
+            for p in notices
+        )
     ):
         return "editorial_board"
     if re.search(
@@ -1646,18 +1681,23 @@ def emerald_guest_credit(paragraphs):
 NOTICE_PATTERNS = {
     "cornell": (
         r"The (?:Cornell Daily )?Sun is interested in publishing a broad"
+        r"|Have a story to share\? The Cornell Daily Sun is interested in publishing a broad.{0,310}@cornellsun\.com\.$"
+        r"|The above editorial reflects the opinions of The Cornell Daily Sun\. "
+        r"Editorials are penned collaboratively.{0,350}(?:and advertisers|and op-eds|editorial board)\.$"
         r"|Curious about Cornelliana\?.{0,100}Submit your questions to \S+@cornellsun\.com\."
         r"(?: Ezra[’']s Oracle appears .{0,65}\.)?$"
     ),
     "dartmouth": (
         r"(?:Opinion columns|Guest columns|Guest articles|Letters to the Editor) represent "
         r"the views of their author\(s\), which are not necessarily those of The Dartmouth\.$"
+        r"|The editorial board consists of .{0,185}(?:editor-in-chief|editors?|editorial chair|opinion staff|not The Dartmouth)\.?$"
         r"|This article is featured in the \d{4} [\w’' -]{1,55} Special Issue\.$"
         r"|Submissions(?: and questions)? may be sent to both opinion@thedartmouth\.com "
         r"and editor@thedartmouth\.com\. Submissions will receive a response within three business days\.$"
     ),
     "upenn": (
-        r"Editorials represent the majority view of members of The Daily Pennsylvanian Editorial Board.{0,360}letters@thedp\.com\.?$"
+        r"Editorials represent the majority view of members of The Daily Pennsylvanian(?:, Inc\.)? "
+        r"(?:Summer )?Editorial Board.{0,360}(?:letters@thedp\.com|on related topics|edboardchair@dailypennsylvanian\.com)\.?$"
         r"|Have opinions of your own you would like to share\? Submit a guest column\.$"
     ),
     "swarthmore": (
@@ -1674,6 +1714,7 @@ NOTICE_PATTERNS = {
     "ucdavis": (
         rf"{AGGIE_SATIRE}"
         rf"|{AGGIE_SENIOR_NOTE}"
+        r"|Disclaimer: The views and opinions expressed by guest (?:contributors|writers|columnists).{0,125}The California Aggie\.?$"
         r"|columnists alone and do not necessarily indicate"
         r"|opinion@theaggie\.org$"
         r"|To submit a (?:letter to the editor|guest opinion(?: or letter-to-the-editor)?), please email \S+@\S+$"
@@ -1684,6 +1725,7 @@ NOTICE_PATTERNS = {
     ),
     "ucsb": (
         r"(?:The )?views expressed on the opinion page do not necessarily reflect"
+        rf"|{NEXUS_SATIRE}"
         r"|A version of this (?:article|story|column) appeared in\b"
         r"|This is a Daily Nexus online exclusive\.?$"
         r"|This article appeared online only at dailynexus\.com"
@@ -1698,6 +1740,7 @@ NOTICE_PATTERNS = {
         rf"|{FACULTY_INVITATION}$"
     ),
     "uoregon": (
+        rf"{OREGON_SATIRE}|"
         r"Editor['’]s note: The Daily Emerald welcomes guest viewpoints or letters to the editor"
         r"|Take a Minute is a daily post that will catch you up (?:on )?Internet happenings on campus and around the world\.$"
         r"|Think you found something worthy of (?:the next )?Take a Minute\? Hit (?:us|me) up on Twitter!$"
@@ -1705,6 +1748,7 @@ NOTICE_PATTERNS = {
         rf"|{EMERALD_WRITER}|{EMERALD_STUDENTS}|{EMERALD_SUBMISSION}|{EMERALD_NAMED}"
     ),
     "utaustin": (
+        r"Read more on our SG election explainer\.$|"
         r"Editor['’]s note: This column was submitted (?:to the Texan )?by (?:a member|members) of the UT community\.$"
         r"|Editor['’]s note: This article (?:first appeared as part of|was first found in) the [A-Z][a-z]+ \d{1,2}(?:,? \d{4})? flipbook\.$"
         r"|Editor['’]s note: This endorsement reflects the opinion of the Daily Texan Editorial Board and not necessarily the opinions of The Daily Texan staff as a whole\.$"
@@ -1724,6 +1768,16 @@ def separate_notices(site, paragraphs):
             end -= 1
     for i, p in enumerate(paragraphs):
         edge = i < 2 or i >= end - 2
+        if (
+            site.key == "dartmouth"
+            and i == end - 3
+            and p.lower().startswith("the editorial board consists of ")
+        ):
+            edge = True
+        if site.key == "upenn" and p.startswith(
+            "Editorials represent the majority view of members "
+        ):
+            edge = True
         # Part navigation sometimes comes before several faculty bios. An
         # exact label can be separated without deleting a prose hyperlink.
         if site.key == "cornell" and re.fullmatch(

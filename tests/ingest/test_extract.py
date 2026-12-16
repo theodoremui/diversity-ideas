@@ -2385,6 +2385,81 @@ def test_penn_video_needs_episode_summary_or_only_related_links():
     )
 
 
+@pytest.mark.parametrize(
+    ("key", "notice", "kind", "by", "role"),
+    [
+        (
+            "uoregon",
+            "Editor’s note: This satirical article is part of the Emerald’s “Shallot” series. As such, the content is unbelievably fake.",
+            "satire",
+            "Daily Emerald",
+            "unknown",
+        ),
+        (
+            "uoregon",
+            "Disclaimer: This is a part of our satirical Shallot series. All content is unbelievably fake.",
+            "satire",
+            "Daily Emerald",
+            "unknown",
+        ),
+        (
+            "ucsb",
+            "*This article is intended to be read purely as satire.",
+            "satire",
+            "Jo Chen",
+            "unknown",
+        ),
+        (
+            "ucsb",
+            "Note: All “Morning Stack” articles are fictional. Enjoy today's stack of satire!",
+            "satire",
+            "Jo Chen",
+            "unknown",
+        ),
+        (
+            "upenn",
+            "Editorials represent the majority view of members of The Daily Pennsylvanian, Inc. Editorial Board. Editors have no reporting role on related topics.",
+            "editorial",
+            "Editorial Board",
+            "editorial_board",
+        ),
+        (
+            "cornell",
+            "The above editorial reflects the opinions of The Cornell Daily Sun. Editorials are penned collaboratively by the Editor and Opinion Editor, independent of coverage and advertisers.",
+            "editorial",
+            "Opinion Department",
+            "editorial_board",
+        ),
+        (
+            "dartmouth",
+            "The editorial board consists of the opinion editors and the editor-in-chief.",
+            "editorial",
+            "Editorial Board",
+            "editorial_board",
+        ),
+        (
+            "ucdavis",
+            "Disclaimer: The views and opinions expressed by guest writers do not reflect the views of The California Aggie.",
+            "editorial",
+            "Jo Chen",
+            "unknown",
+        ),
+    ],
+)
+def test_preserve_printed_notices_outside_prose(key, notice, kind, by, role):
+    def render(suffix):
+        return extract(
+            SITES[key],
+            article(key, contents=CONTENT + f"<p>{notice}{suffix}</p>", author=by),
+        )
+
+    a = render("")
+    assert a["paragraphs"] == [START, END]
+    assert a["publisher_notes"] == [notice]
+    assert a["genre"] == kind and a["author_type"] == role
+    assert notice in render(" The community can still do better.")["body"]
+
+
 def test_cornell_signed_letter_continues_outside_paragraph_tags():
     def line(credit):
         return (

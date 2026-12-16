@@ -26,6 +26,10 @@ describes how to reproduce them. The research archive and comparison tables are 
   A video introduction with only links to earlier columns or episodes
   also falls outside the written collection.
 * Separate publisher notes retain credits, disclaimers and republication notices.
+  The genre accounts for explicit satire notices in the Nexus's Morning Stack
+  and the Emerald's Shallot series. A Cornell editorial credit that names
+  the editors responsible for writing the statement together supports
+  editorial board authorship even when posted under a department account.
   For example, Swarthmore pieces identified as coming from The Daily Gazette
   carry a syndication flag. The author list can include names explicitly
   supplied in a publisher note. Such records retain a missing byline when
