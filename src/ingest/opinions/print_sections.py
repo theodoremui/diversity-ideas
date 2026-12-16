@@ -89,8 +89,8 @@ class Placement:
                 raise ParseError("weak Guardian print text match")
         elif (
             self.matching_shingles
-            or len(title) < 24
-            or len(tokens(article["title"])) < 4
+            or len(title) < (20 if self.prominent_title else 24)
+            or len(tokens(article["title"])) < (3 if self.prominent_title else 4)
             or self.type_size < 30
             or (desk != "Uncategorized" and not self.prominent_title)
         ):

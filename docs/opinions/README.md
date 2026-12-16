@@ -320,8 +320,10 @@ when a web label is missing or inconsistent. The comparison looks for an
 Opinion heading in the top tenth of the page and a unique matching headline.
 If prose is available at comparison time, require at least 30 shared
 seven-word sequences and at least half of the distinct web sequences.
-Headline-only matches require four words, 24 normalized letters or digits
-and a large Opinion heading. A competing web desk also requires a prominent
+Headline-only matches require a large Opinion heading, four words and
+24 normalized letters or digits. A title that also matches in display type
+of at least 14 points can qualify with three words and 20 letters or digits.
+A competing web desk also requires a prominent
 title in print. See `print_opinion_page` and `print_headline_only` in the
 review flags. A heading alone does not establish board authorship.
 

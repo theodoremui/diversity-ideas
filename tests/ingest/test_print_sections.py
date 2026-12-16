@@ -138,6 +138,27 @@ def test_rejects_mismatched_page_title_or_prose(tmp_path, change):
         assert from_print(store, SITE, row, page, CHECKED) is None
 
 
+def test_shorter_three_word_heading_needs_matching_display_type(tmp_path):
+    page = web_page("Uncategorized")
+    title = "Community Garden Project"
+    page.body = page.body.replace(TITLE.encode(), title.encode())
+    proof = replace(result(""), title_sha256=digest("".join(tokens(title))))
+    with Store(tmp_path) as store:
+        row = stage(store, page)
+        with pytest.raises(ParseError, match="weak"), store.change():
+            from_print(
+                store,
+                SITE,
+                row,
+                page,
+                CHECKED,
+                placement=replace(proof, prominent_title=False),
+            )
+        with store.change():
+            a = from_print(store, SITE, row, page, CHECKED, placement=proof)
+        assert a["title"] == title and TITLE_ONLY in a["review_flags"]
+
+
 def test_print_recognition_does_not_override_desks_or_stale_copies(tmp_path):
     page = web_page("Lifestyle")
     assert result(heading="A different headline") is None
