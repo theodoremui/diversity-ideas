@@ -1,6 +1,7 @@
 """Deterministic extraction from publisher HTML and archival transcriptions."""
 
 import html
+import itertools
 import json
 import re
 from datetime import date, datetime, timedelta
@@ -515,27 +516,40 @@ def aggie_opening(nodes, description, flags):
     When the migration dropped linked words, require a single insertion and
     an exact overlap with the remainder before joining the two source spans.
     """
-    if len(nodes) < 2 or len(nodes[0].select("p")) != 1:
-        return ""
-    first, second = nodes[:2]
-    figure = first.find_next_sibling()
+    # Some earlier columns have no deck. Their headshot and lead immediately
+    # precede the first body container, inside the same article.
+    figure = nodes[0].find_previous_sibling()
     if (
-        not figure
-        or figure.name != "figure"
-        or figure.find_next_sibling() is not second
-        or not figure.select_one("img")
+        figure
+        and figure.name == "figure"
+        and not figure.find_previous_sibling()
+        and (image := figure.select_one("img[alt]"))
+        and re.search(r"headshot|_op$", image["alt"], re.IGNORECASE)
     ):
-        return ""
-    deck = text(first)
+        offset, excerpt = 0, description
+    elif len(nodes) >= 2 and len(nodes[0].select("p")) == 1:
+        figure = nodes[0].find_next_sibling()
+        deck = text(nodes[0])
+        if (
+            not figure
+            or figure.name != "figure"
+            or figure.find_next_sibling() is not nodes[1]
+            or not figure.select_one("img")
+            or not 1 <= len(deck) < 220
+            or not description.startswith(deck + " ")
+        ):
+            return None
+        offset, excerpt = 1, description[len(deck) + 1 :]
+    else:
+        return None
     caption = text(figure.select_one(":scope > figcaption"))
     if (
-        not 1 <= len(deck) < 220
-        or not 100 <= len(caption) <= 6000
-        or not description.startswith(deck + " ")
-        or caption[:64] in text(second)
+        not 100 <= len(caption) <= 6000
+        or (offset == 0 and len(caption.split()) < 25)
+        or caption[:64] in text(nodes[offset])
     ):
-        return ""
-    excerpt = description[len(deck) + 1 :][:1000]
+        return None
+    excerpt = excerpt[:1000]
     parts = SequenceMatcher(None, caption, excerpt, autojunk=False).get_opcodes()
     if (
         len(parts) >= 3
@@ -548,9 +562,44 @@ def aggie_opening(nodes, description, flags):
         caption = excerpt[:through] + caption[end:]
         flags.append("link_text_from_publisher_description")
     elif not excerpt.startswith(caption[:80]):
-        return ""
+        return None
     flags.append("opening_in_caption")
-    return caption
+    return offset, caption
+
+
+def aggie_endorsements(nodes, title):
+    """A candidate's written assessment sometimes sits under their portrait."""
+    if not re.match(r"^(?:ASUCD )?Senate Endorsements\b", title, re.IGNORECASE):
+        return False
+    recovered = False
+    for before, after in itertools.pairwise(nodes):
+        figure = before.find_next_sibling()
+        if (
+            not figure
+            or figure.name != "figure"
+            or figure.find_next_sibling() is not after
+            or not (img := figure.select_one("img[alt]"))
+        ):
+            continue
+        surname = clean(img["alt"])
+        if not re.fullmatch(r"[A-Z][\w'’-]{2,40}", surname):
+            continue
+        label = text(before.select_one("p:last-child strong"))
+        caption = text(figure.select_one(":scope > figcaption"))
+        if (
+            re.search(rf"\b{re.escape(surname)} [–—-] [A-Z]+\s*$", label)
+            and len(caption.split()) >= 60
+            and re.search(rf"\b{re.escape(surname)}\b", caption)
+            and re.search(
+                r"\b(?:endorse\w*|deserving|recommend\w*)\b", caption, re.IGNORECASE
+            )
+            and all(caption[:80] not in text(node) for node in nodes)
+        ):
+            paragraph = BeautifulSoup("", "html.parser").new_tag("p")
+            paragraph.string = caption
+            before.append(paragraph)
+            recovered = True
+    return recovered
 
 
 def aggie_byline(paragraphs, byline, authors):
@@ -590,7 +639,8 @@ def aggie_byline(paragraphs, byline, authors):
                 or (
                     idx == 0
                     and re.fullmatch(
-                        r"By [A-ZÀ-Þ][A-ZÀ-Þ.’'-]+(?: [A-ZÀ-Þ][A-ZÀ-Þ.’'-]+){1,4}", p
+                        r"(?:Written )?By [A-ZÀ-Þ][A-ZÀ-Þ.’'-]+(?: [A-ZÀ-Þ][A-ZÀ-Þ.’'-]+){1,4}",
+                        p,
                     )
                 )
             )
@@ -1734,14 +1784,15 @@ def extract(
             caption.extract()
     # Hash the original source and compare every retained paragraph against
     # its visible text before discarding the page. Ignore formatting whitespace.
-    opening = (
-        aggie_opening(nodes, meta(soup, "og:description"), flags)
-        if site.key == "ucdavis"
-        else ""
-    )
+    opening = None
+    if site.key == "ucdavis":
+        opening = aggie_opening(nodes, meta(soup, "og:description"), flags)
+        if aggie_endorsements(nodes, title):
+            flags.append("endorsement_in_caption")
+            selector += " + candidate figcaption"
     source_parts = [n.get_text() for n in nodes]
     if opening:
-        source_parts.insert(1, opening)
+        source_parts.insert(*opening)
     source = "".join(source_parts)
     source = "".join(clean(source).split())
     if site.key == "swarthmore" and any(photo_diary(node, title) for node in nodes):
@@ -1775,9 +1826,11 @@ def extract(
         interactive = True
     paragraphs = paragraphs_from(nodes, site, title)
     if opening:
-        if not paragraphs or clean(nodes[0].get_text()) != paragraphs[0]:
+        if not paragraphs or (
+            opening[0] and clean(nodes[0].get_text()) != paragraphs[0]
+        ):
             raise ParseError("unmatched deck before opening paragraph")
-        paragraphs.insert(1, opening)
+        paragraphs.insert(*opening)
         selector += " + verified opening figcaption"
     if medium == "cartoon" and (
         not paragraphs

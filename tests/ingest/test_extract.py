@@ -1565,6 +1565,63 @@ def test_aggie_opening_must_match_deck_and_publisher_description(linked):
         assert "opening_in_caption" not in parse(invalid)["review_flags"]
 
 
+def test_aggie_opening_headshot_without_a_deck_needs_independent_description():
+    site = SITES["ucdavis"]
+    lead = START + " The council should add more seats to this committee. " + END
+    html = f"""<html><head><meta property="og:description" content="{lead}"></head>
+    <body><article><h1>Garden club</h1><div>
+    <figure><img alt="gardener_op"><figcaption>{lead}</figcaption></figure>
+    <div class="flex flex-col gap-4"><p class="overflow-wrap-anywhere">{END}</p></div>
+    </div></article></body></html>"""
+
+    def parse(source):
+        return extract(
+            site, Page(site.url("/2014/02/19/garden"), 200, source.encode(), {})
+        )
+
+    out = parse(html)
+    assert out["paragraphs"] == [lead, END] and out["source_matches"]
+    assert "opening_in_caption" in out["review_flags"]
+    for invalid in (
+        html.replace("gardener_op", "garden photo"),
+        html.replace("og:description", "other"),
+        html.replace("<figure>", "<aside>Other stories</aside><figure>"),
+        html.replace(END + "</p>", lead + "</p>"),
+    ):
+        assert "opening_in_caption" not in parse(invalid)["review_flags"]
+
+
+def test_aggie_candidate_assessment_requires_matching_heading_photo_and_prose():
+    site = SITES["ucdavis"]
+    caption = "We endorse Smith for senate. " + " ".join([START, END] * 3)
+    header = "Avery Smith – GARDEN"
+    html = f"""<html><body><article><h1>Senate Endorsements</h1><div>
+    <div class="flex flex-col gap-4">
+    <p class="overflow-wrap-anywhere">Written By ALEX TEST</p>
+    <p class="overflow-wrap-anywhere"><strong>{header}</strong></p></div>
+    <figure><img alt="Smith"><figcaption>{caption}</figcaption></figure>
+    <div class="flex flex-col gap-4"><p class="overflow-wrap-anywhere">{END}</p></div>
+    </div></article></body></html>"""
+
+    def parse(source):
+        return extract(
+            site, Page(site.url("/2016/02/10/senate"), 200, source.encode(), {})
+        )
+
+    out = parse(html)
+    assert out["paragraphs"] == [header, caption, END] and out["source_matches"]
+    assert out["byline"] == "Written By ALEX TEST" and out["authors"] == ["ALEX TEST"]
+    assert "endorsement_in_caption" in out["review_flags"]
+    for invalid in (
+        html.replace("Endorsements", "Election"),
+        html.replace('alt="Smith"', 'alt="Jones"'),
+        html.replace(header, "Other candidates"),
+        html.replace(caption, "A photo of Smith at a meeting."),
+        html.replace("endorse Smith", "photographed Smith"),
+    ):
+        assert "endorsement_in_caption" not in parse(invalid)["review_flags"]
+
+
 @pytest.mark.parametrize("key", ["swarthmore", "ucr"])
 def test_inline_wrapper_containing_block_does_not_hide_sibling_prose(key):
     mixed = (
