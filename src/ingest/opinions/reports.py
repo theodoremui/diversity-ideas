@@ -10,6 +10,7 @@ from html import escape
 from statistics import median
 from zoneinfo import ZoneInfo
 
+from .baseline import source_dates
 from .catalog import issue_counts
 from .sites import SITES, year_month_day, years
 from .store import unpack
@@ -619,6 +620,12 @@ def write_reports(store, path, groups, audited):
         .isoformat()
     )
     inventory_reports(store.db, path)
+    dates = source_dates(store.db)
+    write_csv(
+        path / "source_dates.csv",
+        (dict(r) for r in dates),
+        [col[0] for col in dates.description],
+    )
     tables = coverage_tables(store, groups, cutoff, audited)
     results = defaultdict(Counter)
     for r in audited:

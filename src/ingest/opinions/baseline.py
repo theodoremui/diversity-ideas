@@ -21,6 +21,45 @@ HEADERS = {
     "upenn": re.compile(rf"(\d{{1,2}}/\d{{1,2}}/\d\d) {CLOCK}"),
 }
 
+# Several historical aliases may reach the same article. An alias that
+# reaches different articles cannot establish which one supplied the date.
+ARTICLE_MATCHES = """
+    SELECT school,alias,count(DISTINCT article_id) AS identities,
+           CASE WHEN count(DISTINCT article_id)=1 THEN min(article_id) END AS article_id
+    FROM urls WHERE article_id IS NOT NULL GROUP BY school,alias
+"""
+
+
+def source_dates(db):
+    """Compare records to a separate publication clock without revising the inventory."""
+    return db.execute(f"""
+        WITH links AS ({ARTICLE_MATCHES}),
+        compared AS (
+            SELECT l.school, l.day, m.identities, d.supported_date,
+                   CASE WHEN l.month AND l.day
+                        THEN printf('%04d-%02d-%02d',l.year,l.month,l.day) END AS recorded,
+                   CASE WHEN length(a.published)=10 THEN a.published END AS published
+            FROM legacy l
+            LEFT JOIN legacy_dates d USING(file,ordinal)
+            LEFT JOIN links m USING(school,alias)
+            LEFT JOIN articles a ON a.id=m.article_id AND a.school=l.school
+        )
+        SELECT school AS institution,count(*) AS legacy_rows,
+            count(*) FILTER (WHERE identities=1) AS matched_rows,
+            count(*) FILTER (WHERE identities>1) AS ambiguous_rows,
+            count(*) FILTER (WHERE identities IS NULL) AS unmatched_rows,
+            count(published) AS publisher_days,
+            count(*) FILTER (WHERE day=1) AS recorded_first,
+            count(*) FILTER (WHERE day=1 AND recorded=published) AS confirmed_first,
+            count(*) FILTER (WHERE day=1 AND recorded!=published) AS changed_first,
+            count(*) FILTER (WHERE day=1 AND (recorded IS NULL OR published IS NULL)) AS unresolved_first,
+            count(*) FILTER (WHERE recorded<>published AND day<>1) AS other_date_changes,
+            count(*) FILTER (WHERE length(supported_date)=10 AND published IS NOT NULL) AS compared_evidence,
+            count(*) FILTER (WHERE length(supported_date)=10 AND supported_date<>published) AS different_evidence,
+            count(*) FILTER (WHERE length(supported_date)=10 AND date(supported_date,'-1 day')=published) AS publisher_one_day_earlier
+        FROM compared GROUP BY school ORDER BY school
+    """)
+
 
 def header(key, body):
     """Accept one printed timestamp in a recognizable local header only."""

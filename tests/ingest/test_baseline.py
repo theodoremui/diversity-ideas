@@ -207,3 +207,68 @@ def test_first_of_month_inventory_retains_all_raw_days_and_tracks_file_revisions
         new = list(store.db.execute(TABLES["legacy"]))
         assert len(new) == 1 and date.fromisoformat(new[0]["supported_date"]).day == 15
         assert store.db.execute("SELECT count(*) FROM legacy_dates").fetchone()[0] == 1
+
+
+def test_publisher_day_comparison_needs_unique_identity_and_both_components(tmp_path):
+    from src.ingest.opinions.baseline import source_dates
+    from src.ingest.opinions.sites import SITES
+
+    site = SITES["ucsd"]
+    with Store(tmp_path / "db") as s, s.change() as db:
+        # The same URL can have multiple links to one canonical article.
+        for i, (published, recorded, reference) in enumerate(
+            [
+                ("2017-03-01", 1, "2017-03-01"),
+                ("2017-03-06", 1, "2017-03-07"),
+                ("2017-03", 1, "2017-03"),
+                ("2017-03-14", 12, None),
+                (None, 1, None),
+                ("2017-03-20", 1, None),
+            ]
+        ):
+            url = site.url(f"/2017/03/01/story-{i}/")
+            alias = site.alias(url)
+            db.execute(
+                "INSERT INTO legacy VALUES(?,?,?,?,?,2017,3,?,70)",
+                ("paper", i, site.key, url, alias, recorded),
+            )
+            if reference:
+                db.execute(
+                    "INSERT INTO legacy_dates(file,ordinal,supported_date) VALUES('paper',?,?)",
+                    (i, reference),
+                )
+            if not published:
+                continue
+            db.execute(
+                "INSERT INTO articles(id,school,published,url,data) VALUES(?,?,?,?,x'')",
+                (str(i), site.key, published, url),
+            )
+            s.enqueue(site, url)
+            db.execute("UPDATE urls SET article_id=? WHERE url=?", (str(i), url))
+            if i in (0, 5):
+                second = url + "secondary"
+                s.enqueue(site, second)
+                db.execute(
+                    "UPDATE urls SET article_id=?,alias=? WHERE url=?",
+                    ("0", alias, second),
+                )
+        row = dict(source_dates(db).fetchone())
+        assert row == {
+            "institution": "ucsd",
+            "legacy_rows": 6,
+            "matched_rows": 4,
+            "ambiguous_rows": 1,
+            "unmatched_rows": 1,
+            "publisher_days": 3,
+            "recorded_first": 5,
+            "confirmed_first": 1,
+            "changed_first": 1,
+            "unresolved_first": 3,
+            "other_date_changes": 1,
+            "compared_evidence": 2,
+            "different_evidence": 1,
+            "publisher_one_day_earlier": 1,
+        }
+        rows = list(db.execute(TABLES["legacy"]))
+        assert rows[0]["article_id"] == "0" and rows[-1]["article_id"] is None
+        assert rows[1]["day"] == 1 and rows[1]["supported_date"] == "2017-03-07"

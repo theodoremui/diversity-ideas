@@ -12,6 +12,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from . import FIRST, LAST, PROJECT, VERSION
+from .baseline import ARTICLE_MATCHES
 from .checks import (
     AUDIT_SEED,
     NEAR_THRESHOLD,
@@ -116,10 +117,12 @@ TABLES = {
     "pilot": "SELECT * FROM pilots ORDER BY school,period",
     "notes": "SELECT * FROM notes ORDER BY school,category,url",
     "months": "SELECT school,month AS period,source,checked FROM months ORDER BY school,month",
-    "legacy": """SELECT l.*,d.permalink_date,d.header_date,d.header_section,
+    "legacy": f"""WITH links AS ({ARTICLE_MATCHES})
+       SELECT l.*,d.permalink_date,d.header_date,d.header_section,
        d.supported_date,d.date_precision,d.date_source,d.date_comparison,
-       (SELECT min(u.article_id) FROM urls u WHERE u.school=l.school AND u.alias=l.alias AND article_id IS NOT NULL) AS article_id
-       FROM legacy l LEFT JOIN legacy_dates d USING(file,ordinal) ORDER BY l.file,l.ordinal""",
+       links.article_id
+       FROM legacy l LEFT JOIN legacy_dates d USING(file,ordinal)
+       LEFT JOIN links USING(school,alias) ORDER BY l.file,l.ordinal""",
 }
 TYPES = {
     **dict.fromkeys(
