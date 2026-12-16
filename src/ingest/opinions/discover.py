@@ -90,6 +90,13 @@ def listing(site: Site, page: Page, series: str, index: int, label: str):
         if url in seen and (blocked or not seen[url].exclusion):
             continue
         section = label
+        published = ""
+        if site.key == "uoregon" and (container := node.find_parent("article")):
+            # The Emerald keeps numeric post IDs in its URLs, including for
+            # material before 2010. Only use a date from the same story card.
+            date = container.select_one(".catlist-date .time-wrapper")
+            if date:
+                published = parsed_date(text(date), site)
         if site.layout == "aggie" and node.parent and node.parent.parent:
             section = (
                 text(node.parent.parent.select_one('a[href^="/category/"]')) or label
@@ -108,7 +115,12 @@ def listing(site: Site, page: Page, series: str, index: int, label: str):
                         ),
                         section,
                     )
-        seen[url] = Link(href, section, exclusion=LINK_NOFOLLOW if blocked else "")
+        seen[url] = Link(
+            href,
+            section,
+            published=published,
+            exclusion=LINK_NOFOLLOW if blocked else "",
+        )
     result.links = list(seen.values())
     result.inspected = len(seen)
     if not result.links:

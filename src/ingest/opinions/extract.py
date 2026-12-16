@@ -1122,6 +1122,24 @@ def extract(
             break
     if not nodes:
         raise ParseError("article container missing")
+    if site.key == "ucr" and len(nodes) == 1:
+        # A migrated rich-text wrapper is hidden from screen readers. Only
+        # retain it when the public description and publisher count agree.
+        wrapper = nodes[0].select_one(':scope > div[aria-hidden="true"] > div.aSG')
+        description = meta(soup, "og:description")
+        expected = info.get("wordCount")
+        if (
+            wrapper
+            and len(description) >= 80
+            and text(wrapper).startswith(description[:80])
+            and isinstance(expected, int)
+            and expected >= 100
+            and abs(len(text(wrapper).split()) - expected) <= expected * 0.05
+            and not wrapper.parent.has_attr("hidden")
+            and not wrapper.parent.has_attr("style")
+        ):
+            del wrapper.parent["aria-hidden"]
+            flags.append("matched_publisher_description_and_count")
     medium = media_evidence(site, soup, nodes, labels, title)
     caption = None
     if site.key == "uoregon":

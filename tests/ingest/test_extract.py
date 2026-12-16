@@ -873,3 +873,23 @@ def test_only_long_signed_emerald_commentary_can_replace_an_empty_body():
     page.body = page.body.replace(b"(A. Author/Emerald)", b"(Someone Else/Emerald)")
     with pytest.raises(ParseError):
         extract(SITES["uoregon"], page)
+
+
+def test_hidden_highlander_wrapper_requires_matching_publisher_evidence():
+    prose = ("Our campus garden has grown in recent years. " * 15).strip()
+    data = json.dumps({"@type": "Article", "wordCount": len(prose.split())})
+    page = article(
+        "ucr",
+        head=f'<meta property="og:description" content="{prose[:90]}"><script type="application/ld+json">{data}</script>',
+        contents=f'<div aria-hidden="true"><div class="aSG"><p>{prose}</p></div></div>',
+    )
+    out = extract(SITES["ucr"], page)
+    assert "matched_publisher_description_and_count" in out["review_flags"]
+    assert out["body"] == prose and out["source_matches"]
+    for wrong in (
+        page.body.replace(b"wordCount", b"other"),
+        page.body.replace(b"og:description", b"og:image"),
+        page.body.replace(b"aria-hidden", b"hidden"),
+    ):
+        with pytest.raises(ParseError, match="missing or truncated"):
+            extract(SITES["ucr"], Page(page.url, 200, wrong, {}))

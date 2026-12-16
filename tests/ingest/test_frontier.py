@@ -778,3 +778,22 @@ def test_utaustin_mixed_directory_follows_only_the_opinion_panel(store):
     assert [
         r[0] for r in store.db.execute("select url from urls where status='queued'")
     ] == [site.url("/2025/08/19/opinion/")]
+
+
+def test_emerald_dated_story_cards_stop_before_the_historical_range():
+    from src.ingest.opinions.discover import discover
+
+    site = SITES["uoregon"]
+    path = "/category/opinion/"
+    row = {"kind": "listing", "series": path, "section": "Opinion", "page": 2}
+    content = b"""<article><h2><a class="homeheadline" href="/1234/opinion/test/">Story</a></h2>
+    <span class="catlist-date"><span class="time-wrapper">December 2, 2009</span></span></article>
+    <span class="time-wrapper">December 20, 2026</span>
+    <a href="/category/opinion/page/3/">Next</a>"""
+    page = Page(site.url(path + "page/2/"), 200, content, {})
+    result = discover(site, page, row, 2010)
+    assert result.links[0].published == "2009-12-02"
+    assert not result.next_url and result.terminal == "past requested start"
+    page.body = content.replace(b"catlist-date", b"not-a-date")
+    result = discover(site, page, row, 2010)
+    assert not result.links[0].published and result.next_url.endswith("/page/3/")
