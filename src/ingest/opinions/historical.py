@@ -18,13 +18,14 @@ from .extract import (
     check_written_format,
     clean,
     parsed_date,
+    separate_notices,
 )
 from .inventory import lfs_files
 from .sites import SITES, year_month_day
 from .store import digest, pack, space
 
 SUPPORTED = ("yale", "ucsb", "ucsantacruz")
-RECOVERY_REVISION = {"ucsb": "v3"}
+RECOVERY_REVISION = {"ucsb": "v3", "yale": "v2"}
 ROLE = re.compile(
     r"(?:& )?(?:Staff|Guest|Contributing) (?:Columnist|Reporter|Photographer|Producer|Writer)s?"
     r"(?: & (?:Staff|Guest|Contributing) (?:Columnist|Reporter|Writer)s?)?",
@@ -45,7 +46,7 @@ def from_legacy(site, row, filename, ordinal):
         raise ParseError("unconfirmed historical date or URL")
     if len(lines) < 2:
         raise ParseError("missing historical text")
-    byline, subtitle, authors, evidence = "", "", [], {}
+    byline, subtitle, authors, evidence, notes = "", "", [], {}, []
     if site.key == "yale":
         # Yale's old plain-text layout repeats the heading, then optionally
         # supplies a deck. Require a dated header and a known sidebar boundary.
@@ -74,6 +75,14 @@ def from_legacy(site, row, filename, ordinal):
             byline += ", " + body.pop(0)
         if body and body[-1].casefold() == lines[pos - 1].casefold():
             body.pop()
+        if (
+            len(body) > 2
+            and body[-2].casefold() == lines[pos - 1].casefold()
+            and body[-1].casefold().startswith(body[-2].casefold() + " ")
+        ):
+            # The exported bio widget repeats the full credit as its header.
+            body.pop(-2)
+        body, notes = separate_notices(site, body)
     elif site.key == "ucsantacruz":
         # The archived export repeats the printed title, then flattens the
         # entire body into one line. Do not invent the lost paragraph breaks.
@@ -121,6 +130,7 @@ def from_legacy(site, row, filename, ordinal):
         retrieved=None,
         source_hash=digest(raw),
         source_matches=True,
+        publisher_notes=notes,
     )
     record["extraction_status"] = "historical_only"
     return record

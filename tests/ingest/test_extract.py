@@ -769,3 +769,50 @@ def test_past_class_membership_is_not_current_enrollment():
             author_type("Lin Test", None, ["Lin Test"], [text], "opinion", "2021-10")
             == role
         )
+
+
+@pytest.mark.parametrize(
+    ("bio", "role"),
+    [
+        ("Lin Test is a third-year political science major.", "student"),
+        ("Lin Test is a Wharton sophomore studying philosophy.", "student"),
+        ("Lin Test is a first-year and a member of the garden club.", "student"),
+        ("Test is a government, history and economics junior from Austin.", "student"),
+        ("Lin Test is a PhD student in physics.", "student"),
+        ("Lin Test is a senior adviser to the mayor.", "unknown"),
+        ("Lin Test is a third-year professor of economics.", "unknown"),
+        ("Lin Test is a student affairs director.", "unknown"),
+        ("A colleague of Lin Test is a junior at our college.", "unknown"),
+        ("Lin Test is a member of the class of 1970.", "unknown"),
+    ],
+)
+def test_author_status_requires_attributable_academic_evidence(bio, role):
+    from src.ingest.opinions.extract import author_type
+
+    assert (
+        author_type("Lin Test", None, ["Lin Test"], [bio], "column", "2018-05-08")
+        == role
+    )
+
+
+@pytest.mark.parametrize(
+    ("credit", "names"),
+    [
+        ("Chris White and Sam Brown", ["Chris White", "Sam Brown"]),
+        (
+            "Max Chen, Robin A. Test, and Lee West-Jones",
+            ["Max Chen", "Robin A. Test", "Lee West-Jones"],
+        ),
+        ("Ali Nelson & Max Chen (they/them)", ["Ali Nelson", "Max Chen"]),
+        (
+            "Campus Science Policy and Diplomacy Group",
+            ["Campus Science Policy and Diplomacy Group"],
+        ),
+        ("Robin White and Alumni", ["Robin White and Alumni"]),
+    ],
+)
+def test_joint_byline_text_survives_individual_name_parsing(credit, names):
+    page = article("swarthmore", author=credit)
+    record = extract(SITES["swarthmore"], page)
+    assert record["byline"] == credit
+    assert record["authors"] == names

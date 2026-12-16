@@ -247,6 +247,10 @@ def genre(title, subsection, byline, notices=()):
         return "satire"
     if subsection.casefold() in {"debates", "debate", "highlander write-off"}:
         return "debate"
+    if re.match(r"^(?:The )?Yale Daily News\b", byline, re.IGNORECASE) and re.match(
+        r"^News['’] View\s*:", title, re.IGNORECASE
+    ):
+        return "editorial"
     for p in notices:
         if re.match(
             r"Letters to the editor (?:represent|are not edited)", p, re.IGNORECASE
@@ -288,6 +292,19 @@ def genre(title, subsection, byline, notices=()):
     return "opinion"
 
 
+STUDY_YEAR = r"(?:(?:first|second|third|fourth|fifth|sixth|1st|2nd|3rd|4th|5th|6th)[- ]year|freshman|sophomore|junior|senior)"
+STUDENT_BIO = re.compile(
+    r"^(?:member of the class of (\d{4})\b"
+    r"|(?:(?:graduate|doctoral|master['’]s|ph\.?d\.?|undergraduate) )?student\b(?! (?:affairs|services|life) )"
+    r"|undergraduate(?:[.,]|$| (?:in|from|studying|at|who)\b)"
+    r"|(?:(?:college|engineering|wharton|nursing|rising|current)(?: and (?:college|engineering|wharton|nursing))? )?"
+    + STUDY_YEAR
+    + r"(?:$|[.,]| (?:and|in|studying|majoring|at|from|student|pursuing|concentrating|who)\b"
+    r"| (?:[\w’'&/,-]+ ){1,9}(?:major|double major|student|undergraduate|minor)\b))",
+    re.IGNORECASE,
+)
+
+
 def author_type(byline, subtitle, authors, paragraphs, kind, published="", notices=()):
     if re.search(r"editorial board|edit board|board of editors", byline, re.IGNORECASE):
         return "editorial_board"
@@ -315,28 +332,50 @@ def author_type(byline, subtitle, authors, paragraphs, kind, published="", notic
     for name in authors:
         if len(name.split()) < 2:
             continue
-        # The Daily Texan closes columns with a surname, major and class year.
-        surname = re.escape(name.split()[-1])
-        if any(
-            re.search(
-                rf"^{surname} is an? (?:[\w’'&/-]+ ){{0,9}}(?:first[- ]year|freshman|sophomore|junior|senior|student|undergraduate) (?:from|in the class of)\b",
-                p,
-                re.IGNORECASE,
-            )
-            for p in paragraphs[-2:]
-        ):
-            return "student"
-        pattern = (
-            re.escape(name)
-            + r"\s+is (?:a |an )?(?:(?:college |rising |current |first[- ]year |graduate )?(?:first[- ]year|freshman|sophomore|junior|senior|student|undergraduate|member of the class of (\d{4})))\b"
-        )
-        if any(
-            (match := re.search(pattern, p, re.IGNORECASE))
-            and (not match[1] or (published and match[1] >= published[:4]))
-            for p in paragraphs[:2] + paragraphs[-2:]
-        ):
-            return "student"
+        # Some schools close columns with only the surname, major and class year.
+        full, last = name.casefold(), name.split()[-1].casefold()
+        for p in paragraphs[:2] + paragraphs[-3:]:
+            who, _, bio = p.casefold().partition(" is ")
+            if not bio or who not in (full, last):
+                continue
+            bio = re.sub(r"^(?:currently )?(?:an? )?", "", bio)
+            if (
+                who == full
+                and (match := STUDENT_BIO.match(bio))
+                and (not match[1] or (published and match[1] >= published[:4]))
+            ):
+                return "student"
+            if re.match(
+                r"^(?:[\w’'&/,-]+ ){0,12}(?:"
+                + STUDY_YEAR
+                + r"|student|undergraduate) (?:from|in the class of)\b",
+                bio,
+            ):
+                return "student"
     return "unknown"
+
+
+def individual_authors(names):
+    """Split joint credits only when every part looks like a complete personal name."""
+    if len(names) != 1 or not re.search(r"\s+(?:and|&)\s+", names[0]):
+        return names
+    if re.search(
+        r"\b(?:group|policy|staff|board|faculty|alumni|coalition|committee|association|president|editor|team|department|council|union|students|club|commission)\b",
+        names[0],
+        re.IGNORECASE,
+    ):
+        return names
+    parts = re.split(r",?\s+(?:and|&)\s+|,\s+(?!and\s+|&\s+)", names[0])
+    result = []
+    for part in parts:
+        part = re.sub(r"\s+\([\w/]+\)$", "", part)
+        if not 2 <= len(part.split()) <= 5 or not all(
+            word[0].isupper() and re.fullmatch(r"[\w.’'-]+", word)
+            for word in part.split()
+        ):
+            return names
+        result.append(part)
+    return result
 
 
 def meta(soup, key):
@@ -373,7 +412,7 @@ def bylines(site, soup, info):
             byline = actual.replace(" ,", ",") or byline
     if site.layout == "snworks" and names:
         byline = "By " + byline
-    return byline, names
+    return byline, individual_authors(names)
 
 
 def aggie_byline(paragraphs, byline, authors):
@@ -582,6 +621,7 @@ NOTICE_PATTERNS = {
         rf"|{EMERALD_WRITER}|{EMERALD_STUDENTS}"
     ),
     "utaustin": r"Editor['’]s note: This column was submitted to the Texan by (?:a member|members) of the UT community\.$",
+    "yale": r"This column is part of the News['’] Friday Forum\. Click (?:here|to)\b.{0,65}$",
 }
 
 

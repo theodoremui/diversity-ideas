@@ -124,3 +124,32 @@ def test_historical_print_notices_alone_are_not_an_article():
     )
     with pytest.raises(ValueError, match="only print credit and disclaimer"):
         from_legacy(SITES["ucsb"], row, "archive", 5)
+
+
+def test_yale_historical_bio_and_series_navigation():
+    row = original("yale")
+    row["body"] = row["body"].replace(
+        "ROBIN SMITH\n",
+        "This column is part of the News’ Friday Forum. Click here to comment.\n"
+        "ROBIN SMITH\nRobin Smith is a junior studying mathematics.\n",
+    )
+    out = from_legacy(SITES["yale"], row, "archive", 6)
+    assert out["paragraphs"] == [
+        PROSE.strip(),
+        "Robin Smith is a junior studying mathematics.",
+    ]
+    assert len(out["publisher_notes"]) == 1
+    assert "Friday Forum" in out["publisher_notes"][0]
+
+
+def test_yale_institutional_news_view_is_editorial():
+    row = original("yale")
+    row["body"] = (
+        row["body"]
+        .replace("New seeds", "NEWS’ VIEW: New seeds")
+        .replace("Robin Smith", "The Yale Daily News")
+        .replace("Guest Columnist\n", "")
+    )
+    out = from_legacy(SITES["yale"], row, "archive", 7)
+    assert out["genre"] == "editorial"
+    assert out["author_type"] == "unknown"
