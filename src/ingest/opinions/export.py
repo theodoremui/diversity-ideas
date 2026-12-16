@@ -11,7 +11,7 @@ from pathlib import Path
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from . import FIRST, LAST, VERSION
+from . import FIRST, LAST, PROJECT, VERSION
 from .checks import (
     AUDIT_SEED,
     NEAR_THRESHOLD,
@@ -42,6 +42,7 @@ ARTICLE = pa.schema(
         ("subtitle", S),
         ("body", S),
         ("paragraphs", L),
+        ("publisher_notes", L),
         ("word_count", I),
         ("byline", S),
         ("authors", L),
@@ -177,6 +178,7 @@ def write_historical(store, root):
             (school, year),
         ):
             a = unpack(row[0])
+            a.setdefault("publisher_notes", [])
             integrity(a)
             if a["extraction_status"] != "historical_only" or a["retrieved_at"]:
                 raise ValueError("Historical and current results must remain separate")
@@ -201,6 +203,7 @@ def write_articles(store, root, groups):
             (school, year),
         ):
             a = unpack(row[0])
+            a.setdefault("publisher_notes", [])
             numbers = [int(x) for x in a["published"].split("-")]
             a["year"], a["month"], a["day"] = (numbers + [None, None])[:3]
             a["duplicate_group"] = groups.get(a["article_id"])
@@ -331,6 +334,12 @@ def materialize(store, stage):
     return {
         "schema_version": VERSION,
         "configuration_sha256": CONFIG_HASH,
+        "pipeline_sha256": {
+            p.name: checksum(p) for p in sorted(Path(__file__).parent.glob("*.py"))
+        },
+        "uv_lock_sha256": checksum(PROJECT / "uv.lock")
+        if (PROJECT / "uv.lock").is_file()
+        else None,
         "archive_period": [FIRST, LAST],
         "collection_cutoff": cutoff,
         "created_at": store.get("created"),

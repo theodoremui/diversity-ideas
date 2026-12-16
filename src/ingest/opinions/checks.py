@@ -8,6 +8,7 @@ from datetime import date
 from zlib import crc32
 
 from . import FIRST, LAST
+from .extract import publication
 from .sites import SITES, today
 from .store import Store, digest, unpack
 
@@ -39,11 +40,13 @@ def integrity(a):
         date.fromisoformat(d)
     elif not re.fullmatch(r"\d{4}(?:-(?:0[1-9]|1[0-2]))?", d):
         raise ValueError(f"Invalid date {d}")
+    evidence = json.loads(a["date_evidence"])
     if (
         not FIRST <= int(d[:4]) <= LAST
         or d > today().isoformat()
         or a["date_precision"] != {4: "year", 7: "month", 10: "day"}[len(d)]
-        or a["date_source"] not in json.loads(a["date_evidence"])
+        or a["date_source"] not in evidence
+        or publication(SITES[a["institution"]], evidence, []) != (d, a["date_source"])
     ):
         raise ValueError(f"Date evidence check failed for {a['article_id']}")
     if not re.fullmatch("[a-f0-9]{64}", a["source_hash"]):
@@ -89,11 +92,22 @@ def duplicate_index(store: Store):
             }
         )
 
-    for row in store.db.execute("SELECT id,hash,data FROM articles ORDER BY id"):
+    for row in store.db.execute("SELECT * FROM articles ORDER BY id"):
         a = unpack(row["data"])
         integrity(a)
         current = a["article_id"]
-        if current != row["id"] or row["hash"] != a["content_hash"]:
+        if (
+            current != row["id"]
+            or row["hash"] != a["content_hash"]
+            or row["school"] != a["institution"]
+            or row["canonical"] != a["canonical_url"]
+            or row["published"] != a["published"]
+            or row["year"] != int(a["published"][:4])
+            or row["month"]
+            != (int(a["published"][5:7]) if len(a["published"]) >= 7 else None)
+            or row["words"] != a["word_count"]
+            or row["genre"] != a["genre"]
+        ):
             raise ValueError(f"Inconsistent article index {row['id']}")
         if a["content_hash"] in canonical:
             link(current, canonical[a["content_hash"]], "exact_text", 1.0)
@@ -172,7 +186,11 @@ def check_frontier(store):
     if store.db.execute("PRAGMA quick_check").fetchone()[0] != "ok":
         raise ValueError("SQLite consistency check failed")
     missing = store.db.execute("""SELECT count(*) FROM urls AS u LEFT JOIN articles AS a ON a.id=u.article_id
-        WHERE (u.status IN ('accepted','duplicate') AND (a.id IS NULL OR a.school!=u.school))
+        WHERE (u.status IN ('accepted','duplicate') AND (
+            a.id IS NULL OR a.school!=u.school OR u.kind!='article'
+            OR u.canonical IS NOT a.canonical OR (u.status='accepted' AND u.url!=a.url)
+            OR (u.status='duplicate' AND u.url=a.url)))
+        OR (u.status IN ('failed','excluded','done') AND u.article_id IS NOT NULL)
         OR (u.status IN ('failed','excluded') AND coalesce(u.reason,'')='')
         OR (u.status NOT IN ('working','queued','accepted','duplicate','done','failed','excluded'))
         OR (u.status='done' AND u.kind='article')""").fetchone()[0]

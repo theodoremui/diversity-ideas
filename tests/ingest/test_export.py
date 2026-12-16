@@ -150,3 +150,27 @@ def test_aggregate_audit_reconciles_private_rows(populated):
         sum(int(r["additional_review"]) for r in rows)
         == snapshot["audit"]["additional_review"]
     )
+
+
+def test_stored_date_must_be_reproducible_from_the_evidence(populated):
+    from src.ingest.opinions.checks import integrity
+
+    key = populated.db.execute(
+        "SELECT id FROM articles WHERE school='ucsd' LIMIT 1"
+    ).fetchone()[0]
+    record = populated.article(key)
+    record["published"] = "2018-04-30"
+    with pytest.raises(ValueError, match="Date evidence"):
+        integrity(record)
+
+
+def test_mispartitioned_records_and_invalid_aliases_fail_validation(populated):
+    with populated.change() as db:
+        db.execute("UPDATE articles SET year=2017 WHERE school='cornell'")
+    with pytest.raises(ValueError, match="Inconsistent article"):
+        duplicate_index(populated)
+    with populated.change() as db:
+        db.execute("UPDATE articles SET year=2018 WHERE school='cornell'")
+        db.execute("UPDATE urls SET canonical='wrong' WHERE status='duplicate'")
+    with pytest.raises(ValueError, match="Reconciliation failed"):
+        check_frontier(populated)

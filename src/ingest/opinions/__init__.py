@@ -5,4 +5,4 @@ from pathlib import Path
 PROJECT = Path(__file__).resolve().parents[3]
 DEFAULT_ROOT = PROJECT / "data/archive/opinions_2010_2026"
 FIRST, LAST = 2010, 2026
-VERSION = "1.0"
+VERSION = "1.1"

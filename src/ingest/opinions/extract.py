@@ -169,19 +169,28 @@ def local_clock_fields(site, evidence):
     return result
 
 
+PUBLICATION_FIELDS = (
+    "dateline",
+    "issue",
+    "datePublished",
+    "published_time",
+    "time",
+    "meta_date",
+    "listing",
+    "url",
+)
+
+
 def publication(site: Site, evidence, flags):
+    """Apply the same precedence before and after JSON serialization."""
     candidates = []
     redundant = local_clock_fields(site, evidence)
     if redundant:
         evidence["local_clock_fields"] = redundant
-    for key, raw in evidence.items():
-        if (
-            key
-            in {"dateCreated", "dateModified", "listing_modified", "local_clock_fields"}
-            or key in redundant
-        ):
+    for key in PUBLICATION_FIELDS:
+        if key not in evidence or key in redundant:
             continue
-        value = parsed_date(raw, site)
+        value = parsed_date(evidence[key], site)
         if value:
             candidates.append((key, value))
     if not candidates:
@@ -226,8 +235,15 @@ def structured(soup):
     return {}
 
 
-def genre(title, subsection, byline):
-    if subsection.casefold() in {"humor", "satire"}:
+def genre(title, subsection, byline, notices=()):
+    if subsection.casefold() in {"humor", "satire"} or any(
+        re.search(
+            r"(?:this article is humor|this is a satirical piece|the following is a satirical article)",
+            notice,
+            re.IGNORECASE,
+        )
+        for notice in notices
+    ):
         return "satire"
     if subsection.casefold() in {"debates", "debate", "highlander write-off"}:
         return "debate"
@@ -352,11 +368,18 @@ def aggie_byline(paragraphs, byline, authors):
             if part.strip()
         ]
 
+    # Some editorials carry an unsigned board credit at the top as well as
+    # the contact line at the bottom. Prefer the more detailed printed credit.
+    board = ""
     for idx in sorted(
         set(range(min(len(paragraphs), 4)))
         | set(range(max(0, len(paragraphs) - 4), len(paragraphs)))
     ):
         p = paragraphs[idx]
+        if idx < 4 and re.fullmatch(r"By the Editorial Board", p, re.IGNORECASE):
+            if not byline or "editorial board" in byline.casefold():
+                board, paragraphs[idx] = p, ""
+            continue
         if not (
             prefix.match(p)
             and len(p) < 180
@@ -374,6 +397,8 @@ def aggie_byline(paragraphs, byline, authors):
         ):
             paragraphs[idx] = ""
     paragraphs[:] = [p for p in paragraphs if p]
+    if board and not byline:
+        byline = board
     if byline and prefix.match(byline):
         authors = credited(byline) or authors
     return byline, authors
@@ -404,7 +429,12 @@ def merge_sections(site, record, sections):
         if not record["subsection"] and section.lower() != record["section"].lower():
             record["subsection"] = section
     byline = record["byline"] or ""
-    kind = genre(record["title"], record["subsection"] or "", byline)
+    kind = genre(
+        record["title"],
+        record["subsection"] or "",
+        byline,
+        record.get("publisher_notes", ()),
+    )
     record["genre"] = kind
     record["author_type"] = author_type(
         byline, record["subtitle"], record["authors"], record["paragraphs"], kind
@@ -433,7 +463,9 @@ def check_written_format(site, labels, paragraphs):
             p
             for p in paragraphs
             if not re.match(
-                r"^(?:Disclaimer:|Drawn by\b|Illustrated by\b|Original:)", p, re.IGNORECASE
+                r"^(?:Disclaimer:|Drawn by\b|Illustrated by\b|Original:)",
+                p,
+                re.IGNORECASE,
             )
         ]
         if not prose or (len(prose) == 1 and len(prose[0].split()) < 5):
@@ -451,10 +483,52 @@ def check_written_format(site, labels, paragraphs):
             raise Excluded("video introduction and credits without transcript")
 
 
+# Anchored, site-specific notices rather than general rules about short prose.
+# Preserve the publisher's own wording, separate from the research text.
+NOTICE_PATTERNS = {
+    "cornell": r"The (?:Cornell Daily )?Sun is interested in publishing a broad",
+    "swarthmore": r"The opinions expressed in this article are solely the author['’]s and do not reflect",
+    "ucdavis": (
+        r"Disclaimer:\s*\(?This article is humor and/or satire"
+        r"|columnists alone and do not necessarily indicate"
+        r"|opinion@theaggie\.org$"
+    ),
+    "ucr": r"Op-Eds are not edited by The Highlander|\*This is a satirical piece and is not intended",
+    "ucsd": r"Editor['’]s note: The following is a satirical article",
+    "uoregon": r"Editor['’]s note: The Daily Emerald welcomes guest viewpoints or letters to the editor",
+}
+
+
+def separate_notices(site, paragraphs):
+    """Return prose and edge notices in source order. Keep author bios in prose."""
+    pattern = NOTICE_PATTERNS.get(site.key)
+    prose, notes = [], []
+    for i, p in enumerate(paragraphs):
+        edge = i < 2 or i >= len(paragraphs) - 2
+        credit = (
+            site.key == "ucsd"
+            and i >= len(paragraphs) - 2
+            and len(p) < 140
+            and re.match(
+                r"^(?:Art|Image|Photo|Illustration|Graphic|Artwork) (?:by|courtesy of|via|credit:)\s+",
+                p,
+                re.IGNORECASE,
+            )
+            and not re.search(r"[.!?]\s+\w", p)
+        )
+        if credit or (edge and pattern and re.match(pattern, p, re.IGNORECASE)):
+            notes.append(p)
+        else:
+            prose.append(p)
+    return prose, notes
+
+
 def paragraphs_from(nodes, site, title=""):
     chunks = []
     for node in nodes:
-        if site.key == "ucsantacruz" and re.match(r"^Public Discourse\b", title, re.IGNORECASE):
+        if site.key == "ucsantacruz" and re.match(
+            r"^Public Discourse\b", title, re.IGNORECASE
+        ):
             # In this feature the participants' answers are the captions.
             # Keep quoted answers in document order alongside any question.
             for figure in node.select("figure.wp-caption"):
@@ -540,14 +614,18 @@ def classify(site, soup, info, title, label, origin, flags):
         if OPINION.search(x) or x.lower() in {v.lower() for v in site.sections.values()}
     ]
     if not targeted and origin in {"legacy", "sitemap"}:
-        if site.key == "ucsantacruz" and re.match(r"^Correction\s*:", title, re.IGNORECASE):
+        if site.key == "ucsantacruz" and re.match(
+            r"^Correction\s*:", title, re.IGNORECASE
+        ):
             raise Excluded("correction notice")
         heading = LETTER_HEADING.match(title)
         if (
             site.key == "ucsantacruz"
             and heading
             and all(
-                re.fullmatch(r"primer(?:[\s-]?\d{2,4})?(?:[\s-]op)?", item, re.IGNORECASE)
+                re.fullmatch(
+                    r"primer(?:[\s-]?\d{2,4})?(?:[\s-]op)?", item, re.IGNORECASE
+                )
                 for item in labels
             )
         ):
@@ -614,6 +692,7 @@ def build_record(
     source_matches,
     rights="",
     ocr="none",
+    publisher_notes=(),
 ):
     if not title:
         raise ParseError("missing headline")
@@ -656,7 +735,7 @@ def build_record(
         flags.append("possible_syndication")
     if len(paragraphs) > 4 and len(set(paragraphs)) < 0.8 * len(paragraphs):
         flags.append("repeated_paragraphs")
-    kind = genre(title, subsection, byline)
+    kind = genre(title, subsection, byline, publisher_notes)
     return {
         "article_id": digest(site.key + "\0" + canonical),
         "institution": site.key,
@@ -669,6 +748,7 @@ def build_record(
         "subtitle": subtitle or None,
         "body": body,
         "paragraphs": paragraphs,
+        "publisher_notes": list(publisher_notes),
         "word_count": words,
         "byline": byline or None,
         "authors": authors,
@@ -802,20 +882,26 @@ def extract(
             else "interactive feature without prose"
         )
     if site.key == "ucdavis":
-        byline, names = aggie_byline(paragraphs, byline, names)
+        deck = nodes[0].select_one("p:first-of-type > strong")
         if (
             paragraphs
-            and nodes[0].select_one("p:first-of-type > strong")
+            and deck
+            and clean(deck.get_text()) == paragraphs[0]
+            and not re.match(
+                r"^(?:(?:written |submitted )?by[:\s])", paragraphs[0], re.IGNORECASE
+            )
             and len(paragraphs[0]) < 220
             and len(paragraphs) > 1
         ):
             subtitle = paragraphs.pop(0)
+        byline, names = aggie_byline(paragraphs, byline, names)
     if paragraphs and paragraphs[0] == title:
         paragraphs.pop(0)
     if site.key == "cornell" and nodes[0].select_one("p:first-of-type > :is(i,em)"):
         names = named_guest(byline, paragraphs) or names
     check_written_format(site, labels, paragraphs)
     source_matches = source_check(source, paragraphs)
+    paragraphs, notes = separate_notices(site, paragraphs)
     return build_record(
         site,
         original=original or page.url,
@@ -837,4 +923,5 @@ def extract(
         source_hash=sha256(page.body).hexdigest(),
         source_matches=source_matches,
         rights=rights,
+        publisher_notes=notes,
     )

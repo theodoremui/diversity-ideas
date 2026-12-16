@@ -431,3 +431,78 @@ def test_cartoon_disclaimer_and_video_credits_are_not_articles():
         SITES["cornell"], article("cornell", head=head, contents=CONTENT + trailer)
     )
     assert out["paragraphs"][:2] == [START, END]
+
+
+@pytest.mark.parametrize(
+    ("key", "notice"),
+    [
+        (
+            "cornell",
+            "The Sun is interested in publishing a broad selection of opinions.",
+        ),
+        ("ucr", "*This is a satirical piece and is not intended to be factual."),
+        ("ucsd", "Art by Example Artist"),
+        (
+            "uoregon",
+            "Editor’s note: The Daily Emerald welcomes guest viewpoints or letters to the editor.",
+        ),
+        (
+            "swarthmore",
+            "The opinions expressed in this article are solely the author’s and do not reflect the paper.",
+        ),
+    ],
+)
+def test_publication_notes_separate_from_article_text(key, notice):
+    out = extract(SITES[key], article(key, contents=CONTENT + f"<p>{notice}</p>"))
+    assert out["paragraphs"] == [START, END]
+    assert out["publisher_notes"] == [notice]
+    assert out["source_matches"]
+    if key == "ucr":
+        assert out["genre"] == "satire"
+
+
+def test_editorial_credit_and_partial_emphasis_are_not_subtitles():
+    out = extract(
+        SITES["ucdavis"],
+        article(
+            "ucdavis",
+            author="",
+            contents="<p><strong>By THE EDITORIAL BOARD</strong></p>" + CONTENT,
+        ),
+    )
+    assert out["paragraphs"] == [START, END] and out["subtitle"] is None
+    assert (
+        out["authors"] == ["THE EDITORIAL BOARD"]
+        and out["author_type"] == "editorial_board"
+    )
+    out = extract(
+        SITES["ucdavis"],
+        article(
+            "ucdavis",
+            author="",
+            contents="<p><strong>Students</strong> voted for a new garden.</p>"
+            + CONTENT,
+        ),
+    )
+    assert out["subtitle"] is None
+    assert out["paragraphs"][0] == "Students voted for a new garden."
+
+
+def test_publication_precedence_survives_sorted_json_and_ignores_page_numbers():
+    site = SITES["cornell"]
+    evidence = {
+        "url": "2022-05",
+        "dateline": "May 14, 2022",
+        "published_time": "2022-05-13T21:30:00-04:00",
+        "datePublished": "2022-05-15",
+    }
+    for ordered in (
+        evidence,
+        dict(reversed(evidence.items())),
+        json.loads(json.dumps(evidence, sort_keys=True)),
+    ):
+        flags = []
+        assert publication(site, ordered, flags) == ("2022-05-14", "dateline")
+        assert "conflicting_dates" in flags
+    with pytest.raises(ParseError):
+        publication(site, {"issue_page": "2018", "dateModified": "2024-07-21"}, [])

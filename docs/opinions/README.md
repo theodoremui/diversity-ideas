@@ -24,7 +24,10 @@ describes how to reproduce them. The research archive and comparison tables are 
   excluded from the heatmap. Failure totals include articles held back for access
   reasons and separate counters identify actual extraction failures.
 * Each accepted paragraph is checked against the page during HTML extraction. The
-  audit checks stored hashes, structure, dates and flags. It ranks article IDs using
+  audit checks stored hashes, structure, dates and flags. Validation replays the
+  publication date and its source using the original evidence. A visible dateline
+  takes priority over a conflicting timestamp. Greater precision is used only
+  when it agrees with the higher-priority source. The audit ranks article IDs using
   the fixed seed in the manifest and selects up to three per populated institution-year,
   plus every flagged record. This is an automated audit. The private audit table
   preserves source links and issues that merit human review.
@@ -40,6 +43,7 @@ describes how to reproduce them. The research archive and comparison tables are 
 | Yale | The publisher challenged the research client at its robots file. [Yale Library](https://library.yale.edu/news/dig-history-search-more-140-years-yale-daily-news-now-online) describes digitized issues. [Archive directives](https://ydnhistorical.library.yale.edu/robots.txt) disallow this crawler. |
 | Penn | [Publisher terms](https://www.thedp.com/page/terms) limit downloads to personal use. Source rights notices are retained with the private records. |
 | Cornell | The [library guide](https://guides.library.cornell.edu/researchingcornell/news) reports incomplete access to older print issues. The digitized library archive predates this study and [disallows collection](https://cdsun.library.cornell.edu/robots.txt). |
+| UC Santa Cruz | The [library guide](https://guides.library.ucsc.edu/ucsc-campus-history/articles) points to microfilm and the publisher. The opinion category begins in November 2012. Some migrated letters have an explicit [letter heading](https://cityonahillpress.com/submit-2/) and no section tag. These are flagged `classified_by_headline`. Other untagged stories remain unconfirmed. |
 | UC Santa Barbara | The [library guide](https://www.library.ucsb.edu/special-collections/ucsb-daily-nexus-and-antecedent-newspapers) points to the publisher for recent issues. The digital library returned HTTP 403 for its robots file. Publisher requests experienced intermittent timeouts. The [publisher taxonomy](https://dailynexus.com/wp-json/wp/v2/categories?parent=1604) places Weather under Opinion. Available text is collected from HTML and rendered WordPress posts after cross-checks. |
 | UT Austin | The [Daily Texan guide](https://guides.lib.utexas.edu/dailytexan/search) describes a collection through 2019. The repository returned HTTP 403 for its robots file. |
 
