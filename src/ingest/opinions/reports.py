@@ -55,6 +55,7 @@ def coverage_tables(store, groups, as_of, audited=()):
     recovered = Counter()
     present = defaultdict(set)
     baseline = defaultdict(set)
+    matched_ids = set()
     flags = Counter()
     words = defaultdict(list)
     missing = Counter()
@@ -87,6 +88,10 @@ def coverage_tables(store, groups, as_of, audited=()):
         statuses[k][status] += 1
         if r["article_id"]:
             present[k].add(r["alias"])
+            # A migrated page can have a different current path and canonical
+            # while a verified duplicate still links it to the old inventory.
+            if r["alias"] in baseline[k]:
+                matched_ids.add(r["article_id"])
         if status in {"failed", "queued", "working"}:
             kind = ""
             if status == "failed":
@@ -131,7 +136,8 @@ def coverage_tables(store, groups, as_of, audited=()):
         counts[k, y, m] += 1
         words[k, y].append(a["word_count"])
         if (
-            SITES[k].alias(a["canonical_url"]) not in baseline[k]
+            r["id"] not in matched_ids
+            and SITES[k].alias(a["canonical_url"]) not in baseline[k]
             and SITES[k].alias(a["original_url"]) not in baseline[k]
         ):
             recovered[k, y, m] += 1

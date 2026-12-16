@@ -208,6 +208,24 @@ def test_all_heatmap_measurements_match_the_annual_table(populated):
     assert not html.select("script[src],img[src],iframe[src]")
 
 
+def test_migrated_alias_is_neither_missing_nor_new(populated):
+    with populated.change() as db:
+        url, alias = db.execute(
+            "SELECT url,alias FROM urls WHERE school='cornell' AND status='duplicate'"
+        ).fetchone()
+        db.execute(
+            "INSERT INTO legacy VALUES(?,?,?,?,?,?,?,?,?)",
+            ("old.parquet", 1, "cornell", url, alias, 2018, 4, 1, 1400),
+        )
+    validate(populated)
+    for name in ("coverage", "monthly"):
+        with (populated.root / f"reports/{name}.csv").open() as f:
+            rows = [r for r in csv.DictReader(f) if r["institution"] == "cornell"]
+        assert sum(int(r["articles"]) for r in rows) == 1
+        assert sum(int(r["legacy_rows"]) for r in rows) == 1
+        assert all(r["new_urls"] == r["missing_legacy_rows"] == "0" for r in rows)
+
+
 def test_baseline_discrepancies_reach_private_audit_and_quality_report(populated):
     with populated.change() as db:
         url = db.execute(
