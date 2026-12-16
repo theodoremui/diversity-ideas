@@ -1,0 +1,616 @@
+"""Pilot gates and restartable work queues, one worker per newspaper."""
+
+import asyncio
+import json
+from collections import Counter
+from dataclasses import asdict
+
+from . import FIRST, LAST, VERSION
+from .discover import discover, senior_columns
+from .extract import Excluded, ParseError, extract, merge_sections
+from .http import Client, FetchError, backoff
+from .months import check_month, month_url, seed_month_checks
+from .sites import SITES, api_url, today, year_month_day, years
+from .store import MAX_PAGE, Store, digest, space, stamp
+from .wordpress import members, prepare_batch, save_batch
+
+PERIODS = ("early", "middle", "recent")
+TRIES = 4
+
+
+def pilot_version(site):
+    return VERSION + "-" + digest(json.dumps(asdict(site), sort_keys=True))[:16]
+
+
+def prepare_pilot(store, site, retry=False):
+    with store.change() as db:
+        for idx, period in enumerate(PERIODS):
+            if site.access != "full":
+                db.execute(
+                    "INSERT OR REPLACE INTO pilots VALUES(?,?,?,?,?,?,?)",
+                    (
+                        site.key,
+                        period,
+                        site.terms,
+                        site.access,
+                        site.reason,
+                        stamp(),
+                        pilot_version(site),
+                    ),
+                )
+                store.note(site.key, "terms", site.terms, site.reason)
+                continue
+            url = site.url(site.pilot[idx])
+            store.enqueue(site, url, parent="pilot", priority=-1)
+            row = store.lookup(site.key, url)
+            if retry and row["status"] in {"excluded", "failed"}:
+                db.execute(
+                    "UPDATE urls SET status='queued',attempts=0,reason='' WHERE id=?",
+                    (row["id"],),
+                )
+            db.execute(
+                "INSERT OR REPLACE INTO pilots VALUES(?,?,?,?,?,?,?)",
+                (site.key, period, url, "pending", "", stamp(), pilot_version(site)),
+            )
+
+
+def evaluate_pilot(store, site):
+    if site.access != "full":
+        return site.access
+    with store.change() as db:
+        for period, url in zip(PERIODS, site.pilot):
+            r = store.lookup(site.key, site.url(url))
+            a = store.article(r["article_id"]) if r else None
+            result = "failed"
+            detail = r["reason"] if r else "missing sample"
+            if a:
+                year = int(a["published"][:4])
+                correct = {
+                    "early": year <= 2016,
+                    "middle": 2016 <= year <= 2021,
+                    "recent": year >= 2022,
+                }
+                plausible = a["word_count"] >= 40 and not set(a["review_flags"]) & {
+                    "source_mismatch",
+                    "encoding",
+                    "possibly_truncated",
+                }
+                result = (
+                    "passed"
+                    if correct[period] and plausible and a["source_matches"]
+                    else "review"
+                )
+                detail = f"{a['published']} {a['genre']} {a['word_count']} words, {len(a['paragraphs'])} paragraphs"
+            db.execute(
+                "UPDATE pilots SET result=?,detail=?,checked=? WHERE school=? AND period=?",
+                (result, detail, stamp(), site.key, period),
+            )
+    return gate(store, site)
+
+
+def gate(store, site):
+    rows = store.db.execute(
+        """SELECT p.result,p.detail,a.genre FROM pilots p
+        LEFT JOIN urls u ON p.school=u.school AND p.url=u.url
+        LEFT JOIN articles a ON a.id=u.article_id WHERE p.school=? AND p.version=?""",
+        (site.key, pilot_version(site)),
+    ).fetchall()
+    if len(rows) != 3:
+        return "pilot required"
+    if site.access != "full":
+        return site.access
+    gaps = [r["detail"] or r["result"] for r in rows if r["result"] != "passed"]
+    if gaps:
+        return "pilot gap: " + ", ".join(sorted(set(gaps)))
+    if len({r["genre"] for r in rows if r["genre"]}) < 2:
+        return "pilot needs a second genre"
+    return "passed"
+
+
+def seed(store, site, start, end, incremental=False):
+    with store.change():
+        if site.access == "inventory":
+            return
+        for idx, (path, section) in enumerate(site.sections.items()):
+            store.enqueue(
+                site,
+                site.url(path),
+                kind="listing",
+                series=path,
+                section=section,
+                priority=0 if idx == 0 else 2,
+                parent="config",
+                refresh=incremental,
+            )
+        if site.api_categories:
+            store.db.execute(
+                """UPDATE urls SET status='excluded',reason='superseded category query'
+                   WHERE school=? AND kind='api' AND page=1 AND status='queued'
+                   AND attempts=0 AND url!=?""",
+                (site.key, api_url(site, 1)),
+            )
+            store.enqueue(
+                site,
+                api_url(site, 1),
+                kind="api",
+                series="wordpress/" + digest(api_url(site, 1))[:12],
+                parent="config",
+                priority=0 if site.key in {"ucr", "ucsb"} else 1,
+                refresh=incremental,
+            )
+        if site.sitemap:
+            store.enqueue(
+                site,
+                site.url(site.sitemap),
+                kind="sitemap",
+                series=site.sitemap,
+                priority=3,
+                parent="config",
+                refresh=incremental,
+            )
+        if site.layout == "crimson":
+            for year in years(start, end):
+                store.enqueue(
+                    site,
+                    site.url(f"/sitemap/{year}/"),
+                    kind="issues",
+                    series="annual",
+                    page=year,
+                    priority=1,
+                    parent="config",
+                    refresh=incremental,
+                )
+
+
+def legacy_recovery(store, site, start, end, blocked=""):
+    """Try unmatched URLs only after independent discovery and migration matching."""
+    records = store.db.execute(
+        """SELECT l.file,l.url,l.alias FROM legacy l WHERE l.school=?
+        AND year BETWEEN ? AND ? AND NOT EXISTS
+        (SELECT 1 FROM urls u WHERE u.school=l.school AND u.alias=l.alias AND
+          (u.status IN ('accepted','duplicate') OR u.url=l.url))
+        GROUP BY l.file,l.url ORDER BY l.year DESC,l.month DESC,l.url""",
+        (site.key, start, end),
+    ).fetchall()
+    with store.change() as db:
+        for item in records:
+            href = item["url"]
+            if not site.url(href):
+                store.note(
+                    site.key, "invalid historical URL", href, "outside publisher domain"
+                )
+                continue
+            # The Sun moved from dated WordPress URLs to SNworks paths. Query
+            # the public migrated path and retain the original in discoveries.
+            target = (
+                site.url(item["alias"])
+                if site.key in {"cornell", "ucdavis"}
+                else site.url(href)
+            )
+            exclusion = (
+                "" if site.is_article(target) else "historical URL is not an article"
+            )
+            store.enqueue(
+                site,
+                target,
+                parent="legacy:" + item["file"],
+                priority=18,
+                exclusion=exclusion,
+            )
+            if target != href:
+                db.execute(
+                    "INSERT OR IGNORE INTO discoveries VALUES(?,?,?,?,?,?)",
+                    (
+                        site.key,
+                        "legacy:" + item["file"],
+                        target,
+                        href,
+                        site.section,
+                        "",
+                    ),
+                )
+        if blocked:
+            db.execute(
+                """UPDATE urls SET status=CASE WHEN article_id IS NULL THEN 'failed' ELSE 'accepted' END,reason=? WHERE school=?
+                        AND status='queued'""",
+                (blocked, site.key),
+            )
+
+
+def process_page(store, site, row, page, start, end, *, since="", retrieved=None):
+    retrieved = retrieved or stamp()
+    with store.change() as db:
+        db.execute(
+            """UPDATE urls SET code=?,final_url=?,redirects=?,retrieved=?,
+            etag=coalesce(?,etag),modified=coalesce(?,modified),next_at=0 WHERE id=?""",
+            (
+                page.status,
+                page.url,
+                json.dumps(page.redirects),
+                retrieved,
+                page.headers.get("etag"),
+                page.headers.get("last-modified"),
+                row["id"],
+            ),
+        )
+        if page.status == 304:
+            if not row["article_id"]:
+                raise ParseError("304 without previous article")
+            db.execute(
+                "UPDATE urls SET status='accepted',reason='' WHERE id=?", (row["id"],)
+            )
+            return "accepted"
+        if row["kind"] == "batch":
+            return save_batch(store, site, row, page, retrieved)
+        if row["kind"] == "article":
+            if columns := senior_columns(site, page):
+                if row["article_id"]:
+                    raise ParseError("article now redirects to a column index")
+                for href in columns:
+                    store.enqueue(
+                        site, href, section="Columns", parent=page.url, priority=10
+                    )
+                db.execute(
+                    "UPDATE urls SET status='excluded',reason='special edition column index',canonical=? WHERE id=?",
+                    (page.url, row["id"]),
+                )
+                return "excluded"
+            origin = {18: "legacy", 14: "sitemap"}.get(row["priority"], "listing")
+            a = extract(
+                site,
+                page,
+                original=row["url"],
+                label=row["section"],
+                origin=origin,
+                retrieved=retrieved,
+            )
+            if row["priority"] >= 0 and not start <= int(a["published"][:4]) <= end:
+                raise Excluded("outside requested range")
+            labels = db.execute(
+                "SELECT DISTINCT section FROM discoveries WHERE school=? AND url=? ORDER BY section",
+                (site.key, row["url"]),
+            )
+            merge_sections(site, a, (r[0] for r in labels))
+            return store.save_article(a, row["url"])
+        if row["kind"] == "month" and check_month(store, site, row, page, retrieved):
+            return "done"
+        result = discover(site, page, row, start)
+        if row["kind"] == "month" and result.next_url:
+            result.next_url = month_url(site, row["series"], row["page"] + 1)
+        fp = result.fingerprint(site, page)
+        if (
+            result.links
+            and db.execute(
+                """SELECT 1 FROM urls WHERE school=? AND series=? AND fingerprint=?
+             AND id!=? AND status='done' LIMIT 1""",
+                (site.key, row["series"], fp, row["id"]),
+            ).fetchone()
+        ):
+            raise ParseError("repeated listing contents")
+        if since and result.next_url:
+            dates = [
+                link.published or year_month_day(link.href) for link in result.links
+            ]
+            if dates and all(d and d[:7] < since[:7] for d in dates):
+                result.next_url = ""
+                result.terminal = "incremental overlap reached"
+        for link in result.links:
+            when = link.published or year_month_day(link.href)
+            outside = when and not start <= int(when[:4]) <= end
+            if link.exclusion and not site.url(link.href, page.url):
+                store.note(site.key, "external permalink", link.href, link.exclusion)
+                continue
+            priority = {"listing": 10, "api": 11, "month": 11, "sitemap": 14}.get(
+                row["kind"], 10
+            )
+            if link.kind == "sitemap":
+                priority = 3
+            store.enqueue(
+                site,
+                link.href,
+                parent=page.url,
+                kind=link.kind,
+                section=link.section,
+                series=row["series"] if link.kind == "sitemap" else "",
+                priority=priority,
+                lastmod=link.lastmod,
+                exclusion="outside requested range" if outside else link.exclusion,
+                refresh=bool(since) and link.kind == "sitemap",
+            )
+            if link.published:
+                db.execute(
+                    "INSERT OR REPLACE INTO listing_dates VALUES (?,?,?,?)",
+                    (site.key, site.url(link.href, page.url), page.url, link.published),
+                )
+            if (
+                site.access == "full"
+                and row["kind"] in {"listing", "api"}
+                and link.section != site.section
+            ):
+                prior = store.lookup(site.key, site.url(link.href, page.url))
+                if prior and prior["status"] == "accepted":
+                    a = store.article(prior["article_id"])
+                    if link.section not in a["section_labels"]:
+                        merge_sections(site, a, [link.section])
+                        store.save_article(a, prior["url"])
+        if result.next_url:
+            if not site.url(result.next_url) or result.next_url in (
+                row["url"],
+                page.url,
+            ):
+                raise ParseError("invalid or looping next page")
+            store.enqueue(
+                site,
+                result.next_url,
+                parent=page.url,
+                kind=row["kind"],
+                section=row["section"],
+                series=row["series"],
+                page=row["page"] + 1,
+                priority=row["priority"],
+                refresh=bool(since),
+            )
+        if result.terminal == "no pagination evidence":
+            store.note(site.key, "pagination", row["url"], result.terminal)
+        db.execute(
+            "UPDATE urls SET status='done',reason=?,fingerprint=? WHERE id=?",
+            (
+                f"{len(result.links)} candidates / {result.inspected} entries. "
+                + result.terminal,
+                fp,
+                row["id"],
+            ),
+        )
+        return "done"
+
+
+def problem(store, site, row, exc, now, page=None):
+    network = isinstance(exc, FetchError)
+    attempt = row["attempts"] + 1
+    retry = network and exc.retry and attempt < TRIES
+    code = exc.code if network else page.status if page else None
+    redirects = exc.redirects if network else page.redirects if page else ()
+    error = str(exc)
+    status = (
+        "excluded" if isinstance(exc, Excluded) else "queued" if retry else "failed"
+    )
+    next_at = now + backoff(attempt, exc.wait) if retry else 0
+    if row["article_id"] and not retry:
+        status = "accepted"  # Preserve the validated version if a refresh fails.
+    with store.change() as db:
+        db.execute(
+            """UPDATE urls SET status=?,reason=?,next_at=?,code=?,redirects=?,final_url=?,retrieved=?
+             WHERE id=?""",
+            (
+                status,
+                error,
+                next_at,
+                code,
+                json.dumps(redirects),
+                page.url if page else redirects[-1] if redirects else row["url"],
+                stamp(now),
+                row["id"],
+            ),
+        )
+        db.execute(
+            "INSERT INTO events VALUES(?,?,?,?,?,?)",
+            (site.key, row["url"], stamp(now), code, error, next_at),
+        )
+        if network and exc.stop and not retry:
+            store.note(site.key, "access", row["url"], error)
+    return status
+
+
+async def step(store, client, site, row, start, end, since=""):
+    space(store.root, MAX_PAGE)
+    with store.change() as db:
+        db.execute(
+            "UPDATE urls SET status='working',attempts=attempts+1 WHERE id=?",
+            (row["id"],),
+        )
+    headers = {}
+    if row["article_id"]:
+        if row["etag"]:
+            headers["If-None-Match"] = row["etag"]
+        if row["modified"]:
+            headers["If-Modified-Since"] = row["modified"]
+    page = None
+    try:
+        if row["kind"] == "batch":
+            items = members(store, site, row)
+            if not items or any(
+                item["article_id"] or item["status"] != "queued" for item in items
+            ):
+                raise Excluded("batch superseded by individual article requests")
+            for item in items:
+                await client.policy(site, item["url"])
+        page = await client.get(site, row["url"], kind=row["kind"], headers=headers)
+        outcome = process_page(store, site, row, page, start, end, since=since)
+        return outcome, ""
+    except (FetchError, ParseError, Excluded) as exc:
+        outcome = problem(store, site, row, exc, client.clock(), page)
+        if isinstance(exc, FetchError):
+            if exc.retry and (outcome == "queued" or exc.wait or exc.code == 429):
+                client.reserve(site, site.delay, backoff(row["attempts"] + 1, exc.wait))
+            if exc.stop and outcome != "queued":
+                return outcome, str(exc)
+        return outcome, ""
+
+
+async def run_site(
+    store, client, site, *, start=FIRST, end=LAST, pilot=False, limit=None, since=""
+):
+    count = 0
+    recovered = pilot
+    checked = pilot
+    recent = []
+    totals = Counter()
+    while limit is None or count < limit:
+        where = "school=? AND status='queued'" + (" AND priority=-1" if pilot else "")
+        row = None
+        if not pilot and count % 4:
+            row = store.db.execute(
+                f"""SELECT * FROM urls WHERE {where} AND priority IN (10,11)
+                  AND next_at<=? ORDER BY priority,id LIMIT 1""",
+                (site.key, client.clock()),
+            ).fetchone()
+        if not row:
+            row = store.db.execute(
+                f"""SELECT * FROM urls WHERE {where} AND next_at<=?
+                    ORDER BY priority,id LIMIT 1""",
+                (site.key, client.clock()),
+            ).fetchone()
+        if not row:
+            next_at = store.db.execute(
+                f"SELECT min(next_at) FROM urls WHERE {where}", (site.key,)
+            ).fetchone()[0]
+            if next_at:
+                await client.sleep(max(0, next_at - client.clock()))
+                continue
+            if not recovered:
+                legacy_recovery(store, site, start, end)
+                recovered = True
+                continue
+            if not checked:
+                seed_month_checks(store, site, start, end)
+                checked = True
+                continue
+            break
+        if not pilot:
+            row = prepare_batch(store, site, row)
+        outcome, stop = await step(store, client, site, row, start, end, since)
+        count += 1
+        totals[outcome] += 1
+        recent = (recent + [outcome])[-8:]
+        if count % 100 == 0:
+            print(f"{stamp()} {site.key} {count:,} requests {dict(totals)}", flush=True)
+        if stop or (len(recent) == 8 and set(recent) <= {"failed", "queued"}):
+            stop = stop or "paused after repeated failures"
+            with store.change() as db:
+                store.note(site.key, "paused", site.base, stop)
+                if pilot or stop != "paused after repeated failures":
+                    db.execute(
+                        "UPDATE urls SET status=CASE WHEN article_id IS NULL THEN 'failed' ELSE 'accepted' END,reason=? WHERE "
+                        + where,
+                        (stop, site.key),
+                    )
+            break
+    if pilot:
+        result = evaluate_pilot(store, site)
+        print(f"{site.key:<14} {result}", flush=True)
+    else:
+        print(f"{site.key:<14} {count:,} requests {dict(totals)}", flush=True)
+    return totals
+
+
+async def run(
+    store: Store,
+    schools,
+    *,
+    action,
+    start=FIRST,
+    end=LAST,
+    limit=None,
+    incremental=False,
+    retry=False,
+):
+    space(store.root, temporary=len(schools) * MAX_PAGE)
+    pilot = action == "pilot"
+    wider = False
+    if action == "resume":
+        start, end = int(store.get("start", FIRST)), int(store.get("end", LAST))
+        since = store.get("since", "")
+    else:
+        if action == "collect":
+            wider = start < int(store.get("start", FIRST)) or end > int(
+                store.get("end", LAST)
+            )
+        since = f"{start}-01-01" if wider else f"{end}-10-01" if incremental else ""
+    years(start, end)
+    if not pilot:
+        for key in schools:
+            if gate(store, SITES[key]) == "pilot required":
+                raise RuntimeError(f"{key} needs a pilot before collection")
+        with store.change():
+            store.set("start", start)
+            store.set("end", end)
+            store.set("since", since)
+            if action == "collect" or not store.get("schools"):
+                store.set("schools", json.dumps(schools))
+    runnable = []
+    for key in schools:
+        site = SITES[key]
+        if pilot:
+            prepare_pilot(store, site, retry)
+            if site.access != "full":
+                print(f"{site.key:<14} {site.access} only. {site.reason}")
+                continue
+        else:
+            status = gate(store, site)
+            if status not in {"passed", "metadata"}:
+                print(f"{key:<14} {status}", flush=True)
+                with store.change():
+                    store.note(key, "pilot gap", site.base, site.reason or status)
+                legacy_recovery(store, site, start, end, site.reason or status)
+                continue
+            with store.change() as db:
+                db.execute(
+                    "DELETE FROM notes WHERE school=? AND category IN ('paused','pilot gap')",
+                    (key,),
+                )
+                db.execute(
+                    """UPDATE urls SET status='queued',attempts=0,reason='',next_at=0
+                    WHERE school=? AND status='failed' AND reason LIKE 'pilot gap:%'""",
+                    (key,),
+                )
+            if action == "collect":
+                seed(store, site, start, end, incremental or wider)
+            if retry:
+                with store.change() as db:
+                    db.execute(
+                        """UPDATE urls SET status='queued',attempts=0,next_at=0
+                        WHERE school=? AND status='failed' AND kind!='article'""",
+                        (key,),
+                    )
+                    if site.access == "full":
+                        db.execute(
+                            """UPDATE urls SET status='queued',attempts=0,next_at=0
+                            WHERE school=? AND (status='failed' OR (status='accepted' AND reason!=''))
+                            AND kind='article'""",
+                            (key,),
+                        )
+        runnable.append(site)
+    async with Client(store) as client:
+        tasks = [
+            asyncio.create_task(
+                run_site(
+                    store,
+                    client,
+                    site,
+                    start=start,
+                    end=end,
+                    pilot=pilot,
+                    limit=limit,
+                    since=since,
+                )
+            )
+            for site in runnable
+        ]
+        try:
+            await asyncio.gather(*tasks)
+        finally:
+            for task in tasks:
+                task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+    if (
+        not pilot
+        and set(schools) == set(SITES)
+        and since == f"{LAST}-10-01"
+        and start == FIRST
+        and end == LAST
+        and not store.db.execute(
+            "SELECT 1 FROM urls WHERE status IN ('queued','working') LIMIT 1"
+        ).fetchone()
+    ):
+        with store.change():
+            store.set("incremental_completed", today().isoformat())

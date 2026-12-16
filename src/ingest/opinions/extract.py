@@ -1,0 +1,761 @@
+"""Deterministic extraction from publisher HTML and archival transcriptions."""
+
+import html
+import json
+import re
+from datetime import date, datetime, timedelta
+from hashlib import sha256
+
+from bs4 import BeautifulSoup
+
+from . import FIRST, LAST
+from .http import Page
+from .sites import Site, today, year_month_day
+from .store import digest, stamp
+
+MONTHS = [
+    "january",
+    "february",
+    "march",
+    "april",
+    "may",
+    "june",
+    "july",
+    "august",
+    "september",
+    "october",
+    "november",
+    "december",
+]
+MONTH_NUM = {name[:3]: i for i, name in enumerate(MONTHS, 1)}
+WRITTEN = re.compile(
+    r"\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+(?:(\d{1,2})(?:st|nd|rd|th)?[,]?\s+)?(\d{4})\b",
+    re.IGNORECASE,
+)
+ISO = re.compile(r"^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?(?:[Tt ].*)?$")
+NUMERIC = re.compile(r"\b(\d{1,2})/(\d{1,2})/(\d{4}|\d{2})\b")
+NON_TEXT = re.compile(
+    r"^(?:cartoon|comic|illustration|photo gallery|podcast|video|crossword|poll)\s*[:|–—-]",
+    re.IGNORECASE,
+)
+OPINION = re.compile(
+    r"\b(?:opini[oó]ns?|editorials?|guest[ -](?:columns?|room|essays?|contributions?|submissions?|viewpoints?)|open letters?|letter[s]? (?:to|from)|op[ -]?eds?|columns?|viewpoints?|commentary|rebuttals?|perspectives?|submissions?)\b",
+    re.IGNORECASE,
+)
+NOISE = re.compile(
+    r"^(?:advertisement|advertising|sponsored content|share this:?|related (?:stories|articles)|read more(?: here)?|"
+    r"click here to subscribe|leave a reply|most read|sign up for (?:our|the) [^.!?]{0,50}newsletter[.!]?|"
+    r"tweets by \w+|comments? powered by disqus|\[ad[^\]]*\])$",
+    re.IGNORECASE,
+)
+BOILERPLATE = re.compile(
+    r"^(?:Opinion articles represent the views of their author|Disclaimer: The views and opinions expressed by individual columnists|"
+    r"The Cornell Daily Sun is interested in publishing|"
+    r"Want to keep up with breaking news\?|Get the DP delivered straight|SEE MORE FROM .+:|The Dartmouth welcomes (?:letters|guest)|"
+    r"The views expressed in this (?:article|column|piece) are (?:solely )?(?:those|the views) of (?:the|its) author)",
+    re.IGNORECASE,
+)
+REMOVE = """
+script,style,noscript,iframe,nav,aside,footer,form,button,figure,figcaption,video,audio,svg,canvas,
+[hidden], [aria-hidden=true], [role=navigation], [role=complementary], .ad, .ads, .ad-container,
+.advertisement, .advert, .inline-ad, .ad-wrapper, .wp-block-embed, .wp-caption, .wp-caption-text,
+.related, .related-articles, .related-posts, .related-stories, .recommended, .recommendations, .comments,
+#comments, .comment-form, .comment-content, .sharedaddy, .sharing, .social-links, .share-buttons, .newsletter-box,
+.author-bio, .author-box, .author-info, .pp-multiple-authors-wrapper, .sno-story-body-media, .sno-story-photo-caption, .sno-story-card,
+.sno-story-related, .sno-story-pullquote, .sno-story-staff-profile, .sno-story-ad, .storycredit, .caption,
+.md-info-box, .donate-box, .td-a-rec, .td-post-sharing, .td-post-source-tags, .td-post-featured-image,
+.td-post-related, .jp-relatedposts, .post-navigation, .entry-footer, .article-header, .article-footer,
+.trendingheadline, .sidebar, .elementor-widget-share-buttons, .pullquote, .wp-block-pullquote,
+[data-ad-slot], [id^='gpt-ad-'], [class*='advertisement-'], [class*='related-posts-']
+"""
+BLOCKS = "p,li,h2,h3,h4,h5,h6,blockquote,pre,.segment-heading,.segment-byline"
+
+
+class ParseError(ValueError):
+    """A recoverable failure, distinct from an intentional exclusion."""
+
+
+class Excluded(ValueError):
+    """Positive evidence the page is out of scope."""
+
+
+def clean(value):
+    return " ".join(
+        str(value or "").replace("\u200b", "").replace("\ufeff", "").split()
+    )
+
+
+def text(el):
+    return clean(el.get_text(" ", strip=True)) if el else ""
+
+
+def unique(items):
+    return list(dict.fromkeys(x for x in items if x))
+
+
+def parsed_date(value, site):
+    value = clean(value)
+    if not value:
+        return ""
+    try:
+        if m := ISO.fullmatch(value):
+            year, month, day = m.groups()
+            if not month:
+                return year
+            if not day:
+                return f"{year}-{month}" if 1 <= int(month) <= 12 else ""
+            if "T" in value.upper():
+                dt = datetime.fromisoformat(value)
+                if dt.tzinfo:
+                    dt = dt.astimezone(site.zone)
+                return dt.date().isoformat()
+            return date.fromisoformat(value[:10]).isoformat()
+        if m := WRITTEN.search(value):
+            month, day, year = m.groups()
+            prefix = f"{year}-{MONTH_NUM[month.lower()]:02}"
+            return (
+                date.fromisoformat(f"{prefix}-{int(day):02}").isoformat()
+                if day
+                else prefix
+            )
+        if m := NUMERIC.search(value):
+            month, day, year = m.groups()
+            return date(
+                int(year) + (2000 if len(year) == 2 else 0), int(month), int(day)
+            ).isoformat()
+    except (ValueError, OverflowError):
+        return ""
+    return ""
+
+
+def local_clock_fields(site, evidence):
+    """Identify a local clock duplicated with a UTC label in a secondary tag.
+
+    Require exact second-level agreement after converting the primary timestamp
+    and a corroborating visible date or dated permalink. Retain both raw values.
+    """
+    if site.key not in {"ucr", "ucsb"}:
+        return []
+    try:
+        instant = datetime.fromisoformat(evidence.get("datePublished", ""))
+    except (TypeError, ValueError):
+        return []
+    if not instant.tzinfo:
+        return []
+    local = instant.astimezone(site.zone)
+    if local.date().isoformat() not in (
+        parsed_date(evidence.get("dateline"), site),
+        evidence.get("url"),
+    ):
+        return []
+    result = []
+    for key in ("time", "published_time"):
+        try:
+            raw = datetime.fromisoformat(evidence.get(key, ""))
+        except (TypeError, ValueError):
+            continue
+        if (
+            raw.utcoffset() == timedelta(0)
+            and raw.replace(tzinfo=None) == local.replace(tzinfo=None)
+            and raw.astimezone(site.zone).date() != local.date()
+        ):
+            result.append(key)
+    return result
+
+
+def publication(site: Site, evidence, flags):
+    candidates = []
+    redundant = local_clock_fields(site, evidence)
+    if redundant:
+        evidence["local_clock_fields"] = redundant
+    for key, raw in evidence.items():
+        if (
+            key
+            in {"dateCreated", "dateModified", "listing_modified", "local_clock_fields"}
+            or key in redundant
+        ):
+            continue
+        value = parsed_date(raw, site)
+        if value:
+            candidates.append((key, value))
+    if not candidates:
+        raise ParseError("no publication date")
+    source, chosen = candidates[0]
+    for key, other in candidates[1:]:
+        if other.startswith(chosen) and len(other) > len(chosen):
+            source, chosen = key, other
+        elif not chosen.startswith(other):
+            flags.append("conflicting_dates")
+    if len(chosen) < 10:
+        flags.append("uncertain_date")
+    if source == "url":
+        flags.append("url_date")
+    if not FIRST <= int(chosen[:4]) <= LAST or chosen > today().isoformat():
+        raise Excluded(
+            "future publication"
+            if chosen > today().isoformat()
+            else "outside archive period"
+        )
+    return chosen, source
+
+
+def structured(soup):
+    for script in soup.select('script[type="application/ld+json"]'):
+        try:
+            value = json.loads(script.string or "")
+        except (ValueError, TypeError, RecursionError):
+            continue
+        graph = value if isinstance(value, list) else [value]
+        for node in graph:
+            if not isinstance(node, dict):
+                continue
+            children = node.get("@graph")
+            for item in [node, *(children if isinstance(children, list) else [])]:
+                if isinstance(item, dict) and re.search(
+                    r"Article|BlogPosting|OpinionNewsArticle",
+                    str(item.get("@type", "")),
+                    re.IGNORECASE,
+                ):
+                    return item
+    return {}
+
+
+def genre(title, subsection, byline):
+    label = title + " " + subsection
+    for name, pattern in (
+        ("open_letter", r"\bopen letter\b"),
+        (
+            "letter",
+            r"\bletters? (?:to|from) (?:the )?(?:editor|editors|community)\b|^letters?\s*[:|]|\bletters? (?:to|from)$|\bletters$",
+        ),
+        ("editorial", r"^(?:staff )?editorial(?:s| board)?\b|\beditorials?$"),
+        (
+            "guest_essay",
+            r"\bguest[ -](?:column|room|essay|submission|contribution|viewpoint|author)s?\b|\bsubmissions?$|\bguest$",
+        ),
+        ("op_ed", r"\bop[ -]?eds?\b"),
+        ("column", r"\bcolumns?(?:ist)?s?\b"),
+        ("viewpoint", r"\bviewpoints?\b"),
+        ("satire", r"\bsatire\b"),
+    ):
+        if re.search(pattern, label, re.IGNORECASE):
+            return name
+    if re.search(r"editorial board|board of editors", byline, re.IGNORECASE):
+        return "editorial"
+    if re.search(r"\bcolumnist\b", byline, re.IGNORECASE):
+        return "column"
+    return "opinion"
+
+
+def author_type(byline, subtitle, authors, paragraphs, kind):
+    if re.search(r"editorial board|edit board|board of editors", byline, re.IGNORECASE):
+        return "editorial_board"
+    if (
+        re.search(
+            r"\b(?:guest(?: writer| columnist| author| contributor)?|visiting (?:scholar|professor))\b",
+            byline,
+            re.IGNORECASE,
+        )
+        or kind == "guest_essay"
+    ):
+        return "guest"
+    if re.search(
+        r"\b(?:undergraduate|graduate student|student writer|student columnist)\b",
+        byline,
+        re.IGNORECASE,
+    ):
+        return "student"
+    # Require an attributable biographical sentence. A name alone says nothing about enrollment.
+    for name in authors:
+        if len(name.split()) < 2:
+            continue
+        # The Daily Texan closes columns with a surname, major and class year.
+        surname = re.escape(name.split()[-1])
+        if any(
+            re.search(
+                rf"^{surname} is an? (?:[\w’'&/-]+ ){{0,9}}(?:first[- ]year|freshman|sophomore|junior|senior|student|undergraduate) (?:from|in the class of)\b",
+                p,
+                re.IGNORECASE,
+            )
+            for p in paragraphs[-2:]
+        ):
+            return "student"
+        pattern = (
+            re.escape(name)
+            + r"\s+(?:is|was) (?:a |an )?(?:(?:college |rising |current |first[- ]year |graduate )?(?:first[- ]year|freshman|sophomore|junior|senior|student|undergraduate|member of the class of \d{4}))\b"
+        )
+        if any(
+            re.search(pattern, p, re.IGNORECASE)
+            for p in paragraphs[:2] + paragraphs[-2:]
+        ):
+            return "student"
+    return "unknown"
+
+
+def meta(soup, key):
+    item = soup.find("meta", attrs={"property": key}) or soup.find(
+        "meta", attrs={"name": key}
+    )
+    return clean(item.get("content")) if item else ""
+
+
+def bylines(site, soup, info):
+    names = unique(text(node) for node in soup.select(site.author))
+    if not names:
+        raw = info.get("author") or []
+        names = unique(
+            clean(html.unescape(str(x.get("name", "") if isinstance(x, dict) else x)))
+            for x in (raw if isinstance(raw, list) else [raw])
+        )
+    if not names:
+        names = unique(
+            clean(a.get("content")) for a in soup.select('meta[name="author"]')
+        )
+    names = [
+        re.sub(r"^by\s+", "", x, flags=re.IGNORECASE) for x in names if 0 < len(x) < 250
+    ]
+    byline = ", ".join(names)
+    if site.layout == "sno" and names:
+        published = soup.select_one(
+            ".sno-story-byline .byline-inner-container, .sno-story-byline"
+        )
+        if published:
+            for timestamp in published.select(".time-wrapper"):
+                timestamp.extract()
+            actual = re.split(r"\s*[•·]\s*", text(published))[0]
+            byline = actual.replace(" ,", ",") or byline
+    if site.layout == "snworks" and names:
+        byline = "By " + byline
+    return byline, names
+
+
+def aggie_byline(paragraphs, byline, authors):
+    """Move matching printed credits at either edge into byline metadata."""
+    prefix = re.compile(r"^(?:written |submitted )?by\s*:?\s+(?=\S)", re.IGNORECASE)
+
+    def credited(credit):
+        value = prefix.sub("", credit)
+        name = re.split(r"\s*[—–]+\s*|\s+-\s+|\s+\S+@", value)[0].strip(" ,–—-")
+        return [
+            part.strip()
+            for part in re.split(r"\s+(?:AND|and|&)\s+", name)
+            if part.strip()
+        ]
+
+    for idx in sorted(
+        set(range(min(len(paragraphs), 4)))
+        | set(range(max(0, len(paragraphs) - 4), len(paragraphs)))
+    ):
+        p = paragraphs[idx]
+        if not (
+            prefix.match(p)
+            and len(p) < 180
+            and ("@" in p or " — " in p or "by:" in p.lower())
+        ):
+            continue
+        if not byline or not prefix.match(byline):
+            byline = p
+        if (
+            clean(p).casefold() == clean(byline).casefold()
+            or [x.casefold() for x in credited(p)]
+            == [x.casefold() for x in credited(byline)]
+            or set(re.findall(r"[\w.+-]+@[\w.-]+", p.casefold()))
+            & set(re.findall(r"[\w.+-]+@[\w.-]+", byline.casefold()))
+        ):
+            paragraphs[idx] = ""
+    paragraphs[:] = [p for p in paragraphs if p]
+    if byline and prefix.match(byline):
+        authors = credited(byline) or authors
+    return byline, authors
+
+
+def named_guest(byline, paragraphs):
+    """The Sun credits some essays to 'Guest Author' and prints a signed bio."""
+    if byline.casefold().removeprefix("by ") != "guest author" or not paragraphs:
+        return []
+    match = re.match(
+        r"^([A-Z][\w’'.-]+(?: (?:[A-Z][\w’'.-]+|de|van)){1,4})"
+        r"(?: [’']\d{2})? (?:is (?:a |an |the |one of )|was (?:a |an |the )|graduated from )",
+        paragraphs[0],
+    )
+    if match and not match[1].startswith(("The ", "This ", "New ", "Cornell ")):
+        return [match[1]]
+    return []
+
+
+def merge_sections(site, record, sections):
+    """Use later discovery from a more specific category without another GET."""
+    valid_labels = set(site.sections.values()) | set(site.api_categories.values())
+    for section in sections:
+        if section not in valid_labels or section in record["section_labels"]:
+            continue
+        record["section_labels"].append(section)
+        if not record["subsection"] and section.lower() != record["section"].lower():
+            record["subsection"] = section
+    byline = record["byline"] or ""
+    kind = genre(record["title"], record["subsection"] or "", byline)
+    record["genre"] = kind
+    record["author_type"] = author_type(
+        byline, record["subtitle"], record["authors"], record["paragraphs"], kind
+    )
+
+
+def source_check(source, paragraphs):
+    """Each paragraph must occur in order without reusing the same source span."""
+    cursor = 0
+    for paragraph in paragraphs:
+        value = "".join(paragraph.split())
+        position = source.find(value, cursor)
+        if position < 0:
+            return False
+        cursor = position + len(value)
+    return bool(paragraphs)
+
+
+def paragraphs_from(nodes, site):
+    chunks = []
+    for node in nodes:
+        for remove in node.select(REMOVE):
+            remove.decompose()
+        if site.layout == "snworks":
+            for remove in node.select(
+                ":scope > .row, :scope > .mt-4, :scope > .d-md-none, :scope > .h5, :scope > .newsletter"
+            ):
+                remove.decompose()
+        for br in node.select("br"):
+            br.replace_with("\n\n")
+        blocks = [b for b in node.select(BLOCKS) if not b.select_one(BLOCKS)]
+        if not blocks:
+            # Older posts are plain text separated by BRs or top-level divs.
+            blocks = node.find_all("div", recursive=False) or [node]
+        for block in blocks:
+            raw = block.get_text()
+            for p in re.split(r"\n\s*\n|\u2029", raw):
+                p = clean(p)
+                p = p.partition("Opinion articles represent the views of their author")[
+                    0
+                ].strip()
+                if p and not NOISE.fullmatch(p) and not BOILERPLATE.search(p):
+                    chunks.append(p)
+    return chunks
+
+
+def classify(site, soup, info, title, label, origin):
+    keywords = info.get("keywords") or []
+    if isinstance(keywords, str):
+        keywords = keywords.split(",")
+    if not isinstance(keywords, list):
+        keywords = []
+    section = info.get("articleSection", "")
+    labels = [
+        clean(t) for t in ([section] if not isinstance(section, list) else section)
+    ]
+    labels.extend(
+        text(x)
+        for x in soup.select(
+            'article.full-article .kicker a, article header a[href*="/category/"], .td-category a, .sno-story-wrap a[rel="category tag"]'
+        )
+    )
+    labels.extend(
+        clean(x.get("content")) for x in soup.select('meta[property="article:section"]')
+    )
+    # Related story cards often have the same post classes and unrelated tags.
+    for el in soup.select("article.post, article.post-item-single")[:1]:
+        labels.extend(
+            c[9:].replace("-", " ")
+            for c in el.get("class", [])
+            if c.startswith("category-")
+        )
+    if site.layout == "snworks":
+        labels.extend(clean(x) for x in keywords if isinstance(x, str))
+    labels = unique(
+        x
+        for x in labels
+        if x.lower()
+        not in {"homepage", "uncategorized", "featured", "opinion top", "home"}
+    )
+    targeted = [
+        x
+        for x in labels
+        if OPINION.search(x) or x.lower() in {v.lower() for v in site.sections.values()}
+    ]
+    if not targeted and origin in {"legacy", "sitemap"}:
+        if labels:
+            raise Excluded("publisher section outside opinion")
+        raise ParseError("opinion classification unverified")
+    if (
+        site.layout == "snworks"
+        and not targeted
+        and labels
+        and re.search(
+            r"^(?:news|sports|arts|multimedia|campus news)$", labels[0], re.IGNORECASE
+        )
+    ):
+        raise Excluded("publisher section outside opinion")
+    if NON_TEXT.match(title):
+        raise Excluded("non-written format")
+    section = next(
+        (x for x in targeted if x.lower() in {"opinion", "opinions", "opinión"}),
+        site.section,
+    )
+    sub = next(
+        (
+            x
+            for x in targeted
+            if not re.fullmatch(r"opini[oó]ns?", x, re.IGNORECASE) and "," not in x
+        ),
+        "",
+    )
+    if not sub and label.lower() != section.lower():
+        sub = label
+    if not sub and site.key == "ucsb" and labels:
+        sub = next((x for x in labels if x.lower() != section.lower()), "")
+    return section, sub, unique(labels + [label])
+
+
+def build_record(
+    site,
+    *,
+    original,
+    canonical,
+    final,
+    title,
+    subtitle,
+    byline,
+    authors,
+    paragraphs,
+    section,
+    subsection,
+    labels,
+    evidence,
+    flags,
+    method,
+    archive,
+    retrieved,
+    source_hash,
+    source_matches,
+    rights="",
+    ocr="none",
+):
+    if not title:
+        raise ParseError("missing headline")
+    body = "\n\n".join(paragraphs)
+    words = len(body.split())
+    if words < 5 or len(body) < 30 or clean(body) == clean(title):
+        raise ParseError("missing or truncated body")
+    if re.search(
+        r"(?:log in|subscribe|sign in) to (?:continue|read (?:this|the full))",
+        body,
+        re.IGNORECASE,
+    ):
+        raise ParseError("restricted or incomplete body")
+    published, date_source = publication(site, evidence, flags)
+    if words < 80:
+        flags.append("short")
+    if words > 4000:
+        flags.append("long")
+    if len(paragraphs) == 1:
+        flags.append("single_paragraph")
+    if not byline:
+        flags.append("missing_byline")
+    if not source_matches:
+        flags.append("source_mismatch")
+    if re.search(
+        r"^(?:read more|most read|advertisement|related stories|comments powered by|subscribe to our|share this|more like this|sponsored content)\b",
+        body,
+        re.IGNORECASE | re.MULTILINE,
+    ):
+        flags.append("possible_boilerplate")
+    if re.search(r"\uFFFD|â€|Ã©", body):
+        flags.append("encoding")
+    if re.search(r"(?:\.{3}|…|\[\s*\.{3}\s*\])$", body):
+        flags.append("possibly_truncated")
+    if re.search(
+        r"(?:first|originally) (?:published|appeared)|republished (?:from|with)|reprinted (?:from|with)",
+        body,
+        re.IGNORECASE,
+    ):
+        flags.append("possible_syndication")
+    if len(paragraphs) > 4 and len(set(paragraphs)) < 0.8 * len(paragraphs):
+        flags.append("repeated_paragraphs")
+    kind = genre(title, subsection, byline)
+    return {
+        "article_id": digest(site.key + "\0" + canonical),
+        "institution": site.key,
+        "college": site.college,
+        "newspaper": site.name,
+        "original_url": original,
+        "canonical_url": canonical,
+        "final_url": final,
+        "title": title,
+        "subtitle": subtitle or None,
+        "body": body,
+        "paragraphs": paragraphs,
+        "word_count": words,
+        "byline": byline or None,
+        "authors": authors,
+        "author_type": author_type(byline, subtitle, authors, paragraphs, kind),
+        "section": section,
+        "subsection": subsection or None,
+        "section_labels": labels,
+        "genre": kind,
+        "published": published,
+        "date_precision": {4: "year", 7: "month", 10: "day"}[len(published)],
+        "date_source": date_source,
+        "modified": parsed_date(evidence.get("dateModified"), site) or None,
+        "date_evidence": json.dumps(evidence, sort_keys=True, ensure_ascii=False),
+        "retrieved_at": retrieved,
+        "source_archive": archive,
+        "extraction_method": method,
+        "content_hash": digest(body),
+        "source_hash": source_hash,
+        "source_matches": source_matches,
+        "extraction_status": "review" if flags else "verified",
+        "review_flags": sorted(set(flags)),
+        "ocr_status": ocr,
+        "rights_notice": rights or None,
+        "duplicate_group": None,
+    }
+
+
+def extract(
+    site: Site, page: Page, *, original="", label="", origin="listing", retrieved=None
+):
+    soup = BeautifulSoup(page.body, "lxml", from_encoding="utf-8")
+    directives = (
+        page.headers.get("x-robots-tag", "")
+        + " "
+        + meta(soup, "robots")
+        + " "
+        + meta(soup, "DiversityIdeasResearch")
+    )
+    if re.search(r"\b(?:noarchive|none)\b", directives, re.IGNORECASE):
+        raise ParseError("publisher noarchive directive")
+    info = structured(soup)
+    if info.get("isAccessibleForFree") in [False, "False", "false"]:
+        raise ParseError("restricted article")
+    flags = []
+    link = soup.select_one('link[rel="canonical"][href]')
+    href = link["href"] if link else meta(soup, "og:url")
+    canonical = site.url(href, page.url) if href else page.url
+    if not site.is_article(canonical):
+        if not site.is_article(page.url):
+            raise ParseError("redirect did not resolve to an article")
+        flags.append("invalid_canonical")
+        canonical = page.url
+    title = text(soup.select_one(site.title)) or clean(
+        html.unescape(str(info.get("headline") or meta(soup, "og:title")))
+    )
+    subtitle = text(
+        soup.select_one(
+            "article.full-article h1 + h2, .sno-story-subheadline, .sno-story-deck, .td-post-sub-title, .article-subtitle, .post-subtitle"
+        )
+    )
+    visible = soup.select_one(site.date)
+    evidence = {
+        k: clean(v)
+        for k, v in {
+            "dateline": text(visible),
+            "datePublished": info.get("datePublished"),
+            "published_time": meta(soup, "article:published_time"),
+            "time": visible.get("datetime") if visible else None,
+            "meta_date": meta(soup, "date") or meta(soup, "pubdate"),
+            "url": year_month_day(canonical),
+            "dateCreated": info.get("dateCreated"),
+            "dateModified": info.get("dateModified")
+            or meta(soup, "article:modified_time"),
+        }.items()
+        if v
+    }
+    byline, names = bylines(site, soup, info)
+    section, sub, labels = classify(
+        site, soup, info, title, label or site.section, origin
+    )
+    if site.personal:
+        notices = unique(
+            clean(t)
+            for t in soup.find_all(
+                string=re.compile(r"©|Copyright|all rights reserved", re.IGNORECASE)
+            )
+            if t.parent.name not in {"script", "style"}
+        )
+        rights = "\n".join(notices)
+        if not rights:
+            raise ParseError("missing publisher rights notice")
+    else:
+        rights = meta(soup, "copyright")
+    for selector in site.body:
+        nodes = soup.select(selector)
+        if nodes:
+            break
+    if not nodes:
+        raise ParseError("article container missing")
+    # Hash the original source and compare every retained paragraph against
+    # its visible text before discarding the page. Ignore formatting whitespace.
+    source = "".join(n.get_text() for n in nodes)
+    source = "".join(clean(source).split())
+    cartoon = re.search(r"\bcartoonist\b", byline, re.IGNORECASE) and (
+        any(n.select_one("figure img") for n in nodes)
+        or soup.select_one(".sno-story-wrap img.feature-image")
+    )
+    interactive = re.match(
+        r"^(?:DATA|INTERACTIVE)\s*[|:]", title, re.IGNORECASE
+    ) and any(n.select_one("figure iframe") for n in nodes)
+    if site.key == "ucsb" and soup.select_one(".custom-layout-post iframe"):
+        interactive = True
+    paragraphs = paragraphs_from(nodes, site)
+    cleaned_words = sum(len(n.get_text().split()) for n in nodes)
+    if cleaned_words > 40 + 1.15 * sum(len(p.split()) for p in paragraphs):
+        flags.append("possible_omission")
+    if (
+        not paragraphs
+        and site.layout == "snworks"
+        and soup.select_one("article.full-article img")
+        and any(
+            tag.strip().lower() in {"cartoon", "cartoons", "comic", "comics"}
+            for tag in labels
+        )
+    ):
+        raise Excluded("publisher-tagged cartoon without prose")
+    if not paragraphs and (cartoon or interactive):
+        raise Excluded(
+            "credited cartoon without prose"
+            if cartoon
+            else "interactive feature without prose"
+        )
+    if site.key == "ucdavis":
+        byline, names = aggie_byline(paragraphs, byline, names)
+        if (
+            paragraphs
+            and nodes[0].select_one("p:first-of-type > strong")
+            and len(paragraphs[0]) < 220
+            and len(paragraphs) > 1
+        ):
+            subtitle = paragraphs.pop(0)
+    if paragraphs and paragraphs[0] == title:
+        paragraphs.pop(0)
+    if site.key == "cornell" and nodes[0].select_one("p:first-of-type > :is(i,em)"):
+        names = named_guest(byline, paragraphs) or names
+    source_matches = source_check(source, paragraphs)
+    return build_record(
+        site,
+        original=original or page.url,
+        canonical=canonical,
+        final=page.url,
+        title=title,
+        subtitle=subtitle,
+        byline=byline,
+        authors=names,
+        paragraphs=paragraphs,
+        section=section,
+        subsection=sub,
+        labels=labels,
+        evidence=evidence,
+        flags=flags,
+        method=f"html:{selector}",
+        archive=site.base,
+        retrieved=retrieved or stamp(),
+        source_hash=sha256(page.body).hexdigest(),
+        source_matches=source_matches,
+        rights=rights,
+    )

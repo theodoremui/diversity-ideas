@@ -1,0 +1,503 @@
+"""Aggregate reports. No article text, titles, bylines or individual URLs."""
+
+import csv
+import json
+import math
+from collections import Counter, defaultdict
+from datetime import datetime
+from html import escape
+from statistics import median
+from zoneinfo import ZoneInfo
+
+from .sites import SITES, year_month_day, years
+from .store import unpack
+
+
+def write_csv(path, rows, columns=None):
+    rows = list(rows)
+    with path.open("w", encoding="utf-8", newline="") as f:
+        out = csv.DictWriter(
+            f, fieldnames=columns or list(rows[0]), lineterminator="\n"
+        )
+        out.writeheader()
+        out.writerows(rows)
+
+
+def percentile(values, q):
+    if not values:
+        return None
+    values = sorted(values)
+    return values[round(q * (len(values) - 1))]
+
+
+def inventory_reports(db, path):
+    for filename, query in (
+        ("inventory", "SELECT * FROM sources ORDER BY file"),
+        (
+            "inventory_monthly",
+            """SELECT school,year,month,count(*) AS historical_rows,
+            count(DISTINCT url) AS unique_urls,sum(day=1) AS recorded_first
+            FROM legacy GROUP BY school,year,month ORDER BY school,year,month""",
+        ),
+    ):
+        result = db.execute(query)
+        write_csv(
+            path / (filename + ".csv"),
+            (dict(r) for r in result),
+            [c[0] for c in result.description],
+        )
+
+
+def coverage_tables(store, groups, as_of):
+    db = store.db
+    counts = Counter()
+    legacy = Counter()
+    recovered = Counter()
+    present = defaultdict(set)
+    baseline = defaultdict(set)
+    flags = Counter()
+    words = defaultdict(list)
+    missing = Counter()
+    unresolved = Counter()
+    statuses = defaultdict(Counter)
+    failures = Counter()
+    failed_kinds = Counter()
+    extraction = Counter()
+    historical = Counter()
+    for r in db.execute(
+        "SELECT school,year,month,count(*) AS n FROM legacy_only GROUP BY school,year,month"
+    ):
+        historical[r["school"], r["year"], r["month"]] = r["n"]
+    reasons = defaultdict(Counter)
+    checked = {
+        (r["school"], r["month"]): r["source"]
+        for r in db.execute("SELECT * FROM months")
+    }
+    for r in db.execute("SELECT school,year,month,alias FROM legacy"):
+        k = r["school"]
+        legacy[k, r["year"], r["month"]] += 1
+        baseline[k].add(r["alias"])
+    for r in db.execute("""
+        SELECT school,kind,url,alias,status,article_id,reason,code,
+        (SELECT min(published) FROM listing_dates d WHERE d.school=u.school AND d.url=u.url) AS listed
+        FROM urls u"""):
+        k = r["school"]
+        status = r["status"]
+        statuses[k][status] += 1
+        if r["article_id"]:
+            present[k].add(r["alias"])
+        if status in {"failed", "queued", "working"}:
+            kind = ""
+            if status == "failed":
+                reasons[k][r["reason"]] += 1
+                if r["kind"] != "article":
+                    kind = "discovery"
+                elif (
+                    SITES[k].access != "full"
+                    or r["code"] in {401, 403, 451}
+                    or any(
+                        p in r["reason"].lower()
+                        for p in (
+                            "robots",
+                            "permission",
+                            "challenge",
+                            "restricted",
+                            "noarchive",
+                        )
+                    )
+                ):
+                    kind = "access"
+                elif r["code"] == 200:
+                    kind = "extraction"
+                else:
+                    kind = "retrieval"
+                failed_kinds[k, kind] += 1
+            if r["kind"] != "article":
+                unresolved[k] += 1
+            else:
+                d = r["listed"] or year_month_day(r["url"])
+                if len(d) >= 7:
+                    failures[k, int(d[:4]), int(d[5:7])] += 1
+                    if kind == "extraction":
+                        extraction[k, int(d[:4]), int(d[5:7])] += 1
+    for r in db.execute("SELECT school,year,month,url,alias FROM legacy"):
+        if r["alias"] not in present[r["school"]]:
+            missing[r["school"], r["year"], r["month"]] += 1
+    for r in db.execute("SELECT school,year,month,id,data FROM articles ORDER BY id"):
+        k, y, m = r["school"], r["year"], r["month"]
+        a = unpack(r["data"])
+        counts[k, y, m] += 1
+        words[k, y].append(a["word_count"])
+        if (
+            SITES[k].alias(a["canonical_url"]) not in baseline[k]
+            and SITES[k].alias(a["original_url"]) not in baseline[k]
+        ):
+            recovered[k, y, m] += 1
+        for label, condition in {
+            "missing_byline": not a["byline"],
+            "uncertain_date": a["date_precision"] != "day",
+            "conflicting_dates": "conflicting_dates" in a["review_flags"],
+            "confirmed_clock_offsets": bool(
+                json.loads(a["date_evidence"]).get("local_clock_fields")
+            ),
+            "possible_omission": "possible_omission" in a["review_flags"],
+            "possible_syndication": "possible_syndication" in a["review_flags"],
+            "first_day": a["published"].endswith("-01") and len(a["published"]) == 10,
+            "short": a["word_count"] < 80,
+            "flagged": bool(a["review_flags"]),
+            "duplicate_group": r["id"] in groups,
+            "ocr": a["ocr_status"] != "none",
+            "source_mismatch": not a["source_matches"],
+        }.items():
+            flags[k, y, label] += bool(condition)
+    annual, monthly, quality, limitations = [], [], [], []
+    for k, site in SITES.items():
+        stats = statuses[k]
+        notes = store.db.execute(
+            "SELECT category,detail FROM notes WHERE school=? AND category IN ('paused','pagination','archive','pilot gap') ORDER BY category,detail",
+            (k,),
+        ).fetchall()
+        issues = list(dict.fromkeys([site.reason] if site.reason else []))
+        issues.extend(sorted({n["detail"] for n in notes if n["detail"] not in issues}))
+        if unresolved[k]:
+            issues.append(f"{unresolved[k]:,} discovery pages unresolved")
+        if not stats["done"] and not issues:
+            issues.append("No completed discovery pages")
+        limitations.append(
+            {
+                "institution": k,
+                "newspaper": site.name,
+                "access": site.access,
+                "accepted": stats["accepted"],
+                "historical_only": sum(
+                    n for (school, _, _), n in historical.items() if school == k
+                ),
+                "duplicates": stats["duplicate"],
+                "excluded": stats["excluded"],
+                "failed": stats["failed"],
+                **{
+                    f"{kind}_failures": failed_kinds[k, kind]
+                    for kind in ("access", "retrieval", "extraction", "discovery")
+                },
+                "pending": stats["queued"] + stats["working"],
+                "processed_pages": stats["done"],
+                "unresolved_pages": unresolved[k],
+                "limitations": " | ".join(issues),
+                "top_failures": " | ".join(
+                    f"{n:,} {reason}"
+                    for reason, n in sorted(
+                        reasons[k].items(), key=lambda item: (-item[1], item[0])
+                    )[:4]
+                ),
+            }
+        )
+        for y in years():
+
+            def total(counter, k=k, y=y):
+                return sum(counter[k, y, m] for m in [None, *range(1, 13)])
+
+            rows = words[k, y]
+            annual.append(
+                {
+                    "institution": k,
+                    "year": y,
+                    "articles": total(counts),
+                    "legacy_rows": total(legacy),
+                    "historical_only": total(historical),
+                    "new_urls": total(recovered),
+                    "missing_legacy_rows": total(missing),
+                    "unresolved_dated_urls": total(failures),
+                    "unknown_month": counts[k, y, None],
+                }
+            )
+            quality.append(
+                dict(
+                    institution=k,
+                    year=y,
+                    articles=len(rows),
+                    p10_words=percentile(rows, 0.1),
+                    median_words=median(rows) if rows else None,
+                    p90_words=percentile(rows, 0.9),
+                    **{
+                        label: flags[k, y, label]
+                        for label in [
+                            "missing_byline",
+                            "uncertain_date",
+                            "conflicting_dates",
+                            "confirmed_clock_offsets",
+                            "possible_omission",
+                            "possible_syndication",
+                            "first_day",
+                            "short",
+                            "flagged",
+                            "duplicate_group",
+                            "ocr",
+                            "source_mismatch",
+                        ]
+                    },
+                    unresolved_dated_urls=total(failures),
+                    dated_extraction_failures=total(extraction),
+                )
+            )
+            for m in range(1, 13):
+                month = f"{y:04}-{m:02}"
+                observed = counts[k, y, m]
+                evidence = checked.get((k, month))
+                if month > as_of[:7]:
+                    state = "future"
+                elif observed:
+                    state = "observed"
+                elif (
+                    evidence
+                    and not (failures[k, y, m] or legacy[k, y, m] or counts[k, y, None])
+                    and month < as_of[:7]
+                ):
+                    state = "verified_empty"
+                else:
+                    state = "incomplete"
+                monthly.append(
+                    {
+                        "institution": k,
+                        "month": month,
+                        "articles": observed,
+                        "legacy_rows": legacy[k, y, m],
+                        "historical_only": historical[k, y, m],
+                        "new_urls": recovered[k, y, m],
+                        "missing_legacy_rows": missing[k, y, m],
+                        "unresolved_dated_urls": failures[k, y, m],
+                        "state": state,
+                        "open_month": month == as_of[:7],
+                        "empty_evidence": (
+                            "publisher category total"
+                            if "/wp-json/wp/v2/posts?" in evidence
+                            else "archive check"
+                        )
+                        if state == "verified_empty"
+                        else "",
+                    }
+                )
+    return annual, monthly, quality, limitations
+
+
+def render_html(annual, monthly, quality, limitations, cutoff, sampled):
+    """Static, portable HTML with keyboard-accessible monthly drill-downs."""
+    cells = {(r["institution"], r["year"]): r for r in annual}
+    by_month = defaultdict(list)
+    for r in monthly:
+        by_month[r["institution"], int(r["month"][:4])].append(r)
+    maximum = max(1, max(r["articles"] for r in annual))
+    total = sum(r["articles"] for r in annual)
+    pending = sum(r["pending"] for r in limitations)
+    new = sum(r["new_urls"] for r in annual)
+    failed = sum(r["failed"] for r in limitations)
+    details = {
+        f"{SITES[r['institution']].college} · {r['year']}": (
+            f"Median {r['median_words']:g} words · 10th–90th percentiles {r['p10_words']:,}–{r['p90_words']:,} words · "
+            f"{r['missing_byline']:,} missing bylines · {r['flagged']:,} flagged · {r['dated_extraction_failures']:,} dated extraction failures"
+            if r["articles"]
+            else "No accepted articles for this year."
+        )
+        for r in quality
+    }
+    phase = "Collection in progress" if pending else "Validated snapshot"
+    title = "Campus opinion archive"
+    css = """
+    *{box-sizing:border-box}body{margin:0;background:#f6f5ef;color:#192e34;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    main{margin:0 auto;max-width:1600px;padding:3.5vw}h1,h2{font-family:Georgia,serif;font-weight:normal;line-height:1.1}
+    h1{font-size:clamp(38px,5vw,76px);letter-spacing:-.035em;margin:10px 0}
+    h2{font-size:32px;margin:42px 0 8px}p{max-width:90ch}header{border-top:6px solid #134c49;padding:18px 0}
+    .kicker,small{text-transform:uppercase;font-size:12px;font-weight:600;letter-spacing:.1em;color:#365650}
+    .stats{display:flex;gap:22px;flex-wrap:wrap;padding:18px 0;border-block:1px solid #a8b7b1}
+    .stats div{flex:1;min-width:150px}.stats strong{font:37px Georgia,serif;display:block}
+    .scroll{overflow:auto}table{border-spacing:0;width:100%;font-variant-numeric:tabular-nums;font-size:13px}
+    th,td{padding:8px 10px;border-bottom:1px solid #d2dbd5;text-align:right}th{text-align:right;white-space:nowrap}
+    th:first-child{text-align:left;position:sticky;left:0;background:#f6f5ef;z-index:1}td:last-child{max-width:510px}
+    .map{border-spacing:2px}.map td{padding:0;border:0;min-width:48px}.map th{border:0;padding:4px}
+    .map button{border:0;width:100%;height:35px;font:inherit;cursor:pointer;background:inherit;color:inherit}
+    .map button:focus-visible,.map button:hover,.map button[aria-pressed=true]{outline:3px solid #bd5c2a;outline-offset:-3px}
+    .b0{background:#e4e3dd;color:#50565b}.b1{background:#daede4}.b2{background:#a3d8c8}.b3{background:#5eb4a4}
+    .b4{background:#237c79;color:white}.b5{background:#125052;color:white}
+    .legend{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:13px}
+    .legend i{display:inline-block;width:22px;height:12px}.left{text-align:left}
+    #detail{background:white;border-left:4px solid #167269;padding:16px;margin-top:16px}
+    #detail table{min-width:750px}#detail th:first-child{background:white}
+    footer{margin-top:44px;border-top:1px solid #b6bdb4;padding:12px 0;font-size:13px}
+    @media print{main{padding:0}*{print-color-adjust:exact}.map td{min-width:0}th,td{padding:2px}.scroll{overflow:visible}table{font-size:9px}}
+    """
+    parts = [
+        f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1"><title>{title} · 2010–2026</title><style>{css}</style></head>
+    <body><main><header><small>{phase} &nbsp; / &nbsp; January 2010 – December 2026</small>
+    <h1>{title}</h1><p>Coverage through {escape(cutoff)}. Counts reflect extracted articles across 16 newspapers.
+    Gaps remain where retrieval or verification was incomplete. Only aggregates are shown.</p></header>
+    <div class="stats">"""
+    ]
+    for label, value in [
+        ("Accepted articles", total),
+        ("New URLs", new),
+        ("Pending URLs", pending),
+        ("Unavailable URLs", failed),
+        ("Random audit sample", sampled),
+    ]:
+        parts.append(f"<div><small>{label}</small><strong>{value:,}</strong></div>")
+    parts.append(
+        """</div><h2>Publication years</h2>
+    <p>Select any cell to inspect its months. A dash means no accepted articles. It does not establish a month or year without publication.</p>
+    <div class="legend">Lower <span>"""
+        + "".join(f'<i class="b{i}"></i>' for i in range(1, 6))
+        + """</span> Higher &nbsp; · &nbsp; Color intensity follows the square root of the article count.</div>
+        <div class="scroll"><table class="map"><thead><tr><th scope="col">Institution</th>"""
+    )
+    parts.extend(f'<th scope="col">{y}</th>' for y in years())
+    parts.append('<th scope="col">Total</th></tr></thead><tbody>')
+    data = {}
+    for k, site in SITES.items():
+        parts.append(f'<tr><th scope="row">{escape(site.college)}</th>')
+        for y in years():
+            entry = cells[k, y]
+            n = entry["articles"]
+            band = math.ceil(5 * math.sqrt(n / maximum))
+            name = f"{site.college} · {y}"
+            data[name] = [
+                [
+                    r["articles"],
+                    r["legacy_rows"],
+                    r["historical_only"],
+                    r["new_urls"],
+                    r["missing_legacy_rows"],
+                    r["unresolved_dated_urls"],
+                    r["state"] + (" (open)" if r["open_month"] else ""),
+                ]
+                for r in by_month[k, y]
+            ]
+            parts.append(
+                f'<td class="b{band}"><button type="button" data-name="{escape(name)}" aria-label="{escape(name)}, {n} articles" aria-pressed="false">{n or "–"}</button></td>'
+            )
+        parts.append(f"<th>{sum(cells[k, y]['articles'] for y in years()):,}</th></tr>")
+    parts.append("""</tbody></table></div><div id="detail" aria-live="polite" class="scroll">Select a year above for monthly counts.</div>
+    <p>Observed months can still contain gaps. A verified empty month requires an explicit archival check.
+    Unresolved dated URLs use publisher indexes and URL dates. Counts can understate gaps for undated links.</p>
+    <h2>Access and discovery</h2><div class="scroll"><table><thead><tr><th>Newspaper</th><th>Accepted</th>
+    <th>Historical only</th><th>Aliases</th><th>Excluded</th><th>Pending</th><th>Access held</th><th>Other failures</th><th class="left">Coverage notes</th></tr></thead><tbody>""")
+    for r in limitations:
+        detail = r["limitations"] or r["top_failures"] or "No known access failure"
+        parts.append(
+            f'<tr><th scope="row">{escape(r["newspaper"])}</th>'
+            + "".join(
+                f"<td>{r[c]:,}</td>"
+                for c in [
+                    "accepted",
+                    "historical_only",
+                    "duplicates",
+                    "excluded",
+                    "pending",
+                    "access_failures",
+                ]
+            )
+            + f"<td>{r['failed'] - r['access_failures']:,}</td>"
+            + f'<td class="left">{escape(detail)}</td></tr>'
+        )
+    parts.append("""</tbody></table></div><h2>Comparison and quality</h2>
+    <p>Historical-only text appears separately and is excluded from accepted counts. New URLs are absent from the original extracts after accounting for known address changes.
+    Missing rows count historical records with no accepted match, including non-article URLs. Flags identify records for review.</p>
+    <div class="scroll"><table><thead><tr><th>Institution</th><th>Legacy rows</th><th>New URLs</th><th>Missing rows</th>
+    <th>Missing byline</th><th>Uncertain date</th><th>Under 80 words</th><th>In duplicate group</th><th>Flagged</th></tr></thead><tbody>""")
+    for k, site in SITES.items():
+        parts.append(f'<tr><th scope="row">{escape(site.college)}</th>')
+        for source, cols in [
+            (annual, ["legacy_rows", "new_urls", "missing_legacy_rows"]),
+            (
+                quality,
+                [
+                    "missing_byline",
+                    "uncertain_date",
+                    "short",
+                    "duplicate_group",
+                    "flagged",
+                ],
+            ),
+        ]:
+            for col in cols:
+                parts.append(
+                    f"<td>{sum(r[col] for r in source if r['institution'] == k):,}</td>"
+                )
+        parts.append("</tr>")
+    parts.append(
+        """</tbody></table></div><footer>Private research collection · The manifest tracks the January 2027 refresh for late postings.
+    Audit selection uses a fixed seed and up to three articles per populated cell, plus flagged records.</footer></main>
+    <script>const cells="""
+        + json.dumps(data, ensure_ascii=True, separators=(",", ":")).replace(
+            "<", "\\u003c"
+        )
+        + ";const details="
+        + json.dumps(details, ensure_ascii=True, separators=(",", ":")).replace(
+            "<", "\\u003c"
+        )
+        + """;
+    const buttons=document.querySelectorAll('button[data-name]');
+    const columns=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const rows=['Articles','Legacy rows','Historical only','New URLs','Missing rows','Unresolved dated URLs','Status'];
+    buttons.forEach(b=>b.addEventListener('click',()=>{
+      buttons.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+      const box=document.getElementById('detail'),name=b.dataset.name,table=document.createElement('table');
+      box.replaceChildren();const header=document.createElement('strong');header.textContent=name;
+      const stats=document.createElement('p');stats.textContent=details[name];box.append(header,stats,table);
+      [ ['Month',...columns], ...rows.map((label,i)=>[label,...cells[name].map(v=>v[i].replace?v[i].replace('_',' '):v[i])]) ].forEach((cells,j)=>{
+        const tr=table.insertRow();cells.forEach((v,i)=>{const c=document.createElement(i&&j?'td':'th');c.textContent=v;tr.append(c)})});
+    }));
+    const first=[...buttons].find(b=>b.textContent!=='–')||buttons[0];first.click();
+    </script></body></html>"""
+    )
+    return "".join(parts)
+
+
+def write_reports(store, path, groups, audited):
+    path.mkdir(exist_ok=True)
+    cutoff = (
+        datetime.fromisoformat(store.get("updated", store.get("created")))
+        .astimezone(ZoneInfo("America/Los_Angeles"))
+        .date()
+        .isoformat()
+    )
+    inventory_reports(store.db, path)
+    tables = coverage_tables(store, groups, cutoff)
+    results = defaultdict(Counter)
+    for r in audited:
+        counts = results[r["institution"], r["year"]]
+        counts["sampled"] += r["sampled"]
+        counts["sampled_flagged"] += bool(r["sampled"] and r["review_flags"])
+        counts["additional_review"] += not r["sampled"]
+        counts["source_matches"] += r["source_matches"]
+        counts["passed"] += r["outcome"] == "passed"
+        counts["review"] += r["outcome"] == "review"
+    summary = []
+    for row in tables[0]:
+        counts = results[row["institution"], row["year"]]
+        if counts["sampled"] != min(3, row["articles"]):
+            raise ValueError("Incomplete institution-year audit sample")
+        summary.append(
+            {
+                "institution": row["institution"],
+                "year": row["year"],
+                "articles": row["articles"],
+                **{
+                    k: counts[k]
+                    for k in (
+                        "sampled",
+                        "sampled_flagged",
+                        "additional_review",
+                        "source_matches",
+                        "passed",
+                        "review",
+                    )
+                },
+            }
+        )
+    write_csv(path / "audit.csv", summary)
+    sampled = sum(row["sampled"] for row in summary)
+    for name, table in zip(("coverage", "monthly", "quality", "limitations"), tables):
+        write_csv(path / f"{name}.csv", table)
+    (path / "coverage.html").write_text(
+        render_html(*tables, cutoff, sampled), encoding="utf-8"
+    )
+    return cutoff

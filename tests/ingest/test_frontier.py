@@ -1,0 +1,527 @@
+import asyncio
+import hashlib
+from types import SimpleNamespace
+from unittest.mock import patch
+
+import pyarrow as pa
+import pyarrow.parquet as pq
+import pytest
+from test_extract import article
+
+from src.ingest.opinions.crawl import process_page, run, run_site
+from src.ingest.opinions.discover import crimson_issues, listing, sitemap, wordpress
+from src.ingest.opinions.extract import ParseError
+from src.ingest.opinions.http import (
+    Client,
+    FetchError,
+    Page,
+    backoff,
+    retry_seconds,
+    rules,
+)
+from src.ingest.opinions.inventory import inventory, object_path
+from src.ingest.opinions.sites import SITES
+from src.ingest.opinions.store import FLOOR, GIB, StoragePause, Store, space
+
+
+@pytest.fixture
+def store(tmp_path):
+    with Store(tmp_path / "archive") as db:
+        yield db
+
+
+class FakeClient(Client):
+    def __init__(self, store, responses):
+        self.now = 10_000
+        self.calls = []
+        self.responses = iter(responses)
+        self.in_flight = 0
+        super().__init__(store, clock=lambda: self.now, sleep=self.advance)
+
+    async def advance(self, delta):
+        self.now += delta
+
+    async def request(self, url, headers):
+        self.in_flight += 1
+        assert self.in_flight == 1
+        self.calls.append((url, self.now, headers))
+        await asyncio.sleep(0)
+        self.in_flight -= 1
+        value = next(self.responses)
+        if isinstance(value, BaseException):
+            raise value
+        if isinstance(value, Page):
+            return value
+        return Page(url, *value)
+
+
+def test_robots_get_per_domain_budget_and_retry(store):
+    site = SITES["swarthmore"]
+    url = site.url(site.pilot[0])
+    policy = (200, b"User-agent: *\nCrawl-delay: 8\nDisallow: /blocked\n", {})
+    ok = (200, b"ok", {})
+    client = FakeClient(store, [policy, ok, ok, (302, b"", {"location": "/blocked"})])
+
+    async def go():
+        await asyncio.gather(client.get(site, url), client.get(site, url))
+        with pytest.raises(FetchError, match="robots disallow"):
+            await client.get(site, url)
+
+    asyncio.run(go())
+    assert [t for _, t, _ in client.calls] == [10000, 10008, 10016, 10024]
+    assert not any("/blocked" in u for u, _, _ in client.calls)
+    assert backoff(3) > backoff(2) > backoff(1)
+    assert retry_seconds("Wed, 21 Oct 2015 07:28:00 GMT", 1445412400) == 80
+    assert rules("User-agent: *\nRequest-rate: 3/60")[1] >= 20
+
+
+def test_server_retry_instructions_persist(store):
+    site = SITES["ucsd"]
+    url = article("ucsd").url
+    with store.change():
+        store.enqueue(site, url)
+    c = FakeClient(
+        store,
+        [(404, b"", {}), (429, b"try later", {"retry-after": "120"}), article("ucsd")],
+    )
+    asyncio.run(run_site(store, c, site, limit=2))
+    assert c.calls[2][1] - c.calls[1][1] >= 120
+    assert store.lookup(site.key, url)["status"] == "accepted"
+    assert store.lookup(site.key, url)["attempts"] == 2
+
+
+def test_terms_redirect_and_robots_denial(store):
+    client = FakeClient(store, [(403, b"No access", {})])
+    for key in ["princeton", "brown", "stanford", "harvard"]:
+        with pytest.raises(FetchError):
+            asyncio.run(client.get(SITES[key], SITES[key].base))
+    site = SITES["yale"]
+    with pytest.raises(FetchError, match="robots unavailable"):
+        asyncio.run(client.get(site, site.base))
+    assert len(client.calls) == 1
+    site = SITES["ucsd"]
+    client = FakeClient(
+        store, [(404, b"", {}), (301, b"", {"location": "https://external.test/abc"})]
+    )
+    with pytest.raises(FetchError, match="off-site"):
+        asyncio.run(client.get(site, site.base))
+    assert len(client.calls) == 2
+
+
+def test_interrupted_download_recovers_on_next_writer(tmp_path):
+    archive = tmp_path / "out"
+    site = SITES["ucsd"]
+    page = article("ucsd")
+    with Store(archive) as store:
+        with store.change():
+            store.enqueue(site, page.url)
+        with pytest.raises(RuntimeError, match="writer"), Store(archive):
+            pass
+        client = FakeClient(store, [(404, b"", {}), asyncio.CancelledError()])
+        with pytest.raises(asyncio.CancelledError):
+            asyncio.run(run_site(store, client, site, limit=1))
+        assert store.lookup(site.key, page.url)["status"] == "working"
+        last = client.calls[-1][1]
+    with Store(archive) as store:
+        assert store.lookup(site.key, page.url)["status"] == "queued"
+        client = FakeClient(store, [page])
+        asyncio.run(run_site(store, client, site, limit=1))
+        assert client.calls[0][1] - last >= 6
+        assert store.lookup(site.key, page.url)["status"] == "accepted"
+        with store.change():
+            store.enqueue(site, page.url)
+        assert store.lookup(site.key, page.url)["status"] == "accepted"
+        with store.change():
+            store.enqueue(site, page.url, lastmod="2099-01-01")
+        assert store.lookup(site.key, page.url)["status"] == "queued"
+
+
+def test_listing_pagination_and_exclusion(store):
+    site = SITES["cornell"]
+    path = "/section/opinion"
+    content = b"""<div id="main-content"><article><h3 class="headline"><a href="/article/2021/10/one">First</a></h3></article>
+      <div class="fixed-sidebar"><article><h3 class="headline"><a href="/article/2021/10/news">News</a></h3></article></div></div>
+      <nav><a href="/section/opinion?page=2&amp;per_page=20">Next</a></nav>"""
+    url = site.url(path)
+    page = Page(url, 200, content, {})
+    result = listing(site, page, path, 1, "Opinion")
+    assert len(result.links) == 1
+    assert result.next_url.endswith("?page=2&per_page=20")
+    with store.change():
+        store.enqueue(site, url, kind="listing", series=path)
+    process_page(store, site, store.lookup(site.key, url), page, 2010, 2026)
+    page = Page(result.next_url, 200, content.replace(b"page=2", b"page=3"), {})
+    with pytest.raises(ParseError, match="repeated"):
+        process_page(store, site, store.lookup(site.key, page.url), page, 2010, 2026)
+    for data in (b"<div>Page disabled</div>", content.replace(b"page=2", b"page=1")):
+        with pytest.raises(ParseError):
+            listing(site, Page(url, 200, data, {}), path, 1, "Opinion")
+
+
+def test_sitemap_api_and_crimson():
+    site = SITES["ucsd"]
+    xml = b"""<urlset xmlns='http://www.sitemaps.org/schemas/sitemap/0.9'>
+        <url><loc>https://ucsdguardian.org/2024/08/05/op-ed-garden/</loc><lastmod>2025-04-01</lastmod></url>
+        <url><loc>https://ucsdguardian.org/2024/08/05/news/</loc></url></urlset>"""
+    result = sitemap(site, Page(site.base, 200, xml, {}))
+    assert len(result.links) == 1 and result.links[0].lastmod == "2025-04-01"
+    page = Page(
+        site.base,
+        200,
+        b'[{"categories":[8],"link":"/2021/10/31/lunch/"}]',
+        {"x-wp-totalpages": "3"},
+    )
+    result = wordpress(site, page, 1)
+    assert "page=2" in result.next_url and result.links[0].section == "Opinion"
+    with pytest.raises(ParseError):
+        wordpress(site, Page(site.base, 200, b"[]", {}), 1)
+    page = Page(
+        "https://www.thecrimson.com/sitemap/2026/",
+        200,
+        b'[{url:"/article/2026/4/1/one/",section:{name:"Opinion"}},{url:"/article/2026/4/2/two/",section:{name:"News"}}]',
+        {},
+    )
+    assert len(crimson_issues(SITES["harvard"], page).links) == 1
+
+
+def test_pilot_required(store):
+    with pytest.raises(RuntimeError, match="pilot"):
+        asyncio.run(run(store, ["dartmouth"], action="collect"))
+
+
+def test_space_safeguards(tmp_path):
+    with patch(
+        "src.ingest.opinions.store.shutil.disk_usage",
+        return_value=SimpleNamespace(free=FLOOR + 200),
+    ):
+        with pytest.raises(StoragePause, match="10 GiB"):
+            space(tmp_path, 201)
+        space(tmp_path, 199)
+    with (
+        patch(
+            "src.ingest.opinions.store.shutil.disk_usage",
+            return_value=SimpleNamespace(free=100 * GIB),
+        ),
+        pytest.raises(StoragePause, match="5 GiB"),
+    ):
+        space(tmp_path, temporary=5 * GIB + 1)
+
+
+def test_lfs_staging_checksum_and_idempotence(store, tmp_path):
+    data = tmp_path / "data"
+    data.mkdir()
+    p = data / "swarthmore-opinions.parquet"
+    f = tmp_path / "source"
+    pq.write_table(
+        pa.Table.from_pylist(
+            [
+                {
+                    "year": 2018,
+                    "month": 3,
+                    "day": 1,
+                    "body": "test",
+                    "url": "https://swarthmorephoenix.com/2018/03/02/post/",
+                }
+            ]
+        ),
+        f,
+    )
+    source = f.read_bytes()
+    sha = hashlib.sha256(source).hexdigest()
+    pointer = f"version https://git-lfs.github.com/spec/v1\noid sha256:{sha}\nsize {len(source)}\n"
+    p.write_text(pointer)
+    staging = object_path(store.root / "staging/lfs", sha)
+    staging.parent.mkdir(exist_ok=True, parents=True)
+    staging.write_bytes(b"0" * len(source))
+    inventory(store, project=tmp_path, fetch=False)
+    assert store.db.execute("select error from sources").fetchone()[0]
+    staging.write_bytes(source)
+    inventory(store, project=tmp_path, fetch=False)
+    inventory(store, project=tmp_path, fetch=False)
+    assert not staging.exists()
+    assert p.read_text() == pointer
+    assert store.db.execute("select count(*) from legacy").fetchone()[0] == 1
+
+
+def test_metadata_only_api_and_redirects(store):
+    from src.ingest.opinions.sites import api_url
+
+    site = SITES["stanford"]
+    url = api_url(site, 1)
+    client = FakeClient(
+        store,
+        [
+            (404, b"", {}),
+            (200, b"[]", {}),
+            (302, b"", {"location": "/wp-json/wp/v2/posts"}),
+        ],
+    )
+    assert asyncio.run(client.get(site, url, kind="api")).body == b"[]"
+    for target, kind in [
+        (url + "&_fields=content", "api"),
+        (url.replace("link", "content"), "api"),
+        (site.url("/2025/10/20/individual-story/"), "listing"),
+        (site.url("/wp-json/wp/v2/posts/123"), "listing"),
+        (url, "article"),
+        (url, "api"),  # Redirect drops the field restriction.
+    ]:
+        with pytest.raises(FetchError, match="permission"):
+            asyncio.run(client.get(site, target, kind=kind))
+    assert len(client.calls) == 3
+
+
+def test_api_exception_does_not_lose_other_rows_or_next_page(store):
+    import json
+
+    from src.ingest.opinions.sites import api_url
+
+    site = SITES["ucr"]
+    url = api_url(site, 21)
+    entries = [
+        {"link": "/23/op-ed/", "categories": [4, 14895], "date": "2011-11-02T10:00:00"},
+        {"link": "/?p=5", "categories": [4]},
+        {"link": "https://external.test/2024/01/01/story", "categories": [4]},
+    ]
+    page = Page(url, 200, json.dumps(entries).encode(), {"x-wp-totalpages": "22"})
+    with store.change():
+        store.enqueue(site, url, kind="api", series="wordpress", page=21)
+    process_page(store, site, store.lookup(site.key, url), page, 2010, 2026)
+    assert store.lookup(site.key, site.url("/23/op-ed/"))["section"] == "Op-Ed"
+    assert store.lookup(site.key, site.url("/?p=5"))["status"] == "excluded"
+    assert store.lookup(site.key, api_url(site, 22))["status"] == "queued"
+    assert (
+        store.db.execute("select published from listing_dates").fetchone()[0]
+        == "2011-11-02"
+    )
+    assert (
+        store.db.execute("select category from notes").fetchone()[0]
+        == "external permalink"
+    )
+    for entries in [[{}], [{"link": "/?p=5", "categories": [4]}]]:
+        with pytest.raises(ParseError):
+            wordpress(site, Page(url, 200, json.dumps(entries).encode(), {}), 21)
+
+
+def test_verify_empty_only_inside_a_closed_archive(store):
+    from src.ingest.opinions.months import (
+        candidate_months,
+        month_url,
+        seed_month_checks,
+    )
+    from src.ingest.opinions.sites import api_url
+
+    site = SITES["ucsd"]
+    primary = next(iter(site.sections))
+    with store.change() as db:
+        for kind, url, series in [
+            ("api", api_url(site, 1), "wordpress"),
+            ("listing", site.url(primary), primary),
+        ]:
+            store.enqueue(site, url, kind=kind, series=series)
+        for date in ["2021-01-17", "2021-03-28"]:
+            db.execute(
+                "INSERT INTO listing_dates VALUES(?,?,?,?)",
+                (
+                    site.key,
+                    site.url("/" + date.replace("-", "/") + "/garden/"),
+                    api_url(site, 1),
+                    date,
+                ),
+            )
+    assert not candidate_months(store, site, 2010, 2026)
+    with store.change() as db:
+        db.execute(
+            "UPDATE urls SET status='done',reason=CASE WHEN kind='api' THEN 'last API page' ELSE 'last linked page' END"
+        )
+    assert candidate_months(store, site, 2010, 2026) == ["2021-02"]
+    seed_month_checks(store, site, 2010, 2026)
+    target = month_url(site, "2021-02")
+    row = store.lookup(site.key, target)
+    assert "after=2021-01-31T23" in target and "before=2021-03-01T00" in target
+    for body, headers in [
+        (b"[]", {}),
+        (b"[]", {"x-wp-total": "3"}),
+        (b"null", {"x-wp-total": "0"}),
+        (b'[{"date":"2021-03-28"}]', {}),
+    ]:
+        with pytest.raises(ParseError):
+            process_page(store, site, row, Page(target, 200, body, headers), 2010, 2026)
+        assert not store.db.execute("SELECT * FROM months").fetchone()
+    assert (
+        process_page(
+            store, site, row, Page(target, 200, b"[]", {"x-wp-total": "0"}), 2010, 2026
+        )
+        == "done"
+    )
+    assert store.db.execute("SELECT month,source FROM months").fetchone()[:] == (
+        "2021-02",
+        target,
+    )
+    assert not candidate_months(store, site, 2010, 2026)
+
+
+def test_month_found_posts_fill_gap(store):
+    from src.ingest.opinions.months import month_url
+
+    site = SITES["ucsd"]
+    url = month_url(site, "2022-03")
+    with store.change():
+        store.enqueue(site, url, kind="month", series="2022-03")
+    page = Page(
+        url,
+        200,
+        b'[{"date":"2022-03-26","link":"/2022/03/26/garden/","categories":[8]}]',
+        {"x-wp-total": "1"},
+    )
+    assert (
+        process_page(store, site, store.lookup(site.key, url), page, 2010, 2026)
+        == "done"
+    )
+    assert store.lookup(site.key, site.url("/2022/03/26/garden/"))["status"] == "queued"
+    assert not store.db.execute("SELECT * FROM months").fetchone()
+
+
+def test_penn_special_edition_becomes_discovery_only(store):
+    site = SITES["upenn"]
+    url = site.url("/article/2024/05/senior-columns")
+    final = site.url("/special-edition/2024-senior-columns")
+    html = b"""<h3 class="section-title">Senior Columns</h3><div class="text-content">
+    <article><a href="/article/2024/05/senior-column-a">A</a></article>
+    <article><a href="/article/2024/05/senior-column-b">B</a></article></div>
+    <aside><a href="/article/2024/05/unrelated">C</a></aside>"""
+    with store.change():
+        store.enqueue(site, url)
+    result = process_page(
+        store,
+        site,
+        store.lookup(site.key, url),
+        Page(final, 200, html, {}, (final,)),
+        2010,
+        2026,
+    )
+    assert result == "excluded"
+    assert store.lookup(site.key, url)["final_url"] == final
+    assert (
+        store.db.execute(
+            "SELECT count(*) FROM urls WHERE section='Columns' AND status='queued'"
+        ).fetchone()[0]
+        == 2
+    )
+    assert not store.db.execute("SELECT 1 FROM articles").fetchone()
+
+
+def test_wordpress_batches_skip_verified_and_fall_back_to_html(store):
+    import json
+
+    from src.ingest.opinions.sites import api_url
+    from src.ingest.opinions.wordpress import prepare_batch
+
+    site = SITES["ucsb"]
+    urls = [site.url(f"/2022-07-03/seeds-{x}/") for x in range(6)]
+    with store.change() as db:
+        for url in urls:
+            store.enqueue(site, url, priority=11)
+            db.execute(
+                "INSERT INTO listing_dates VALUES(?,?,?,?)",
+                (site.key, url, api_url(site, 1), "2022-07-03"),
+            )
+        db.execute(
+            "UPDATE urls SET status='accepted',article_id='existing' WHERE url=?",
+            (urls[5],),
+        )
+    row = prepare_batch(store, site, store.lookup(site.key, urls[0]))
+    assert row["kind"] == "batch" and "seeds-5" not in row["url"]
+    article = {
+        "title": {"rendered": "Gardens &amp; trees"},
+        "content": {
+            "protected": False,
+            "rendered": "<p>"
+            + "The team is busy planting seeds. " * 15
+            + "</p><p>The trees will take longer.</p>",
+        },
+        "date": "2022-07-03T12:15:00",
+        "modified_gmt": "2022-07-10T18:25:30",
+        "author": 4,
+        "_embedded": {"author": [{"id": 4, "name": "Jamie Smith"}]},
+        "categories": [1604, 37972],
+    }
+    rows = [{**article, "link": url} for url in urls[:4]]
+    rows[1]["content"] = {"protected": True}
+    rows[2]["coauthors"] = [42, 53]
+    rows[3]["categories"] = [999999]
+    page = Page(row["url"], 200, json.dumps(rows).encode(), {})
+    with store.change() as db:
+        db.execute("UPDATE urls SET status='working' WHERE id=?", (row["id"],))
+    assert process_page(store, site, row, page, 2010, 2026) == "done"
+    a = store.article(store.lookup(site.key, urls[0])["article_id"])
+    assert a["title"] == "Gardens & trees" and a["byline"] == "Jamie Smith"
+    assert a["genre"] == "editorial" and a["source_matches"]
+    assert a["published"] == "2022-07-03" and a["modified"] == "2022-07-10"
+    for url in urls[1:5]:
+        r = store.lookup(site.key, url)
+        assert (
+            r["status"] == "queued"
+            and prepare_batch(store, site, r)["kind"] == "article"
+        )
+    assert store.lookup(site.key, urls[5])["article_id"] == "existing"
+
+
+def test_batch_checks_member_robots_before_get(store):
+    site = SITES["ucsb"]
+    with store.change() as db:
+        for part in ("garden", "trees"):
+            url = site.url(f"/2021-02-15/{part}/")
+            store.enqueue(site, url, priority=11)
+            db.execute(
+                "INSERT INTO listing_dates VALUES(?,?,?,?)",
+                (site.key, url, "index", "2021-02-15"),
+            )
+    client = FakeClient(
+        store, [(200, b"User-agent: *\nDisallow: /2021-02-15/trees/", {})]
+    )
+    asyncio.run(run_site(store, client, site, limit=1))
+    assert len(client.calls) == 1
+    assert (
+        store.db.execute("select status from urls where kind='batch'").fetchone()[0]
+        == "failed"
+    )
+    assert store.db.execute("select count(*) from articles").fetchone()[0] == 0
+
+
+def test_timestamp_comparisons_and_conditional_refresh(store):
+    from src.ingest.opinions.store import modified_since
+
+    assert not modified_since("2024-03-15T10:15:00+05:00", "2024-03-15T05:20:00Z")
+    assert not modified_since("invalid", "2024-03-15")
+    assert modified_since("2024-03-15T05:20:00-01:00", "2024-03-15T05:30:00Z")
+    site = SITES["ucsd"]
+    page = article("ucsd")
+    page.headers = {
+        "etag": '"garden"',
+        "last-modified": "Tue, 17 Apr 2018 15:00:00 GMT",
+    }
+    with store.change():
+        store.enqueue(site, page.url)
+    process_page(
+        store,
+        site,
+        store.lookup(site.key, page.url),
+        page,
+        2010,
+        2026,
+        retrieved="2025-01-04T12:00:00Z",
+    )
+    before = store.lookup(site.key, page.url)["article_id"]
+    with store.change():
+        store.enqueue(site, page.url, lastmod="2025-01-04T11:00:00Z")
+    assert store.lookup(site.key, page.url)["status"] == "accepted"
+    with store.change():
+        store.enqueue(site, page.url, lastmod="2025-01-04T13:00:00Z")
+    client = FakeClient(store, [(404, b"", {}), (304, b"", {})])
+    asyncio.run(run_site(store, client, site, limit=1))
+    assert client.calls[-1][2] == {
+        "If-None-Match": '"garden"',
+        "If-Modified-Since": page.headers["last-modified"],
+    }
+    final = store.lookup(site.key, page.url)
+    assert final["status"] == "accepted" and final["article_id"] == before

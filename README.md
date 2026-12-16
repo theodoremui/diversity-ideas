@@ -12,7 +12,11 @@ In this project, we use web scraping and natural language processing to measure 
 
 The proposal under active development, [proposal 03 on conditional arguments](docs/README.md), lives in `docs/`. The other six proposals, their shared references, reviews and exploratory notes are kept in [notes/ideas](notes/ideas/README.md), and the [research agenda](notes/ideas/research_agenda.md) explains how they fit together.
 
-## Usage
+## Opinion archive, 2010–2026
+
+Use the [opinion collection CLI](src/ingest/opinions/README.md) for the historical refresh. It keeps article text in a separate private archive, checks publisher permissions and supports interrupted runs. The [coverage reports](docs/opinions/README.md) track all 16 newspapers and known gaps.
+
+## Legacy usage
 
 An example usage of the project is shown below.
 

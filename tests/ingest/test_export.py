@@ -1,0 +1,152 @@
+import csv
+
+import pyarrow.parquet as pq
+import pytest
+from test_extract import article
+
+from src.ingest.opinions.backup import backup, copy_verified
+from src.ingest.opinions.checks import check_frontier, duplicate_index
+from src.ingest.opinions.export import validate, verify_snapshot
+from src.ingest.opinions.extract import extract
+from src.ingest.opinions.sites import SITES
+from src.ingest.opinions.store import Store
+
+
+def add(store, school, i, body, canonical=None):
+    site = SITES[school]
+    page = article(school, contents="<p>" + body + "</p>", date_tag="")
+    page.url = page.url.replace("garden", f"garden-{i}")
+    if canonical:
+        page.body = page.body.replace(
+            b"<head>", f'<head><link rel="canonical" href="{canonical}">'.encode()
+        )
+    record = extract(site, page, retrieved="2025-02-03T00:00:00+00:00")
+    with store.change():
+        store.enqueue(site, page.url)
+        store.save_article(record, page.url)
+    return record
+
+
+@pytest.fixture
+def populated(tmp_path):
+    with Store(tmp_path / "archive") as store:
+        original = " ".join(f"seedling{n}" for n in range(140))
+        a = add(store, "cornell", 1, original)
+        add(store, "cornell", 2, original, a["canonical_url"])
+        add(store, "ucsd", 3, original)
+        add(store, "ucsd", 4, original.replace("seedling70", "sapling"))
+        for i in range(5, 11):
+            add(store, "ucsd", i, " ".join(f"garden{i}plot{n}" for n in range(120)))
+        with store.change() as db:
+            db.execute(
+                "INSERT INTO months VALUES('ucsd','2016-06','https://example.test/issue-register','2026')"
+            )
+        yield store
+
+
+def test_groups_preserve_other_publications(populated):
+    groups, pairs = duplicate_index(populated)
+    assert len(groups) == 3 and len(set(groups.values())) == 1
+    assert {r["relationship"] for r in pairs} == {
+        "near_text",
+        "exact_text",
+        "canonical_alias",
+    }
+    assert populated.db.execute("select count(*) from articles").fetchone()[0] == 9
+
+
+def test_export_repeatable_samples_and_null_days(populated):
+    a = validate(populated)
+    b = validate(populated)
+    assert a == b
+    assert a["articles"] == 9
+    assert a["audit"]["sampled"] == 4
+    root = populated.root
+    assert verify_snapshot(root / "current") == a["snapshot_id"]
+    assert (root / "metadata/manifest.json").exists()
+    path = root / "articles/cornell/2018.parquet"
+    r = pq.read_table(path).to_pylist()[0]
+    assert r["day"] is None and r["month"] == 4
+    assert r["duplicate_group"]
+    assert len(pq.read_table(root / "metadata/duplicates.parquet")) == 3
+    assert len(pq.read_table(root / "metadata/urls.parquet")) == 10
+    assert not len(pq.read_table(root / "metadata/failures.parquet"))
+    with (root / "reports/monthly.csv").open() as file:
+        months = list(csv.DictReader(file))
+    assert len(months) == 16 * 17 * 12
+    assert {m["state"] for m in months} >= {"verified_empty", "incomplete", "observed"}
+    assert len((root / "reports/coverage.csv").read_text().splitlines()) == 273
+    html = (root / "reports/coverage.html").read_text()
+    assert html.count("data-name=") == 272
+    assert "seedling70" not in html and "Support the garden" not in html
+    before = (root / "current").resolve()
+    add(
+        populated,
+        "cornell",
+        99,
+        "The garden will need a new tool shed and a deeper irrigation ditch.",
+    )
+    c = validate(populated)
+    assert c["articles"] == 10 and before != (root / "current").resolve()
+    assert verify_snapshot(before) == a["snapshot_id"]
+
+
+def test_backup_removable_volume_and_tampering(populated, tmp_path):
+    manifest = validate(populated)
+    with pytest.raises(ValueError, match="mounted volume"):
+        backup(populated, tmp_path / "not-mounted")
+    dest = copy_verified(populated.root / "current", tmp_path)
+    assert verify_snapshot(dest) == manifest["snapshot_id"]
+    assert copy_verified(populated.root / "current", tmp_path) == dest
+    with Store(dest, read_only=True) as s:
+        check_frontier(s)
+    (dest / "metadata/urls.parquet").write_bytes(b"corrupt")
+    with pytest.raises(ValueError, match="checksum"):
+        copy_verified(populated.root / "current", tmp_path)
+
+
+def test_corrupt_record_prevents_publishing(populated):
+    with populated.change() as db:
+        db.execute("UPDATE articles SET hash='bad' WHERE school='ucsd'")
+    with pytest.raises(ValueError, match="Inconsistent article"):
+        validate(populated)
+    assert not (populated.root / "current").exists()
+
+
+def test_updated_canonical_repoints_other_aliases(populated):
+    original = populated.db.execute(
+        "SELECT id,url FROM articles WHERE school='cornell'"
+    ).fetchone()
+    record = populated.article(original["id"])
+    from src.ingest.opinions.store import digest
+
+    canonical = SITES["cornell"].url("/article/2018/04/revised")
+    record["canonical_url"] = canonical
+    record["article_id"] = digest("cornell\0" + canonical)
+    with populated.change():
+        populated.save_article(record, original["url"])
+    check_frontier(populated)
+    assert populated.article(original["id"]) is None
+    assert (
+        populated.db.execute(
+            "SELECT count(*) FROM urls WHERE article_id=?", (record["article_id"],)
+        ).fetchone()[0]
+        == 2
+    )
+
+
+def test_aggregate_audit_reconciles_private_rows(populated):
+    snapshot = validate(populated)
+    root = populated.root
+    with (root / "reports/audit.csv").open() as f:
+        rows = list(csv.DictReader(f))
+    assert len(rows) == 272
+    assert all(int(r["sampled"]) == min(3, int(r["articles"])) for r in rows)
+    assert (
+        sum(int(r["review"]) + int(r["passed"]) for r in rows)
+        == snapshot["tables"]["audit"]
+    )
+    assert (
+        sum(int(r["additional_review"]) for r in rows)
+        == snapshot["audit"]["additional_review"]
+    )

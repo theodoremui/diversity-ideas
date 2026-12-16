@@ -1,0 +1,286 @@
+"""Follow publisher pagination. Only links in a section's story list are evidence."""
+
+import json
+import re
+from dataclasses import dataclass, field
+from urllib.parse import parse_qs, urlsplit
+
+from bs4 import BeautifulSoup
+from defusedxml import ElementTree
+from defusedxml.common import DefusedXmlException
+
+from .extract import ParseError, meta, parsed_date, text
+from .http import Page
+from .sites import Site, api_url, year_month_day
+from .store import digest
+
+
+@dataclass(frozen=True)
+class Link:
+    href: str
+    section: str
+    lastmod: str = ""
+    kind: str = "article"
+    published: str = ""
+    exclusion: str = ""
+
+
+@dataclass
+class Listing:
+    links: list[Link] = field(default_factory=list)
+    next_url: str = ""
+    terminal: str = ""
+    inspected: int = 0
+
+    def fingerprint(self, site, page):
+        return digest(
+            "\n".join(sorted({site.url(link.href, page.url) for link in self.links}))
+        )
+
+
+def page_number(url, series):
+    part = urlsplit(url)
+    if part.path.rstrip("/") == series.rstrip("/"):
+        value = parse_qs(part.query).get("page", ["1"])[0]
+        return int(value) if value.isdecimal() else None
+    m = re.fullmatch(re.escape(series.rstrip("/")) + r"/(?:page/)?(\d+)/?", part.path)
+    return int(m[1]) if m else None
+
+
+def listing(site: Site, page: Page, series: str, index: int, label: str):
+    soup = BeautifulSoup(page.body, "lxml", from_encoding="utf-8")
+    if re.search(
+        r"\b(?:nofollow|none)\b",
+        page.headers.get("x-robots-tag", "") + " " + meta(soup, "robots"),
+        re.IGNORECASE,
+    ):
+        raise ParseError("publisher nofollow directive")
+    result = Listing()
+    numbers = []
+    for a in soup.select("a[href], link[rel=next][href]"):
+        href = site.url(a["href"], page.url)
+        if not href:
+            continue
+        number = page_number(href, series)
+        if number is not None:
+            numbers.append(number)
+            if number == index + 1:
+                result.next_url = href
+            elif number <= index and (
+                "next" in a.get("rel", [])
+                or "next" in a.get("class", [])
+                or text(a).lower().startswith("next")
+            ):
+                raise ParseError("repeated pagination link")
+    for ignore in soup.select(
+        "nav,footer,aside,.fixed-sidebar,.sidebar,.trending-row,.widget,.recommended,.related,.more-like-this"
+    ):
+        ignore.decompose()
+    seen = set()
+    for node in soup.select(site.listing):
+        href = node["href"]
+        url = site.url(href, page.url)
+        if not url or url in seen or not site.is_article(url):
+            continue
+        seen.add(url)
+        section = label
+        if site.layout == "aggie" and node.parent and node.parent.parent:
+            section = (
+                text(node.parent.parent.select_one('a[href^="/category/"]')) or label
+            )
+        if site.layout == "wordpress":
+            container = node.find_parent("article")
+            if container:
+                for category in container.get("class", []):
+                    if not category.startswith("category-"):
+                        continue
+                    section = next(
+                        (
+                            v
+                            for k, v in site.sections.items()
+                            if k.rstrip("/").endswith("/" + category[9:])
+                        ),
+                        section,
+                    )
+        result.links.append(Link(href, section))
+    result.inspected = len(seen)
+    if not result.links:
+        raise ParseError("empty listing or changed article selectors")
+    if not result.next_url:
+        if numbers and max(numbers) > index:
+            raise ParseError("pagination skipped a page")
+        if site.layout == "crimson":
+            result.terminal = (
+                "dynamic tag page; checked annual issue indexes separately"
+            )
+        elif index > 1 and any(n == index - 1 for n in numbers):
+            result.terminal = "last linked page"
+        else:
+            result.terminal = "no pagination evidence"
+    return result
+
+
+def wordpress(site, page, index):
+    try:
+        entries = json.loads(page.body)
+        total = int(page.headers.get("x-wp-totalpages", "0"))
+    except (ValueError, TypeError, UnicodeError) as exc:
+        raise ParseError("invalid WordPress response") from exc
+    if not isinstance(entries, list) or not entries:
+        raise ParseError("unexpected empty API page")
+    result = Listing(inspected=len(entries))
+    for row in entries:
+        if (
+            not isinstance(row, dict)
+            or not isinstance(row.get("link"), str)
+            or not row["link"]
+            or not isinstance(row.get("categories"), list)
+            or not all(isinstance(c, int) for c in row["categories"])
+        ):
+            raise ParseError("changed WordPress link schema")
+        sections = [
+            site.api_categories[k]
+            for k in row.get("categories", [])
+            if k in site.api_categories
+        ]
+        if not sections:
+            raise ParseError("missing opinion category in API")
+        modified = row.get("modified_gmt") or ""
+        if not isinstance(modified, str):
+            raise ParseError("changed WordPress date schema")
+        link = row["link"]
+        result.links.append(
+            Link(
+                link,
+                sections[-1],
+                modified + "Z" if modified else "",
+                published=parsed_date(row.get("date"), site),
+                exclusion=""
+                if site.is_article(link)
+                else "unrecognized WordPress permalink",
+            )
+        )
+    if all(link.exclusion for link in result.links):
+        raise ParseError("changed WordPress link schema")
+    if total > index or (not total and len(entries) == 100):
+        result.next_url = api_url(site, index + 1)
+    else:
+        result.terminal = "last API page" if total else "API total unavailable"
+    return result
+
+
+def sitemap(site, page):
+    try:
+        root = ElementTree.fromstring(page.body)
+    except (ElementTree.ParseError, DefusedXmlException, ValueError) as exc:
+        raise ParseError("invalid XML sitemap") from exc
+    result = Listing(terminal="sitemap processed")
+    is_index = root.tag.split("}")[-1] == "sitemapindex"
+    if not is_index and root.tag.split("}")[-1] != "urlset":
+        raise ParseError("unknown sitemap format")
+    for entry in root:
+        fields = {
+            e.tag.split("}")[-1]: e.text.strip()
+            for e in entry.iter()
+            if e.text and e.text.strip()
+        }
+        url = site.url(fields.get("loc", ""))
+        if not url:
+            continue
+        result.inspected += 1
+        if is_index:
+            if re.search(
+                r"(?:post|opinion|article|news)[-\w]*\.xml$",
+                urlsplit(url).path,
+                re.IGNORECASE,
+            ):
+                result.links.append(Link(url, site.section, kind="sitemap"))
+        elif site.is_article(url):
+            # Site-wide sitemaps are not opinion listings. Slugs are candidates
+            # only. Require positive section evidence when extracting them.
+            signal = " ".join(
+                [
+                    urlsplit(url).path,
+                    fields.get("keywords", ""),
+                    fields.get("genres", ""),
+                ]
+            )
+            if re.search(
+                r"(?:^|[/ ,_-])(?:opinion[s]?|editorial[s]?|op-ed|guest-column|open-letter|letter-to-the-editor)(?:$|[/ ,_-])",
+                signal,
+                re.IGNORECASE,
+            ):
+                result.links.append(Link(url, site.section, fields.get("lastmod", "")))
+    if not result.inspected or (is_index and not result.links):
+        raise ParseError("sitemap contains no recognized entries")
+    return result
+
+
+def crimson_issues(site, page):
+    # The public annual HTML index embeds the same issue links displayed by
+    # its date picker. Keep only article URLs with an explicit Opinion section.
+    source = page.body.decode("utf-8", "replace")
+    result = Listing(terminal="annual issue index")
+    parts = re.split(r'url:"(?=/(?:article|column|flyby|image|gallery)/)', source)
+    result.inspected = len(parts) - 1
+    for part in parts[1:]:
+        href = part.partition('"')[0]
+        if site.is_article(href) and re.search(r'section:\{name:"Opinion"\}', part):
+            result.links.append(Link(href, "Opinion"))
+    if not result.links:
+        raise ParseError("annual index missing opinion section")
+    return result
+
+
+def senior_columns(site, page):
+    """Some article URLs redirect to a special edition linking individual columns."""
+    if site.key != "upenn" or not urlsplit(page.url).path.startswith(
+        "/special-edition/"
+    ):
+        return None
+    soup = BeautifulSoup(page.body, "lxml", from_encoding="utf-8")
+    if not re.search(
+        r"\bsenior columns\b",
+        text(soup.select_one("h1, .section-title")),
+        re.IGNORECASE,
+    ):
+        return None
+    if re.search(
+        r"\b(?:nofollow|none)\b",
+        page.headers.get("x-robots-tag", "") + " " + meta(soup, "robots"),
+        re.IGNORECASE,
+    ):
+        raise ParseError("publisher nofollow directive")
+    links = list(
+        dict.fromkeys(
+            site.url(a["href"], page.url)
+            for a in soup.select(".text-content article a[href]")
+            if site.is_article(site.url(a["href"], page.url))
+        )
+    )
+    if not links:
+        raise ParseError("senior column index contains no article links")
+    return links
+
+
+def discover(site: Site, page: Page, row, start):
+    if re.search(
+        r"\b(?:nofollow|none)\b", page.headers.get("x-robots-tag", ""), re.IGNORECASE
+    ):
+        raise ParseError("publisher nofollow directive")
+    kind = row["kind"]
+    if kind == "sitemap":
+        return sitemap(site, page)
+    if kind == "issues":
+        return crimson_issues(site, page)
+    if kind in {"api", "month"}:
+        result = wordpress(site, page, row["page"])
+    else:
+        result = listing(site, page, row["series"], row["page"], row["section"])
+    dates = [link.published or year_month_day(link.href) for link in result.links]
+    if dates and all(d and int(d[:4]) < start for d in dates):
+        result.next_url = ""
+        result.terminal = "past requested start"
+    if row["page"] >= 3000 and result.next_url:
+        raise ParseError("pagination exceeds safety limit")
+    return result

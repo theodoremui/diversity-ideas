@@ -1,0 +1,47 @@
+# Campus opinion coverage, 2010–2026
+
+[Open the interactive heatmap](coverage.html) locally and select an institution-year
+to inspect all 12 months. The [annual counts](coverage.csv), [monthly checks](monthly.csv),
+[quality statistics](quality.csv), [audit counts](audit.csv) and [coverage limitations](limitations.csv) contain
+aggregate results only. The [collection guide](../../src/ingest/opinions/README.md)
+describes how to reproduce them. The research archive and comparison tables are private.
+
+## Reading the counts
+
+* An accepted record has a title, prose, publication evidence and a source fingerprint.
+  Canonical aliases share one record. Exact or closely related texts at distinct
+  addresses are retained and grouped for analysis. The duplicate check compares
+  five-word sequences using Jaccard similarity of at least 0.75 after candidate selection.
+* The baseline contains 60,011 in-range rows across all 16 papers, including eight
+  staged Git LFS objects. It has 38,278 dates recorded on the first of the month.
+  Old day values serve only as comparison data. Missing rows include changed
+  addresses and non-article links. Newly discovered addresses can include migrations.
+* A populated month can still have gaps. A zero requires separate evidence before
+  it is marked verified empty. A publisher API confirmation requires completed
+  section and category listings, no conflicting evidence in the inventory and a
+  dated query returning both an empty list and an explicit zero total. A month in progress remains open. Historical-only
+  records are older local copies without a current publisher check. They are
+  excluded from the heatmap. Failure totals include articles held back for access
+  reasons and separate counters identify actual extraction failures.
+* Each accepted paragraph is checked against the page during HTML extraction. The
+  audit checks stored hashes, structure, dates and flags. It ranks article IDs using
+  the fixed seed in the manifest and selects up to three per populated institution-year,
+  plus every flagged record. This is an automated audit. The private audit table
+  preserves source links and issues that merit human review.
+
+## Access review in December 2026
+
+| Paper | Source and finding |
+| --- | --- |
+| Brown | [Publisher terms](https://legacy.browndailyherald.com/page/terms) require permission for automated collection. The [Brown library](https://cds.lib.brown.edu/cds-project/brown-daily-herald-digital-archive) describes selected issues. The repository requested verification. Only the existing inventory was used. |
+| Princeton | [Terms](https://www.dailyprincetonian.com/page/terms-and-conditions) require express permission for automated collection. The [university repository](https://papersofprinceton.princeton.edu/robots.txt) disallows this crawler. Only the existing inventory was used. |
+| Harvard | The [permissions page](https://www.thecrimson.com/about/permissions/) limits copying. The collector uses [annual issue indexes](https://www.thecrimson.com/sitemap/) and section pages for URL metadata only. |
+| Stanford | [Publication policy](https://stanforddaily.com/privacy-policy/) requires written permission for reproduction. Public opinion indexes and WordPress link, category and date fields were used. The [library guide](https://guides.library.stanford.edu/c.php?g=1311993&p=10285909) describes archives through 2014. The archive returned HTML for its robots file. The old short texts remain unresolved. |
+| Yale | The publisher challenged the research client at its robots file. [Yale Library](https://library.yale.edu/news/dig-history-search-more-140-years-yale-daily-news-now-online) describes digitized issues. [Archive directives](https://ydnhistorical.library.yale.edu/robots.txt) disallow this crawler. |
+| Penn | [Publisher terms](https://www.thedp.com/page/terms) limit downloads to personal use. Source rights notices are retained with the private records. |
+| Cornell | The [library guide](https://guides.library.cornell.edu/researchingcornell/news) reports incomplete access to older print issues. The digitized library archive predates this study and [disallows collection](https://cdsun.library.cornell.edu/robots.txt). |
+| UC Santa Barbara | The [library guide](https://www.library.ucsb.edu/special-collections/ucsb-daily-nexus-and-antecedent-newspapers) points to the publisher for recent issues. The digital library returned HTTP 403 for its robots file. Publisher requests experienced intermittent timeouts. The [publisher taxonomy](https://dailynexus.com/wp-json/wp/v2/categories?parent=1604) places Weather under Opinion. Available text is collected from HTML and rendered WordPress posts after cross-checks. |
+| UT Austin | The [Daily Texan guide](https://guides.lib.utexas.edu/dailytexan/search) describes a collection through 2019. The repository returned HTTP 403 for its robots file. |
+
+Keep the January 2027 incremental run and a fresh verified backup on the research
+checklist. Publisher restrictions and site structure can change between runs.

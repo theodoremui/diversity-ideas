@@ -1,0 +1,357 @@
+"""Synthetic, original text only. No network or publisher content in these tests."""
+
+import json
+
+import pytest
+
+from src.ingest.opinions.extract import (
+    Excluded,
+    ParseError,
+    extract,
+    parsed_date,
+    publication,
+)
+from src.ingest.opinions.http import Page
+from src.ingest.opinions.sites import SITES, year_month_day
+
+START = "Students voted on the garden proposal after a long public hearing."
+END = "I hope that our campus can finally grow its own fresh vegetables."
+CONTENT = f"""<p>Students voted on the <i>garden</i> proposal after a long public hearing.</p>
+    <aside><p>Other articles</p></aside><div class="advertisement"><p>Buy today</p></div>
+    <div class="related-stories"><p>Another story</p></div>
+    <figure><p>A photograph by someone else</p></figure>
+    <p>{END}</p><div class="pp-multiple-authors-wrapper"><p>View all posts</p></div>"""
+
+BODIES = {
+    "brown": (
+        "article/2018/04/garden",
+        '<article class="full-article"><div class="article-content">{}</div></article>',
+    ),
+    "cornell": (
+        "article/2018/04/garden",
+        '<article class="full-article"><div class="article-content">{}</div></article>',
+    ),
+    "dartmouth": (
+        "article/2018/04/garden",
+        '<article class="full-article"><div class="article-content arx-content">{}</div></article>',
+    ),
+    "harvard": (
+        "article/2018/4/17/garden/",
+        '<div id="root"><div class="css-85imjw">{}</div></div>',
+    ),
+    "princeton": (
+        "article/2018/04/garden",
+        '<article class="full-article"><div class="article-content">{}</div></article>',
+    ),
+    "stanford": (
+        "2018/04/17/garden/",
+        '<article><div class="e-con-inner"><p>Unrelated headline</p></div><div class="elementor-widget-theme-post-content">{}</div></article>',
+    ),
+    "upenn": (
+        "article/2018/04/garden",
+        '<article class="full-article"><div class="article-content">{}</div></article>',
+    ),
+    "yale": (
+        "blog/2018/04/17/garden/",
+        '<div id="article-content"><article><div class="article-header"><p>News</p></div><div class="article-body">{}</div></article></div>',
+    ),
+    "swarthmore": (
+        "2018/04/17/garden/",
+        '<article><div class="entry-content single56__content">{}</div></article>',
+    ),
+    "ucdavis": (
+        "2018/4/17/garden",
+        '<article><div class="tdb_single_content">{}</div></article>',
+    ),
+    "ucr": ("1234/garden/", '<article><div class="td-post-content">{}</div></article>'),
+    "ucsantacruz": (
+        "2018/04/17/garden/",
+        '<div class="post-content post-single-content">{}</div>',
+    ),
+    "ucsb": ("2018-04-17/garden/", '<article><div class="prose">{}</div></article>'),
+    "ucsd": ("2018/04/17/garden/", '<span class="storycontent">{}</span>'),
+    "uoregon": ("12345/opinion/garden/", '<div id="sno-story-body-content">{}</div>'),
+    "utaustin": (
+        "2018/04/17/garden/",
+        '<div class="sno-story-body"><div id="sno-story-body-content">{}</div></div>',
+    ),
+}
+
+
+def article(
+    school,
+    *,
+    contents=CONTENT,
+    head="",
+    date_tag='<meta property="article:published_time" content="2018-04-17T12:00:00Z">',
+    author="Editorial Board",
+):
+    site = SITES[school]
+    path, template = BODIES[school]
+    html = f'''<html><head><meta property="og:title" content="Editorial: Support the garden">
+        <meta name="author" content="{author}">{date_tag}{head}</head>
+        <body><nav><p>Read the news</p></nav>{template.format(contents)}
+        <footer>Copyright © 2018 Test publisher. All rights reserved.</footer></body></html>'''
+    return Page(site.url("/" + path), 200, html.encode(), {})
+
+
+@pytest.mark.parametrize("school", sorted(SITES))
+def test_all_layouts(school):
+    page = article(school)
+    out = extract(SITES[school], page)
+    assert out["body"] == START + "\n\n" + END
+    assert out["published"] == "2018-04-17"
+    assert out["paragraphs"] == [START, END]
+    assert out["author_type"] == "editorial_board" and out["genre"] == "editorial"
+    assert out["canonical_url"] == page.url and out["source_matches"]
+    assert out["word_count"] == len(START.split()) + len(END.split())
+    if school == "upenn":
+        assert "Copyright" in out["rights_notice"]
+
+
+@pytest.mark.parametrize("school", sorted(SITES))
+def test_missing_body(school):
+    with pytest.raises(ParseError):
+        extract(SITES[school], article(school, contents="<p>ADVERTISEMENT</p>"))
+
+
+def test_metadata_and_url_precision():
+    site = SITES["cornell"]
+    a = extract(
+        site,
+        article(
+            "cornell",
+            date_tag='<meta property="article:modified_time" content="2026-01-03">',
+        ),
+    )
+    assert a["published"] == "2018-04" and a["date_precision"] == "month"
+    assert a["modified"] == "2026-01-03"
+    assert year_month_day("https://foo.com/2019/2/71/o") == ""
+    assert year_month_day("https://foo.com/2019/2/1-plan") == "2019-02"
+    assert year_month_day("https://foo.com/2019-02-01/o") == "2019-02-01"
+    for value, expected in [
+        ("2018", "2018"),
+        ("Oct. 2019", "2019-10"),
+        ("Published Sept. 2, 2018", "2018-09-02"),
+        ("2021-03-03T01:01:11+00:00", "2021-03-02"),
+        ("02/29/20 4:15pm", "2020-02-29"),
+        ("Feb 29, 2019", ""),
+    ]:
+        assert parsed_date(value, site) == expected
+    assert publication(site, {"datePublished": "2021"}, [])[0] == "2021"
+    with pytest.raises(ParseError):
+        publication(site, {"dateCreated": "2016", "dateModified": "2022"}, [])
+    with pytest.raises(Excluded):
+        publication(site, {"datePublished": "2009-09-09"}, [])
+    with pytest.raises(Excluded):
+        publication(site, {"datePublished": "2030-09-09"}, [])
+
+
+def test_nested_json_displayed_date_and_author():
+    data = {
+        "@graph": [
+            {
+                "@type": "NewsArticle",
+                "datePublished": "2018-04-16",
+                "author": [{"name": "Jamie Lee"}, {"name": "Noor Oak"}],
+            }
+        ]
+    }
+    page = article(
+        "dartmouth",
+        head=f'<script type="application/ld+json">{json.dumps(data)}</script>',
+        contents=f'<span class="can-localize">Published April 17, 2018</span><p>{START}<br><br>{END}</p>',
+    )
+    out = extract(SITES["dartmouth"], page)
+    assert (
+        out["published"] == "2018-04-17" and "conflicting_dates" in out["review_flags"]
+    )
+    assert out["authors"] == ["Jamie Lee", "Noor Oak"]
+    assert out["paragraphs"] == [START, END]
+
+
+def test_aggie_multiple_blocks():
+    page = article("ucdavis")
+    page.body = page.body.replace(
+        BODIES["ucdavis"][1].format(CONTENT).encode(),
+        f"""<article><div class="flex flex-col gap-4"><p class="overflow-wrap-anywhere"><strong>A garden</strong></p></div>
+            <div class="flex flex-col gap-4"><p class="overflow-wrap-anywhere">By Test Writer — writer@example.test</p>
+            {CONTENT}</div></article>""".encode(),
+    )
+    out = extract(SITES["ucdavis"], page)
+    assert out["subtitle"] == "A garden" and out["authors"] == ["Test Writer"]
+    assert out["body"].endswith(END)
+
+
+def test_byline_not_dateline_and_no_assumption_of_student():
+    page = article("ucsd", author="")
+    page.body = page.body.replace(
+        b"<nav>",
+        b'<div class="sno-story-byline"><span class="time-wrapper">Apr 17, 2018</span></div><nav>',
+    )
+    result = extract(SITES["ucsd"], page)
+    assert not result["byline"] and result["author_type"] == "unknown"
+    assert "missing_byline" in result["review_flags"]
+    assert (
+        extract(SITES["swarthmore"], article("swarthmore", author="Alex Doe"))[
+            "author_type"
+        ]
+        == "unknown"
+    )
+
+
+def test_unavailable_and_redirects():
+    site = SITES["stanford"]
+    with pytest.raises(ParseError, match="noarchive"):
+        extract(
+            site, article("stanford", head='<meta name="robots" content="noarchive">')
+        )
+    page = article(
+        "stanford", head='<link rel="canonical" href="https://unrelated.test/example/">'
+    )
+    out = extract(site, page)
+    assert (
+        out["canonical_url"] == page.url and "invalid_canonical" in out["review_flags"]
+    )
+    assert not site.url("//elsewhere.example/story")
+
+
+def test_aggie_duplicate_credits_and_clean_names():
+    html = f"<p>By K. Smith— ksmith@example.test</p><p>{START}</p><p>{END}</p><p>Written by: K. Smith –– ksmith@example.test</p>"
+    record = extract(SITES["ucdavis"], article("ucdavis", contents=html))
+    assert record["paragraphs"] == [START, END]
+    assert record["authors"] == ["K. Smith"]
+    assert record["byline"].startswith("By K. Smith")
+
+
+def test_related_categories_do_not_identify_current_story():
+    page = article("swarthmore", author="Robin")
+    page.body = (
+        page.body.replace(b"<article>", b'<article class="post category-opinions">')
+        .replace(
+            b"</article>",
+            b'</article><article class="post category-sports category-editorials"></article>',
+        )
+        .replace(b"Editorial: ", b"")
+    )
+    record = extract(SITES["swarthmore"], page)
+    assert "sports" not in record["section_labels"]
+    assert record["genre"] == "opinion"
+
+
+def test_explicit_bio_and_generic_author():
+    from src.ingest.opinions.extract import author_type, named_guest
+
+    assert (
+        author_type(
+            "A. Li, Columnist",
+            None,
+            ["A. Li"],
+            ["Li is a chemistry junior from Dallas."],
+            "column",
+        )
+        == "student"
+    )
+    assert (
+        author_type(
+            "A. Li, Columnist",
+            None,
+            ["A. Li"],
+            ["Miller is a chemistry junior from Dallas."],
+            "column",
+        )
+        == "unknown"
+    )
+    assert named_guest(
+        "By Guest Author", ["Robin Smith graduated from Ithaca in 2020."]
+    ) == ["Robin Smith"]
+    assert (
+        named_guest("By Guest Author", ["This semester is an interesting one."]) == []
+    )
+
+
+def test_more_specific_section_received_after_acceptance():
+    from src.ingest.opinions.extract import merge_sections
+
+    page = article("utaustin", author="Robin")
+    page.body = page.body.replace(b"Editorial: ", b"")
+    a = extract(SITES["utaustin"], page)
+    merge_sections(SITES["utaustin"], a, ["Columns", "Sports", "Columns"])
+    assert a["genre"] == "column"
+    assert a["section_labels"].count("Columns") == 1
+    assert "Sports" not in a["section_labels"]
+
+
+def test_cartoon_without_prose_is_not_a_failed_story():
+    page = article(
+        "uoregon",
+        contents='<figure><img src="/panel.png"></figure>',
+        author="Robin, Opinion Cartoonist",
+    )
+    with pytest.raises(Excluded, match="cartoon without prose"):
+        extract(SITES["uoregon"], page)
+    with pytest.raises(ParseError, match="missing"):
+        extract(
+            SITES["uoregon"],
+            article(
+                "uoregon",
+                contents='<figure><img src="/picture.png"></figure>',
+                author="Robin",
+            ),
+        )
+    page = article(
+        "cornell",
+        contents='<figure><iframe src="https://example.test/chart"></iframe></figure>',
+    )
+    page.body = page.body.replace(b"Editorial: Support the garden", b"DATA | Chart")
+    with pytest.raises(Excluded, match="interactive feature"):
+        extract(SITES["cornell"], page)
+
+
+def test_texan_slideshow_body_keeps_section_headings():
+    page = article("utaustin")
+    content = f'<div class="sno-story-wrap"><div class="segment-content-area-inner"><div class="segment-heading">Section one</div><div class="segment-body"><p>{START}</p></div></div><div class="segment-content-area-inner"><div class="segment-heading">Section two</div><div class="segment-body"><p>{END}</p></div></div></div>'
+    page.body = page.body.replace(
+        BODIES["utaustin"][1].format(CONTENT).encode(), content.encode()
+    )
+    a = extract(SITES["utaustin"], page)
+    assert (
+        a["paragraphs"] == ["Section one", START, "Section two", END]
+        and a["source_matches"]
+    )
+
+
+def test_source_match_respects_order_and_repetitions():
+    from src.ingest.opinions.extract import source_check
+
+    assert source_check("beforegardenoneaftergardentwo", ["garden one", "garden two"])
+    assert not source_check("onetwo", ["two", "one"])
+    assert not source_check("onetwo", ["one", "one"])
+
+
+def test_secondary_utc_label_requires_exact_local_corroboration():
+    site = SITES["ucr"]
+    evidence = {
+        "dateline": "April 2, 2024",
+        "datePublished": "2024-04-02T13:59:33+00:00",
+        "published_time": "2024-04-02T13:59:33+00:00",
+        "time": "2024-04-02T06:59:33+00:00",
+    }
+    flags = []
+    assert publication(site, evidence, flags) == ("2024-04-02", "dateline")
+    assert flags == []
+    assert evidence["time"].endswith("+00:00") and evidence["local_clock_fields"] == [
+        "time"
+    ]
+    mismatch = {k: v for k, v in evidence.items() if k != "local_clock_fields"}
+    mismatch["time"] = "2024-04-02T06:59:34+00:00"
+    flags = []
+    assert publication(site, mismatch, flags) == ("2024-04-02", "dateline")
+    assert flags == ["conflicting_dates"]
+    flags = []
+    publication(
+        site,
+        {"datePublished": evidence["datePublished"], "time": evidence["time"]},
+        flags,
+    )
+    assert flags == ["conflicting_dates"]

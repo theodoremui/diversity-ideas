@@ -1,0 +1,17 @@
+institution,newspaper,access,accepted,historical_only,duplicates,excluded,failed,access_failures,retrieval_failures,extraction_failures,discovery_failures,pending,processed_pages,unresolved_pages,limitations,top_failures
+brown,The Brown Daily Herald,inventory,0,0,0,0,4469,4469,0,0,0,0,0,0,Express permission required for automated collection | Library repository required interactive verification.,"4,469 Express permission required for automated collection"
+cornell,The Cornell Daily Sun,full,151,0,0,1,0,0,0,0,0,937,54,7,Library digitization predates 2010. Earlier print coverage is incomplete. | 7 discovery pages unresolved,
+dartmouth,The Dartmouth,full,143,0,0,3,0,0,0,0,0,895,52,1,1 discovery pages unresolved,
+harvard,The Harvard Crimson,metadata,0,0,0,391,10871,10871,0,0,0,0,22,0,Prior permission required to copy article text,"10,871 Prior permission required to copy article text"
+princeton,The Daily Princetonian,inventory,0,0,0,0,5916,5916,0,0,0,0,0,0,Express permission required for automated collection | University archive disallows this research client.,"5,916 Express permission required for automated collection"
+stanford,The Stanford Daily,metadata,0,0,0,8,5427,5427,0,0,0,0,160,0,Written permission required to reproduce article text | Library guide covers issues through 2014. Archive robots response was not interpretable.,"5,427 Written permission required to reproduce article text"
+upenn,The Daily Pennsylvanian,full,146,0,0,1,0,0,0,0,0,816,53,5,5 discovery pages unresolved,
+yale,Yale Daily News,full,0,6058,0,0,6262,6262,0,0,0,0,0,0,The digitized issue archive disallows this research client. | pilot gap: robots access challenge | robots access challenge,"6,259 pilot gap: robots access challenge | 3 robots access challenge"
+swarthmore,The Phoenix,full,444,0,0,0,0,0,0,0,0,1081,152,4,4 discovery pages unresolved,
+ucdavis,The California Aggie,full,546,0,0,0,1,1,0,0,0,1691,186,4,Five image panels in one farewell column are disallowed by publisher robots directives. | 4 discovery pages unresolved,1 image text unavailable under publisher robots directives
+ucr,The Highlander,full,414,0,0,0,4,0,0,0,4,1656,56,4,4 discovery pages unresolved,4 HTTP 500
+ucsantacruz,City on a Hill Press,full,437,0,0,4,0,0,0,0,0,105,116,0,One illustrated column uses OCR of eight caption panels and needs review.,
+ucsb,Daily Nexus,full,324,2222,0,195,2,0,0,0,2,2269,92,15,Library repository robots request returned HTTP 403. | Weather is a publisher-designated opinion subsection. | no pagination evidence | 15 discovery pages unresolved,2 publisher nofollow directive
+ucsd,The UCSD Guardian,full,250,0,0,0,0,0,0,0,0,785,86,2,2 discovery pages unresolved,
+uoregon,Daily Emerald,full,222,0,0,14,0,0,0,0,0,802,87,3,3 discovery pages unresolved,
+utaustin,The Daily Texan,full,281,0,0,0,0,0,0,0,0,878,96,5,Library repository robots request returned HTTP 403. | 5 discovery pages unresolved,

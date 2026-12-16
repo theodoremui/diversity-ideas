@@ -1,0 +1,99 @@
+import csv
+import hashlib
+
+import pyarrow as pa
+import pyarrow.parquet as pq
+import pytest
+
+from src.ingest.opinions.export import validate
+from src.ingest.opinions.historical import from_legacy, recover_historical
+from src.ingest.opinions.inventory import inventory
+from src.ingest.opinions.sites import SITES
+from src.ingest.opinions.store import Store
+
+PROSE = "Our campus garden is worth looking after. " * 11
+
+
+def original(key):
+    site = SITES[key]
+    content = (
+        f"New seeds\nNew seeds\nA smaller plot\nRobin Smith\n9:15 am, Feb 23, 2019\nGuest Columnist\n{PROSE}\nROBIN SMITH\nMost Read\nTweets by yaledailynews"
+        if key == "yale"
+        else f"New seeds | Daily Nexus\n{PROSE}\nViews expressed on the Opinion page are those of their authors."
+    )
+    url = "/blog/2019/02/23/garden/" if key == "yale" else "/2019-02-23/garden/"
+    return {
+        "title": "New seeds",
+        "body": content,
+        "year": 2019,
+        "month": 2,
+        "day": 1,
+        "url": site.url(url),
+    }
+
+
+@pytest.mark.parametrize("key", ["yale", "ucsb"])
+def test_historical_data_always_separate(tmp_path, key):
+    data = tmp_path / "data"
+    data.mkdir()
+    path = data / f"{key}-opinion.parquet"
+    row = original(key)
+    pq.write_table(pa.Table.from_pylist([row]), path)
+    signature = hashlib.sha256(path.read_bytes()).hexdigest()
+    with Store(tmp_path / "archive") as store:
+        inventory(store, project=tmp_path, fetch=False)
+        for _ in range(2):
+            recover_historical(store, [key], project=tmp_path, fetch=False)
+        assert hashlib.sha256(path.read_bytes()).hexdigest() == signature
+        assert not store.db.execute("SELECT 1 FROM articles").fetchone()
+        snapshot = validate(store)
+        assert snapshot["articles"] == 0 and snapshot["historical_only"] == 1
+        record = pq.read_table(
+            store.root / f"historical/{key}/2019.parquet"
+        ).to_pylist()[0]
+        assert record["body"] == PROSE.strip()
+        assert record["day"] == 23 and record["retrieved_at"] is None
+        assert record["extraction_status"] == "historical_only"
+        if key == "yale":
+            assert (
+                record["authors"] == ["Robin Smith"]
+                and record["author_type"] == "guest"
+            )
+            assert record["subtitle"] == "A smaller plot"
+        assert "garden" not in (store.root / "reports/coverage.html").read_text()
+        with (store.root / "reports/coverage.csv").open() as f:
+            r = next(
+                x
+                for x in csv.DictReader(f)
+                if x["institution"] == key and x["year"] == "2019"
+            )
+            assert r["historical_only"] == "1" and r["articles"] == "0"
+        # Matching accepted versions automatically suppress older fallback rows.
+        with store.change() as db:
+            store.enqueue(SITES[key], row["url"])
+            db.execute(
+                "UPDATE urls SET article_id='accepted' WHERE url=?", (row["url"],)
+            )
+        assert not store.db.execute("SELECT 1 FROM legacy_only").fetchone()
+
+
+def test_historical_rejects_unverified_dates_and_permissions():
+    row = original("yale")
+    row["body"] = row["body"].replace("Feb 23", "Feb 01")
+    with pytest.raises(ValueError, match="header"):
+        from_legacy(SITES["yale"], row, "archive", 2)
+    with pytest.raises(ValueError, match="unavailable"):
+        from_legacy(SITES["stanford"], row, "archive", 2)
+
+
+def test_historical_requires_unchanged_source(tmp_path):
+    data = tmp_path / "data"
+    data.mkdir()
+    path = data / "yale-opinion.parquet"
+    row = original("yale")
+    pq.write_table(pa.Table.from_pylist([row]), path)
+    with Store(tmp_path / "archive") as store:
+        inventory(store, project=tmp_path, fetch=False)
+        path.write_bytes(b"modified")
+        with pytest.raises(ValueError, match="source unavailable"):
+            recover_historical(store, ["yale"], project=tmp_path, fetch=False)

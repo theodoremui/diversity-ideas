@@ -1,0 +1,187 @@
+"""Source audit, consistency checks and cross-publication duplicate detection."""
+
+import heapq
+import json
+import re
+from collections import Counter
+from datetime import date
+from zlib import crc32
+
+from . import FIRST, LAST
+from .sites import SITES, today
+from .store import Store, digest, unpack
+
+AUDIT_SEED = "opinions-2010-2026/audit/v1"
+NEAR_THRESHOLD = 0.75
+
+
+def audit_key(article_id):
+    # Sampling by the three lowest keyed hashes is uniform, independent of input
+    # order, and reproducible when a Parquet partition is read on another system.
+    return digest(AUDIT_SEED + "\0" + article_id)
+
+
+def integrity(a):
+    body = a["body"]
+    d = a["published"]
+    if (
+        not a["title"]
+        or not body
+        or not a["paragraphs"]
+        or not all(a["paragraphs"])
+        or "\n\n".join(a["paragraphs"]) != body
+        or len(body.split()) != a["word_count"]
+        or digest(body) != a["content_hash"]
+        or a["article_id"] != digest(a["institution"] + "\0" + a["canonical_url"])
+    ):
+        raise ValueError(f"Article integrity check failed for {a['article_id']}")
+    if len(d) == 10:
+        date.fromisoformat(d)
+    elif not re.fullmatch(r"\d{4}(?:-(?:0[1-9]|1[0-2]))?", d):
+        raise ValueError(f"Invalid date {d}")
+    if (
+        not FIRST <= int(d[:4]) <= LAST
+        or d > today().isoformat()
+        or a["date_precision"] != {4: "year", 7: "month", 10: "day"}[len(d)]
+        or a["date_source"] not in json.loads(a["date_evidence"])
+    ):
+        raise ValueError(f"Date evidence check failed for {a['article_id']}")
+    if not re.fullmatch("[a-f0-9]{64}", a["source_hash"]):
+        raise ValueError("Missing source fingerprint")
+    if SITES[a["institution"]].personal and not a["rights_notice"]:
+        raise ValueError("Missing rights notice")
+
+
+def shingles(text):
+    words = re.findall(r"\w+", text.casefold())
+    return {crc32(" ".join(words[i : i + 5]).encode()) for i in range(len(words) - 4)}
+
+
+def duplicate_index(store: Store):
+    # A small bottom-k sketch proposes candidate pairs. Only full 5-word
+    # shingle Jaccard similarity can confirm them. Ubiquitous boilerplate
+    # fingerprints are suppressed in the inverted index.
+    index = {}
+    canonical = {}
+    parent = {}
+    pairs = []
+    ids = []
+
+    def find(x):
+        while parent.get(x, x) != x:
+            parent[x] = parent.get(parent[x], parent[x])
+            x = parent[x]
+        return x
+
+    def link(x, y, kind, score):
+        a, b = find(x), find(y)
+        if a == b:
+            return
+        parent[max(a, b)] = min(a, b)
+        parent.setdefault(min(a, b), min(a, b))
+        pairs.append(
+            {
+                "article_id": x,
+                "other_id": y,
+                "relationship": kind,
+                "similarity": round(score, 6),
+                "alias_url": None,
+            }
+        )
+
+    for row in store.db.execute("SELECT id,hash,data FROM articles ORDER BY id"):
+        a = unpack(row["data"])
+        integrity(a)
+        current = a["article_id"]
+        if current != row["id"] or row["hash"] != a["content_hash"]:
+            raise ValueError(f"Inconsistent article index {row['id']}")
+        if a["content_hash"] in canonical:
+            link(current, canonical[a["content_hash"]], "exact_text", 1.0)
+            continue
+        canonical[a["content_hash"]] = current
+        if a["word_count"] < 40:
+            continue
+        tokens = shingles(a["body"])
+        sketch = heapq.nsmallest(24, tokens)
+        hits = Counter()
+        for token in sketch:
+            bucket = index.get(token, ())
+            if len(bucket) <= 32:
+                hits.update(bucket)
+        for position, overlap in hits.most_common():
+            if overlap < 5:
+                break
+            prev = ids[position]
+            if find(prev) == find(current):
+                continue
+            other = shingles(store.article(prev)["body"])
+            score = len(tokens & other) / len(tokens | other)
+            if score >= NEAR_THRESHOLD:
+                link(current, prev, "near_text", score)
+        for token in sketch:
+            bucket = index.setdefault(token, [])
+            if len(bucket) <= 32:
+                bucket.append(len(ids))
+        ids.append(current)
+    for r in store.db.execute(
+        "SELECT url,article_id FROM urls WHERE status='duplicate' ORDER BY school,url"
+    ):
+        parent.setdefault(r["article_id"], r["article_id"])
+        pairs.append(
+            {
+                "article_id": r["article_id"],
+                "other_id": None,
+                "relationship": "canonical_alias",
+                "similarity": None,
+                "alias_url": r["url"],
+            }
+        )
+    groups = {key: find(key) for key in parent}
+    for pair in pairs:
+        pair["duplicate_group"] = groups[pair["article_id"]]
+    return groups, pairs
+
+
+def audit_article(a, random_pick):
+    evidence = json.loads(a["date_evidence"])
+    issues = set(a["review_flags"])
+    if not a["source_matches"]:
+        issues.add("source_mismatch")
+    if not evidence.get(a["date_source"]):
+        issues.add("missing_date_support")
+    if a["paragraphs"][0] == a["title"]:
+        issues.add("repeated_title")
+    if not (issues or random_pick):
+        return None
+    return {
+        "institution": a["institution"],
+        "year": int(a["published"][:4]),
+        "article_id": a["article_id"],
+        "source": a["canonical_url"],
+        "sampled": random_pick,
+        "review_flags": sorted(issues),
+        "source_hash": a["source_hash"],
+        "paragraphs": len(a["paragraphs"]),
+        "source_matches": a["source_matches"],
+        "date_source": a["date_source"],
+        "outcome": "review" if issues else "passed",
+    }
+
+
+def check_frontier(store):
+    if store.db.execute("PRAGMA quick_check").fetchone()[0] != "ok":
+        raise ValueError("SQLite consistency check failed")
+    missing = store.db.execute("""SELECT count(*) FROM urls AS u LEFT JOIN articles AS a ON a.id=u.article_id
+        WHERE (u.status IN ('accepted','duplicate') AND (a.id IS NULL OR a.school!=u.school))
+        OR (u.status IN ('failed','excluded') AND coalesce(u.reason,'')='')
+        OR (u.status NOT IN ('working','queued','accepted','duplicate','done','failed','excluded'))
+        OR (u.status='done' AND u.kind='article')""").fetchone()[0]
+    orphans = store.db.execute("""SELECT count(*) FROM articles AS a WHERE NOT EXISTS
+        (SELECT 1 FROM urls u WHERE u.article_id=a.id AND u.url=a.url AND u.school=a.school
+        AND u.status IN ('accepted','queued','working'))""").fetchone()[0]
+    unknown = store.db.execute("""SELECT count(*) FROM discoveries d WHERE NOT EXISTS
+        (SELECT 1 FROM urls u WHERE u.school=d.school AND u.url=d.url)""").fetchone()[0]
+    if missing + orphans + unknown:
+        raise ValueError(
+            f"Reconciliation failed on {missing} URL(s), {orphans} article(s), {unknown} discovery edge(s)"
+        )

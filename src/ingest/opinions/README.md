@@ -1,0 +1,57 @@
+# Campus opinion archive
+
+Run from the repository root. All private output lives in the ignored directory
+`data/archive/opinions_2010_2026/`. The collector leaves the original Parquets, LFS
+pointers and Experiment 1 in place. It uses direct HTTP, deterministic parsers
+and local tools. No API key, paid service or model is needed.
+
+```sh
+uv sync --frozen --group dev
+uv run python -m src.ingest.opinions inventory
+uv run python -m src.ingest.opinions pilot
+uv run python -m src.ingest.opinions collect --start 2010 --end 2026
+uv run python -m src.ingest.opinions status
+uv run python -m src.ingest.opinions resume
+uv run python -m src.ingest.opinions validate
+uv run python -m src.ingest.opinions verify
+uv run python -m src.ingest.opinions backup "/Volumes/Your Drive"
+```
+
+* `inventory` verifies any fetched LFS objects in a separate staging area, then removes them. Install Git LFS to fetch missing objects. Use `--offline` for local files only.
+* `pilot` checks early, middle and recent articles and at least two genres per accessible paper. Review the [access notes](../../../docs/opinions/README.md) and `newspapers.yaml` before a new run. A blocked pilot leaves a documented gap. After publisher conditions change, rerun the pilot for that paper, then collect. Never override a hold without authorization.
+* One writer owns `progress.sqlite`. Each publisher has one request in flight and a persisted delay of at least three seconds. Ctrl-C is safe. `status` and `validate` can run during collection. After a pause, `resume` reopens the queue. Use `--retry-failed` for a deliberate retry of exhausted failures, subject to current access rules. Repeat `--school KEY` to select papers. `collect` and `resume` support `--limit N` jobs per paper. Use `--root PATH` before the command for a separate run.
+* In January 2027 run `uv run python -m src.ingest.opinions collect --start 2010 --end 2026 --incremental`, then validate and back up again. This revisits listings with an October overlap and follows undated listings to the end. A newer publisher modification timestamp triggers a conditional refresh when validators are available. No scheduled job runs automatically.
+* `validate` freezes a consistent SQLite copy and publishes an immutable checksummed snapshot under `snapshots/`. The `current` link changes only after readback and reconciliation. `articles/<school>/<year>.parquet` contains accepted text. Filter `extraction_status` and inspect `review_flags` before analysis. Missing date components are null. Private `metadata/` includes the manifest, URL dispositions, provenance, duplicates, baseline matches, pending work and audit. Open `reports/coverage.html` locally. Store only aggregates in Git.
+* Temporary downloads are capped at 5 GiB. Collection pauses before the free-space reserve falls below 10 GiB. `backup` requires a separate mounted volume. It copies and verifies the complete current snapshot, including the frozen progress database. To restore, verify the snapshot with `uv run python -m src.ingest.opinions verify PATH_TO_SNAPSHOT`, copy its `progress.sqlite` into a new private root, then use `--root PATH resume` and validate again. Leave backup snapshots unchanged.
+
+## Recovery
+
+When publisher access fails, `recover-legacy --school yale --school ucsb` checks
+the original file hashes and separates usable text under `historical/` at the
+next validation. These records have no known retrieval time. They remain
+outside current counts and disappear from that export when a current article matches.
+
+For permitted clippings use `recover clips.json`. Each JSON list item describes a
+single article and a source citation. Paths are relative to the manifest.
+
+```json
+[{
+  "institution": "utaustin", "source": "https://example.org/issues/2014-04",
+  "file": "issue.pdf", "page": 4, "crop": [140, 260, 1120, 2150],
+  "title": "Example column", "section": "Opinion", "published": "2014-04"
+}]
+```
+
+Use a one-based PDF page and a 300-dpi crop in left, top, width, height order.
+Poppler extracts embedded text first. Tesseract handles cropped scans. Cropped
+images and plain text transcripts also work. Supply `byline`, `authors`,
+`subsection`, `rights_notice` and a citation for any separate `permission` where
+applicable. For an image with separate text panels, `regions` takes a list of pixel
+crops in reading order. A `publisher_url` can link a clipping to a failed article.
+Check recovered text against the original. After inspection, `ocr_corrections`
+can record reviewed single-token replacements with `from`, `to` and exact `count`
+fields. The transcript remains flagged. Only use
+`verify-empty SCHOOL YYYY-MM "archive citation"` after independently confirming
+that the month had no opinion articles.
+
+Run offline tests with `uv run --frozen python -m pytest -q tests/ingest`.
