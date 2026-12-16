@@ -509,7 +509,7 @@ def check_aggie_image(site, soup, title, url):
     raise ImageOnly(image)
 
 
-def aggie_opening(nodes, description, flags):
+def aggie_opening(nodes, description, flags, title):
     """Verify an opening paragraph migrated into a headshot's caption.
 
     The publisher's description must continue the deck into the caption.
@@ -519,7 +519,24 @@ def aggie_opening(nodes, description, flags):
     # Some earlier columns have no deck. Their headshot and lead immediately
     # precede the first body container, inside the same article.
     figure = nodes[0].find_previous_sibling()
+    hero = nodes[0].parent.find_previous_sibling()
     if (
+        not figure
+        and title.startswith("Humor:")
+        and hero
+        and hero.name == "figure"
+        and hero.select_one(":scope > figure img")
+        and (heading := hero.find_previous_sibling())
+        and heading.name == "h1"
+        and text(heading) == title
+        and (lead := text(hero.select_one(":scope > figcaption")))
+        and len(lead.split()) >= 50
+        and len(re.findall(r"[.?!](?:\s|$)", lead)) >= 2
+        and description.startswith(lead[:140])
+        and not re.search(r"/\s*(?:AGGIE|COURTESY)\b", lead, re.IGNORECASE)
+    ):
+        figure, offset, excerpt = hero, 0, description
+    elif (
         figure
         and figure.name == "figure"
         and not figure.find_previous_sibling()
@@ -602,6 +619,36 @@ def aggie_endorsements(nodes, title):
     return recovered
 
 
+def aggie_photo_recap(nodes, title):
+    """A humor photo essay uses the sequence of captions as its punchlines."""
+    if (
+        not re.match(r"^Humor: (?:A )?photo recap of\b", title, re.IGNORECASE)
+        or len(nodes) != 2
+        or not text(nodes[0]).endswith("captured of the event:")
+    ):
+        return False
+    captions = []
+    figure = nodes[0].find_next_sibling()
+    while figure and figure.name == "figure":
+        cap = text(figure.select_one(":scope > figcaption"))
+        image = figure.select_one(":scope > img[alt]")
+        if (
+            not image
+            or len(cap) < 20
+            or clean(image["alt"]).replace("…", "...") != cap.replace("…", "...")
+        ):
+            raise ParseError("incomplete photo recap")
+        captions.append(cap)
+        figure = figure.find_next_sibling()
+    if figure is not nodes[1] or len(captions) < 2:
+        raise ParseError("incomplete photo recap")
+    for cap in captions:
+        paragraph = BeautifulSoup("", "html.parser").new_tag("p")
+        paragraph.string = cap
+        nodes[0].append(paragraph)
+    return True
+
+
 def aggie_byline(paragraphs, byline, authors):
     """Move matching printed credits at either edge into byline metadata."""
     prefix = re.compile(r"^(?:written |submitted )?by\s*:?\s+(?=\S)", re.IGNORECASE)
@@ -666,6 +713,11 @@ def aggie_byline(paragraphs, byline, authors):
 
 AGGIE_NAME = r"[A-ZÀ-ÖØ-Þ][\w.’'-]+(?: [A-ZÀ-ÖØ-Þ][\w.’'-]+){1,4}"
 AGGIE_CONTACT = rf"You can (?:reach|contact) ({AGGIE_NAME}) at \S+@\S+\.\S+.{{0,160}}$"
+AGGIE_REACH = rf"({AGGIE_NAME}) can be reached at \S+@\S+\.\S+$"
+
+
+def aggie_contact(p):
+    return re.fullmatch(AGGIE_CONTACT, p) or re.fullmatch(AGGIE_REACH, p)
 
 
 def aggie_contributors(paragraphs, notices, flags):
@@ -683,7 +735,7 @@ def aggie_contributors(paragraphs, notices, flags):
         flags.append("author_in_signature")
         return unique(credits)
     for note in notices:
-        if m := re.fullmatch(AGGIE_CONTACT, note):
+        if m := aggie_contact(note):
             flags.append("author_in_publisher_note")
             return [m[1]]
     if paragraphs and len(paragraphs[-1]) < 420:
@@ -957,14 +1009,12 @@ def separate_notices(site, paragraphs):
             )
             and not re.search(r"[.!?]\s+\w", re.sub(r"\b[A-Z]\. ", "", p))
         )
-        aggie_contact = (
-            site.key == "ucdavis"
-            and i >= len(paragraphs) - 2
-            and re.fullmatch(AGGIE_CONTACT, p)
+        contact = (
+            site.key == "ucdavis" and i >= len(paragraphs) - 2 and aggie_contact(p)
         )
         if (
             credit
-            or aggie_contact
+            or contact
             or (
                 edge
                 and pattern
@@ -984,6 +1034,9 @@ def wrap_inline_runs(node, site):
     if site.key in {"swarthmore", "ucr", "ucsd", "uoregon"}:
         # Unstyled containers in migrated articles mix text, links, and P nodes.
         bare = "div:not([class]):not([id])"
+        if site.key == "uoregon":
+            # Embedded audio players also use anonymous DIVs for credits.
+            bare += ":not([style])"
         top = node.select(f":scope > {bare}")
         if site.key == "ucsd":
             # Guardian imports nest whole paragraphs inside typography spans.
@@ -1786,10 +1839,13 @@ def extract(
     # its visible text before discarding the page. Ignore formatting whitespace.
     opening = None
     if site.key == "ucdavis":
-        opening = aggie_opening(nodes, meta(soup, "og:description"), flags)
+        opening = aggie_opening(nodes, meta(soup, "og:description"), flags, title)
         if aggie_endorsements(nodes, title):
             flags.append("endorsement_in_caption")
             selector += " + candidate figcaption"
+        if aggie_photo_recap(nodes, title):
+            flags.append("humor_in_captions")
+            selector += " + photo recap captions"
     source_parts = [n.get_text() for n in nodes]
     if opening:
         source_parts.insert(*opening)

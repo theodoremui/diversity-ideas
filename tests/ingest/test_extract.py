@@ -1055,6 +1055,7 @@ def test_emerald_statement_continues_in_line_separated_div():
         site.key,
         author="Dorian Example",
         contents=f'<p>{notice}</p><p class="gmail_attr">{START}</p>'
+        '<div style="font-size: 10px"><a href="/music">Audio player credit</a></div>'
         f'<div dir="ltr">{END}<br>Thank you for your support.</div>'
         '<div id="ad">Sponsored material</div>',
     )
@@ -1589,6 +1590,57 @@ def test_aggie_opening_headshot_without_a_deck_needs_independent_description():
         html.replace(END + "</p>", lead + "</p>"),
     ):
         assert "opening_in_caption" not in parse(invalid)["review_flags"]
+
+
+def test_aggie_humor_feature_image_can_hold_the_opening():
+    site = SITES["ucdavis"]
+    lead = f"{START} {END} {START} {END} {START}"
+    raw = f"""<html><head><meta property="og:description" content="{lead[:205]}"></head>
+    <body><article><h1>Humor: Late vegetables</h1>
+    <figure><figure><img src="garden.jpg"></figure><figcaption>{lead}</figcaption></figure>
+    <div><div class="flex flex-col gap-4"><p class="overflow-wrap-anywhere">{END}</p></div></div>
+    </article></body></html>"""
+
+    def parse(source):
+        return extract(
+            site, Page(site.url("/2016/04/27/garden"), 200, source.encode(), {})
+        )
+
+    out = parse(raw)
+    assert out["paragraphs"] == [lead, END] and out["source_matches"]
+    assert "opening_in_caption" in out["review_flags"]
+    for invalid in (
+        raw.replace("Humor:", "Guest Column:"),
+        raw.replace("og:description", "other"),
+        raw.replace("</figcaption>", " (CAM / AGGIE)</figcaption>"),
+    ):
+        assert parse(invalid)["paragraphs"] == [END]
+
+
+def test_aggie_humor_recap_checks_every_caption_and_moves_the_contact_line():
+    site = SITES["ucdavis"]
+    intro = "Here are the photos I captured of the event:"
+    note = "Jordan Test can be reached at jtest@example.org."
+    raw = f"""<html><body><article><h1>Humor: A photo recap of garden day</h1>
+    <div class="flex flex-col gap-4"><p class="overflow-wrap-anywhere">{intro}</p></div>
+    <figure><img alt="{START}"><figcaption>{START}</figcaption></figure>
+    <figure><img alt="{END}"><figcaption>{END}</figcaption></figure>
+    <div class="flex flex-col gap-4"><p class="overflow-wrap-anywhere">{note}</p></div>
+    </article></body></html>"""
+
+    def parse(source):
+        return extract(
+            site, Page(site.url("/2016/04/29/garden"), 200, source.encode(), {})
+        )
+
+    a = parse(raw)
+    assert a["paragraphs"] == [intro, START, END]
+    assert a["source_matches"] and "humor_in_captions" in a["review_flags"]
+    assert not a["byline"] and a["authors"] == ["Jordan Test"]
+    assert a["publisher_notes"] == [note]
+    assert parse(raw.replace("Humor:", "Gallery"))["paragraphs"] == [intro]
+    with pytest.raises(ParseError, match="incomplete photo recap"):
+        parse(raw.replace(f'alt="{END}"', 'alt=""'))
 
 
 def test_aggie_candidate_assessment_requires_matching_heading_photo_and_prose():
