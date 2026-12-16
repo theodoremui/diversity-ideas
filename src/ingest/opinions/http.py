@@ -29,6 +29,23 @@ class Page:
     headers: dict[str, str]
     redirects: tuple[str, ...] = ()
 
+    def forbids(self, directive, soup=None):
+        """Combine repeated headers and all applicable publisher meta tags."""
+        values = [self.headers.get("x-robots-tag", "")]
+        if soup is not None:
+            for tag in soup.find_all("meta"):
+                if any(
+                    str(tag.get(k, "")).strip().casefold()
+                    in {"robots", AGENT.casefold()}
+                    for k in ("name", "property")
+                ):
+                    values.append(str(tag.get("content", "")))
+        return bool(
+            {"none", directive}.intersection(
+                re.findall(r"[\w-]+", " ".join(values).lower())
+            )
+        )
+
 
 class FetchError(Exception):
     def __init__(
@@ -82,6 +99,10 @@ def is_challenge(body):
             b"<title>access denied",
             b"cf-chl-",
             b"<title>attention required!",
+            b"<title>verifying connection",
+            b"<title>making sure you&#39;re not a bot",
+            b'id="anubis_challenge"',
+            b"we need to verify that you're not a robot",
         )
     )
 
@@ -119,12 +140,12 @@ class Client:
                             "response exceeds memory limit", code=resp.status
                         )
                     data.extend(chunk)
-                return Page(
-                    url,
-                    resp.status,
-                    bytes(data),
-                    {k.lower(): v for k, v in resp.headers.items()},
-                )
+                fields = {k.lower(): v for k, v in resp.headers.items()}
+                if "x-robots-tag" in fields:
+                    fields["x-robots-tag"] = ", ".join(
+                        resp.headers.getall("x-robots-tag")
+                    )
+                return Page(url, resp.status, bytes(data), fields)
         except (aiohttp.ClientError, TimeoutError, OSError) as exc:
             raise FetchError(type(exc).__name__, retry=True) from exc
 
@@ -177,10 +198,10 @@ class Client:
                     )
             raw = ""
             error = ""
-            if response.status in (404, 410):
-                pass
-            elif is_challenge(response.body):
+            if is_challenge(response.body):
                 error = "robots access challenge"
+            elif response.status in (404, 410):
+                pass
             elif response.status in TRANSIENT:
                 raise FetchError(
                     f"robots HTTP {response.status}",

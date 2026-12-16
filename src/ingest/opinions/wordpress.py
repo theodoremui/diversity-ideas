@@ -171,11 +171,7 @@ def save_batch(store, site, row, page, retrieved):
         not site.rendered_batch
         or site.access != "full"
         or page.url != row["url"]
-        or re.search(
-            r"\b(?:noarchive|none)\b",
-            page.headers.get("x-robots-tag", ""),
-            re.IGNORECASE,
-        )
+        or page.forbids("noarchive")
     ):
         raise ParseError("unavailable rendered API collection")
     try:

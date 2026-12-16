@@ -380,9 +380,10 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
                 series=row["series"],
                 page=row["page"] + 1,
                 priority=row["priority"],
+                exclusion=result.next_exclusion,
                 refresh=bool(since),
             )
-        if result.terminal == "no pagination evidence":
+        if result.terminal == "no pagination evidence" or result.next_exclusion:
             store.note(site.key, "pagination", row["url"], result.terminal)
         db.execute(
             "UPDATE urls SET status='done',reason=?,fingerprint=? WHERE id=?",

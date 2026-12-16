@@ -694,3 +694,61 @@ def test_legacy_phrase_discovery_is_not_a_section_classification(store):
     assert store.lookup(site.key, target)["priority"] == 14
     with pytest.raises(ValueError):
         migrated_index_url(SITES["princeton"], "this column")
+
+
+@pytest.mark.parametrize(
+    "html",
+    [
+        b"<title>Verifying connection</title>",
+        b'<html><script type="application/json" id="anubis_challenge"></script></html>',
+        b"<title>Access Denied</title>",
+    ],
+)
+def test_challenge_stops_before_requesting_more_pages(store, html):
+    site = SITES["ucsd"]
+    c = FakeClient(store, [(404, html, {})])
+    with pytest.raises(FetchError, match="robots access challenge") as exc:
+        asyncio.run(c.get(site, site.base))
+    assert exc.value.stop and not exc.value.retry
+    with pytest.raises(FetchError, match="robots access challenge"):
+        asyncio.run(c.get(site, site.base))
+    assert len(c.calls) == 1
+
+
+def test_discovery_respects_all_applicable_robots_tags(store):
+    site = SITES["cornell"]
+    url = site.url("/section/opinion")
+    html = b"""<meta name="robots" content="index,follow">
+    <meta name="DIVERSITYIDEASRESEARCH" content="NOFOLLOW">
+    <article><h3 class="headline"><a href="/article/2021/10/test">Column</a></h3></article>"""
+    with pytest.raises(ParseError, match="nofollow"):
+        listing(site, Page(url, 200, html, {}), "/section/opinion", 1, "Opinion")
+    with pytest.raises(ParseError, match="nofollow"):
+        crimson_issues(SITES["harvard"], Page(url, 200, html, {}))
+
+
+def test_nofollow_is_recorded_and_requires_an_independent_link(store):
+    site = SITES["cornell"]
+    url = site.url("/section/opinion")
+    page = Page(
+        url,
+        200,
+        b"""<article>
+        <h3 class="headline"><a rel="ugc NOFOLLOW" href="/article/2021/10/hold">A</a></h3>
+        <h3 class="headline"><a rel="nofollow" href="/article/2021/10/ok">B</a></h3>
+        <h3 class="headline"><a href="/article/2021/10/ok">B</a></h3>
+        </article><a rel="next nofollow" href="/section/opinion?page=2">Next</a>""",
+        {},
+    )
+    with store.change():
+        store.enqueue(site, url, kind="listing", series="/section/opinion")
+    process_page(store, site, store.lookup(site.key, url), page, 2010, 2026)
+    held = site.url("/article/2021/10/hold")
+    for address in (held, url + "?page=2"):
+        row = store.lookup(site.key, address)
+        assert row["status"] == "excluded" and "nofollow" in row["reason"]
+    assert store.lookup(site.key, site.url("/article/2021/10/ok"))["status"] == "queued"
+    with store.change():
+        store.enqueue(site, held, parent="independent", priority=14)
+    row = store.lookup(site.key, held)
+    assert row["status"] == "queued" and row["priority"] == 14

@@ -650,3 +650,14 @@ def test_untagged_early_self_description_requires_the_publishers_own_words():
     )
     with pytest.raises(ParseError, match="classification unverified"):
         extract(site, page, origin="sitemap")
+
+
+@pytest.mark.parametrize("target", ["ROBOTS", "diversityideasresearch"])
+def test_publisher_directives_combine_across_tags(target):
+    page = article(
+        "ucr",
+        head=f'<meta name="robots" content="index"><meta name="{target}" content="index, NoArchive">',
+    )
+    with pytest.raises(ParseError, match="noarchive"):
+        extract(SITES["ucr"], page)
+    assert not article("ucr").forbids("noarchive")

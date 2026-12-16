@@ -18,6 +18,7 @@ GIB = 1024**3
 FLOOR = 10 * GIB
 TEMP_CAP = 5 * GIB
 MAX_PAGE = 12 * 1024**2
+LINK_NOFOLLOW = "publisher marked this link nofollow"
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -253,10 +254,16 @@ class Store:
             )
             if (
                 prior["status"] == "excluded"
-                and prior["reason"] in {"future publication", "outside requested range"}
+                and prior["reason"]
+                in {"future publication", "outside requested range", LINK_NOFOLLOW}
                 and status != "excluded"
             ):
                 changed = True
+                if prior["reason"] == LINK_NOFOLLOW:
+                    self.db.execute(
+                        "UPDATE urls SET priority=?,section=? WHERE id=?",
+                        (priority, section, prior["id"]),
+                    )
             if (
                 kind == "article"
                 and priority in (10, 11)

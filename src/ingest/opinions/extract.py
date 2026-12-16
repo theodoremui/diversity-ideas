@@ -880,14 +880,7 @@ def extract(
     site: Site, page: Page, *, original="", label="", origin="listing", retrieved=None
 ):
     soup = BeautifulSoup(page.body, "lxml", from_encoding="utf-8")
-    directives = (
-        page.headers.get("x-robots-tag", "")
-        + " "
-        + meta(soup, "robots")
-        + " "
-        + meta(soup, "DiversityIdeasResearch")
-    )
-    if re.search(r"\b(?:noarchive|none)\b", directives, re.IGNORECASE):
+    if page.forbids("noarchive", soup):
         raise ParseError("publisher noarchive directive")
     info = structured(soup)
     if info.get("isAccessibleForFree") in [False, "False", "false"]:

@@ -10,10 +10,10 @@ from bs4 import BeautifulSoup
 from defusedxml import ElementTree
 from defusedxml.common import DefusedXmlException
 
-from .extract import LETTER_HEADING, ParseError, meta, parsed_date, text
+from .extract import LETTER_HEADING, ParseError, parsed_date, text
 from .http import Page
 from .sites import Site, api_url, year_month_day
-from .store import digest
+from .store import LINK_NOFOLLOW, digest
 
 
 @dataclass(frozen=True)
@@ -30,6 +30,7 @@ class Link:
 class Listing:
     links: list[Link] = field(default_factory=list)
     next_url: str = ""
+    next_exclusion: str = ""
     terminal: str = ""
     inspected: int = 0
 
@@ -48,13 +49,13 @@ def page_number(url, series):
     return int(m[1]) if m else None
 
 
+def nofollow(node):
+    return any(word.casefold() == "nofollow" for word in node.get("rel", []))
+
+
 def listing(site: Site, page: Page, series: str, index: int, label: str):
     soup = BeautifulSoup(page.body, "lxml", from_encoding="utf-8")
-    if re.search(
-        r"\b(?:nofollow|none)\b",
-        page.headers.get("x-robots-tag", "") + " " + meta(soup, "robots"),
-        re.IGNORECASE,
-    ):
+    if page.forbids("nofollow", soup):
         raise ParseError("publisher nofollow directive")
     result = Listing()
     numbers = []
@@ -66,7 +67,9 @@ def listing(site: Site, page: Page, series: str, index: int, label: str):
         if number is not None:
             numbers.append(number)
             if number == index + 1:
-                result.next_url = href
+                if not result.next_url or not nofollow(a):
+                    result.next_url = href
+                    result.next_exclusion = LINK_NOFOLLOW if nofollow(a) else ""
             elif number <= index and (
                 "next" in a.get("rel", [])
                 or "next" in a.get("class", [])
@@ -77,13 +80,15 @@ def listing(site: Site, page: Page, series: str, index: int, label: str):
         "nav,footer,aside,.fixed-sidebar,.sidebar,.trending-row,.widget,.recommended,.related,.more-like-this"
     ):
         ignore.decompose()
-    seen = set()
+    seen = {}
     for node in soup.select(site.listing):
         href = node["href"]
         url = site.url(href, page.url)
-        if not url or url in seen or not site.is_article(url):
+        if not url or not site.is_article(url):
             continue
-        seen.add(url)
+        blocked = nofollow(node)
+        if url in seen and (blocked or not seen[url].exclusion):
+            continue
         section = label
         if site.layout == "aggie" and node.parent and node.parent.parent:
             section = (
@@ -103,11 +108,14 @@ def listing(site: Site, page: Page, series: str, index: int, label: str):
                         ),
                         section,
                     )
-        result.links.append(Link(href, section))
+        seen[url] = Link(href, section, exclusion=LINK_NOFOLLOW if blocked else "")
+    result.links = list(seen.values())
     result.inspected = len(seen)
     if not result.links:
         raise ParseError("empty listing or changed article selectors")
-    if not result.next_url:
+    if result.next_exclusion:
+        result.terminal = result.next_exclusion
+    elif not result.next_url:
         if numbers and max(numbers) > index:
             raise ParseError("pagination skipped a page")
         if site.layout == "crimson":
@@ -332,6 +340,8 @@ def crimson_issues(site, page):
     # The public annual HTML index embeds the same issue links displayed by
     # its date picker. Keep only article URLs with an explicit Opinion section.
     source = page.body.decode("utf-8", "replace")
+    if page.forbids("nofollow", BeautifulSoup(source, "lxml")):
+        raise ParseError("publisher nofollow directive")
     result = Listing(terminal="annual issue index")
     parts = re.split(r'url:"(?=/(?:article|column|flyby|image|gallery)/)', source)
     result.inspected = len(parts) - 1
@@ -357,17 +367,13 @@ def senior_columns(site, page):
         re.IGNORECASE,
     ):
         return None
-    if re.search(
-        r"\b(?:nofollow|none)\b",
-        page.headers.get("x-robots-tag", "") + " " + meta(soup, "robots"),
-        re.IGNORECASE,
-    ):
+    if page.forbids("nofollow", soup):
         raise ParseError("publisher nofollow directive")
     links = list(
         dict.fromkeys(
             site.url(a["href"], page.url)
             for a in soup.select(".text-content article a[href]")
-            if site.is_article(site.url(a["href"], page.url))
+            if not nofollow(a) and site.is_article(site.url(a["href"], page.url))
         )
     )
     if not links:
@@ -376,9 +382,7 @@ def senior_columns(site, page):
 
 
 def discover(site: Site, page: Page, row, start):
-    if re.search(
-        r"\b(?:nofollow|none)\b", page.headers.get("x-robots-tag", ""), re.IGNORECASE
-    ):
+    if page.forbids("nofollow"):
         raise ParseError("publisher nofollow directive")
     kind = row["kind"]
     if kind == "sitemap":
