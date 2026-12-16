@@ -631,6 +631,14 @@ def separate_notices(site, paragraphs):
     prose, notes = [], []
     for i, p in enumerate(paragraphs):
         edge = i < 2 or i >= len(paragraphs) - 2
+        if site.key == "dartmouth" and i >= len(paragraphs) - 2:
+            # The disclaimer is sometimes appended to the author's bio, even
+            # without a space. Preserve the biography and its punctuation.
+            tail = re.search(rf"(?<=\.)\s*({pattern})", p, re.IGNORECASE)
+            if tail:
+                prose.append(p[: tail.start()])
+                notes.append(tail[1])
+                continue
         credit = (
             site.key == "ucsd"
             and i >= len(paragraphs) - 2
@@ -1045,10 +1053,18 @@ def media_evidence(site, soup, nodes, labels, title):
         caption = text(soup.select_one(".sno-story-wrap .sno-story-photo-caption"))
         if re.match(r"^(?:Editorial )?Cartoon by\b", caption, re.IGNORECASE):
             return "cartoon"
-    if site.key == "ucsd" and any(
-        node.select_one('iframe[src^="https://www.youtube.com/embed/"]')
+    if site.key in {"ucsd", "swarthmore"} and any(
+        node.select_one(
+            'iframe[src^="https://www.youtube.com/embed/"], iframe[src^="//www.youtube.com/embed/"]'
+        )
         for node in nodes
     ):
+        if site.key == "swarthmore":
+            return (
+                "show"
+                if re.search(r"^Swat 7:|\[Video\]$", title, re.IGNORECASE)
+                else "video"
+            )
         return (
             "episode"
             if re.match(r"^Unhinged:\s*Episode \d+", title, re.IGNORECASE)
@@ -1251,6 +1267,23 @@ def extract(
     check_written_format(site, labels, paragraphs)
     source_matches = source_check(source, paragraphs)
     paragraphs, notes = separate_notices(site, paragraphs)
+    if medium == "show" and sum(len(p.split()) for p in paragraphs) < 100:
+        intro = [
+            p for p in paragraphs if not p.startswith("Featured image courtesy of ")
+        ]
+        if (
+            not intro
+            or (
+                len(intro) == 1
+                and title.startswith("Swat 7:")
+                and intro[0].endswith("all in just about 7 minutes.")
+            )
+            or (
+                title.endswith("[Video]")
+                and intro[-1].endswith("made the video. Take a look:")
+            )
+        ):
+            raise Excluded("embedded video without written transcript")
     return build_record(
         site,
         original=original or page.url,

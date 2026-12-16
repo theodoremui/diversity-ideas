@@ -917,3 +917,51 @@ def test_hidden_highlander_wrapper_requires_matching_publisher_evidence():
     ):
         with pytest.raises(ParseError, match="missing or truncated"):
             extract(SITES["ucr"], Page(page.url, 200, wrong, {}))
+
+
+@pytest.mark.parametrize("space", [" ", ""])
+def test_attached_dartmouth_disclaimer_preserves_bio_and_supplies_genre(space):
+    bio = "Sam Test is a member of the Class of 2016."
+    notice = (
+        "Guest columns represent the views of their author(s), "
+        "which are not necessarily those of The Dartmouth."
+    )
+    page = article(
+        "dartmouth",
+        author="Sam Test",
+        contents=CONTENT + f"<p>{bio}{space}{notice}</p>",
+    )
+    page.body = page.body.replace(b"Editorial: Support", b"Support")
+    a = extract(SITES["dartmouth"], page)
+    assert a["genre"] == "guest_essay"
+    assert a["paragraphs"] == [START, END, bio]
+    assert a["publisher_notes"] == [notice] and a["source_matches"]
+    page.body = page.body.replace(b"The Dartmouth.", b"a publication.")
+    assert extract(SITES["dartmouth"], page)["publisher_notes"] == []
+
+
+@pytest.mark.parametrize(
+    ("title", "intro"),
+    [
+        ("Swat 7: Campus news", "The garden vote, all in just about 7 minutes."),
+        ("Campus news [Video]", "The staff made the video. Take a look:"),
+    ],
+)
+def test_swarthmore_video_introduction_requires_embed_and_no_transcript(title, intro):
+    embed = '<iframe src="//www.youtube.com/embed/example"></iframe>'
+    brief = "<p>" + intro + "</p>"
+
+    def video_page(html):
+        page = article("swarthmore", contents=html)
+        page.body = page.body.replace(b"Editorial: Support the garden", title.encode())
+        return page
+
+    with pytest.raises(Excluded, match="embedded video"):
+        extract(SITES["swarthmore"], video_page(brief + embed))
+    assert extract(SITES["swarthmore"], video_page(brief))["paragraphs"] == [intro]
+    assert (
+        END
+        in extract(SITES["swarthmore"], video_page(brief + embed + CONTENT))[
+            "paragraphs"
+        ]
+    )
