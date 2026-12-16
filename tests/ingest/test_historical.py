@@ -97,3 +97,20 @@ def test_historical_requires_unchanged_source(tmp_path):
         path.write_bytes(b"modified")
         with pytest.raises(ValueError, match="source unavailable"):
             recover_historical(store, ["yale"], project=tmp_path, fetch=False)
+
+
+def test_santa_cruz_flattened_baseline_preserves_uncertainty():
+    site = SITES["ucsantacruz"]
+    row = {
+        "title": "New seeds",
+        "body": "New seeds\n" + PROSE,
+        "year": 2019,
+        "url": site.url("/2019/02/23/garden/"),
+    }
+    result = from_legacy(site, row, "archive", 3)
+    assert result["extraction_status"] == "historical_only"
+    assert result["paragraphs"] == [PROSE.strip()]
+    assert "lost_paragraph_boundaries" in result["review_flags"]
+    row["title"] = "Other title"
+    with pytest.raises(ValueError, match="header"):
+        from_legacy(site, row, "archive", 4)

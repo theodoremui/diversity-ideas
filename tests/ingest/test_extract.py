@@ -506,3 +506,20 @@ def test_publication_precedence_survives_sorted_json_and_ignores_page_numbers():
         assert "conflicting_dates" in flags
     with pytest.raises(ParseError):
         publication(site, {"issue_page": "2018", "dateModified": "2024-07-21"}, [])
+
+
+def test_migrated_letter_mixes_paragraphs_with_unstyled_blocks():
+    page = article(
+        "ucsantacruz",
+        author="Staff",
+        contents=(
+            f"<p>Dear Editor,</p><div>{START}</div><div><br></div><div>{END}</div>"
+            '<div class="related"><p>See also other news.</p></div>'
+        ),
+    )
+    page.body = page.body.replace(
+        b"Editorial: Support the garden", b"Letter to the Editor"
+    )
+    result = extract(SITES["ucsantacruz"], page, origin="sitemap")
+    assert result["paragraphs"] == ["Dear Editor,", START, END]
+    assert result["source_matches"]

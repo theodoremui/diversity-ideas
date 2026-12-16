@@ -60,6 +60,7 @@ class Site:
     terms: str = ""
     personal: bool = False
     archive: str = ""
+    month_checks_from: str = ""
     delay: float = 3
 
     @property
@@ -165,6 +166,8 @@ def load_sites() -> dict[str, Site]:
             raise ValueError(f"Invalid access or pilot for {key}")
         if not all(site.is_article(site.url(p)) for p in site.pilot):
             raise ValueError(f"Invalid pilot URL for {key}")
+        if site.month_checks_from:
+            date.fromisoformat(site.month_checks_from + "-01")
         sites[key] = site
     return sites
 

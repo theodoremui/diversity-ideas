@@ -546,7 +546,12 @@ def paragraphs_from(nodes, site, title=""):
                 remove.decompose()
         for br in node.select("br"):
             br.replace_with("\n\n")
-        blocks = [b for b in node.select(BLOCKS) if not b.select_one(BLOCKS)]
+        # Some migrated letters have a greeting in P and plain DIV paragraphs.
+        # A fallback only for pages with no P nodes loses the entire letter.
+        candidates = BLOCKS
+        if site.key == "ucsantacruz":
+            candidates += ", :scope > div:not([class]):not([id])"
+        blocks = [b for b in node.select(candidates) if not b.select_one(BLOCKS)]
         if not blocks:
             # Older posts are plain text separated by BRs or top-level divs.
             blocks = node.find_all("div", recursive=False) or [node]
@@ -624,7 +629,9 @@ def classify(site, soup, info, title, label, origin, flags):
             and heading
             and all(
                 re.fullmatch(
-                    r"primer(?:[\s-]?\d{2,4})?(?:[\s-]op)?", item, re.IGNORECASE
+                    r"primer(?:[\s-]?\d{2,4})?(?:[\s-]op)?|other stories",
+                    item,
+                    re.IGNORECASE,
                 )
                 for item in labels
             )

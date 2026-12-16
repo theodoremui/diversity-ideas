@@ -10,6 +10,7 @@ from pathlib import Path
 
 from . import DEFAULT_ROOT, FIRST, LAST
 from .crawl import gate, run
+from .historical import SUPPORTED
 from .inventory import inventory
 from .sites import SITES
 from .store import GIB, StoragePause, Store
@@ -94,7 +95,7 @@ def parser():
         help="isolate usable historical records during publisher outages",
     )
     historical.add_argument(
-        "--school", action="append", choices=["yale", "ucsb"], required=True
+        "--school", action="append", choices=SUPPORTED, required=True
     )
     historical.add_argument(
         "--offline", action="store_true", help="use only available local LFS objects"

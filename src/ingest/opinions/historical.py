@@ -1,4 +1,4 @@
-"""Separate, unverified historical text for two papers with interrupted access.
+"""Separate, unverified historical text for papers with missing pages.
 
 Only use the exact Parquet objects recorded by inventory. Never mark an online
 URL successful or use the old scraped day as publication evidence.
@@ -15,7 +15,7 @@ from .inventory import lfs_files
 from .sites import SITES, year_month_day
 from .store import digest, pack, space
 
-SUPPORTED = ("yale", "ucsb")
+SUPPORTED = ("yale", "ucsb", "ucsantacruz")
 ROLE = re.compile(
     r"(?:& )?(?:Staff|Guest|Contributing) (?:Columnist|Reporter|Photographer|Producer|Writer)s?"
     r"(?: & (?:Staff|Guest|Contributing) (?:Columnist|Reporter|Writer)s?)?",
@@ -63,6 +63,13 @@ def from_legacy(site, row, filename, ordinal):
             byline += ", " + body.pop(0)
         if body and body[-1].casefold() == lines[pos - 1].casefold():
             body.pop()
+    elif site.key == "ucsantacruz":
+        # The archived export repeats the printed title, then flattens the
+        # entire body into one line. Do not invent the lost paragraph breaks.
+        title = clean(row["title"])
+        if not title or title != lines[0] or len(lines) != 2:
+            raise ParseError("unrecognized City on a Hill Press header")
+        body = lines[1:]
     else:
         title = clean(row["title"])
         if not title or title != re.sub(r"\s*\|\s*(?:The )?Daily Nexus$", "", lines[0]):
@@ -87,7 +94,9 @@ def from_legacy(site, row, filename, ordinal):
         subsection="",
         labels=[site.section],
         evidence=evidence,
-        flags=["legacy_only"],
+        flags=["legacy_only", "lost_paragraph_boundaries"]
+        if len(body) == 1 and site.key != "yale"
+        else ["legacy_only"],
         method="historical_parquet",
         archive=f"data/{filename}#row={ordinal}",
         retrieved=None,

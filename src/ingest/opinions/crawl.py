@@ -9,7 +9,7 @@ from . import FIRST, LAST, VERSION
 from .discover import discover, letter_index_url, senior_columns
 from .extract import Excluded, ParseError, extract, merge_sections
 from .http import Client, FetchError, backoff
-from .months import check_month, month_url, seed_month_checks
+from .months import check_categories, check_month, month_url, seed_month_checks
 from .sites import SITES, api_url, today, year_month_day, years
 from .store import MAX_PAGE, Store, digest, space, stamp
 from .wordpress import members, prepare_batch, save_batch
@@ -284,6 +284,8 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
             return store.save_article(a, row["url"])
         if row["kind"] == "month" and check_month(store, site, row, page, retrieved):
             return "done"
+        if row["kind"] == "category_audit":
+            return check_categories(store, site, row, page, retrieved)
         result = discover(site, page, row, start)
         if row["kind"] == "month" and result.next_url:
             result.next_url = month_url(site, row["series"], row["page"] + 1)

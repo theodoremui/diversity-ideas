@@ -562,3 +562,59 @@ def test_santa_cruz_letter_search_is_evidence_only_for_discovery(store):
         letter_index_url(SITES["stanford"], 1)
     with pytest.raises(ParseError, match="incomplete letter index"):
         process_page(store, site, row, Page(index, 200, b"[]", {}), 2010, 2026)
+
+
+@pytest.mark.parametrize(
+    ("categories", "verified"), [([4], True), ([], False), ([1], False)]
+)
+def test_incomplete_category_migration_never_proves_absence(
+    store, categories, verified
+):
+    import json
+
+    from src.ingest.opinions.months import category_audit_url, month_url
+
+    site = SITES["ucsantacruz"]
+    month = "2014-09"
+    empty = month_url(site, month)
+    prior = month_url(site, "2012-12")
+    with store.change():
+        store.enqueue(site, empty, kind="month", series=month)
+        store.enqueue(site, prior, kind="month", series="2012-12")
+    with pytest.raises(ParseError, match="archive incomplete"):
+        process_page(
+            store,
+            site,
+            store.lookup(site.key, prior),
+            Page(prior, 200, b"[]", {"x-wp-total": "0"}),
+            2010,
+            2026,
+        )
+    process_page(
+        store,
+        site,
+        store.lookup(site.key, empty),
+        Page(empty, 200, b"[]", {"x-wp-total": "0"}),
+        2010,
+        2026,
+    )
+    assert not store.db.execute("SELECT * FROM months").fetchone()
+    second = category_audit_url(site, month)
+    details = store.lookup(site.key, second)
+    assert details["kind"] == "category_audit" and "content" not in second
+    with pytest.raises(ParseError, match="incomplete monthly"):
+        process_page(
+            store,
+            site,
+            details,
+            Page(second, 200, b"[]", {"x-wp-total": "6"}),
+            2010,
+            2026,
+        )
+    data = json.dumps(
+        [{"date": "2014-09-19T08:00:01", "categories": categories}]
+    ).encode()
+    process_page(
+        store, site, details, Page(second, 200, data, {"x-wp-total": "1"}), 2010, 2026
+    )
+    assert bool(store.db.execute("SELECT * FROM months").fetchone()) == verified

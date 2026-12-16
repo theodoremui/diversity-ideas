@@ -242,6 +242,9 @@ papers:
     name: City on a Hill Press
     college: UC Santa Cruz
     domain: cityonahillpress.com
+    # Most December 2012 and March 2013 articles have no category. Early
+    # zeros cannot establish quiet months through the 2013 archive gap.
+    month_checks_from: "2013-10"
     layout: wordpress
     listing: 'article .post-content-container a.post-title[href]'
     title: 'a.post-title h1, article h1'

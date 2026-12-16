@@ -9,18 +9,24 @@ from .sites import api_url, today, year_month_day
 
 
 def month_url(site, month, page=1):
+    return api_url(site, page) + "&" + month_range(month)
+
+
+def month_range(month):
     first = datetime.fromisoformat(month + "-01")
     following = (first + timedelta(days=32)).replace(day=1)
-    return (
-        api_url(site, page)
-        + "&"
-        + urlencode(
-            {
-                "after": (first - timedelta(seconds=1)).isoformat(),
-                "before": following.isoformat(),
-            }
-        )
+    return urlencode(
+        {
+            "after": (first - timedelta(seconds=1)).isoformat(),
+            "before": following.isoformat(),
+        }
     )
+
+
+def category_audit_url(site, month, page=1):
+    """Check for migrated posts with no category, without requesting their text."""
+    params = urlencode({"per_page": 100, "page": page, "_fields": "date,categories"})
+    return f"{site.base}/wp-json/wp/v2/posts?{params}&{month_range(month)}"
 
 
 def candidate_months(store, site, start, end):
@@ -78,6 +84,7 @@ def candidate_months(store, site, start, end):
         if low
         < (month := date(year, n, 1).isoformat()[:7])
         < min(high, today().isoformat()[:7])
+        and month >= site.month_checks_from
         and month not in evidence
     ]
 
@@ -117,12 +124,88 @@ def check_month(store, site, row, page, retrieved):
         return False
     if row["page"] != 1 or page.headers.get("x-wp-total") != "0":
         raise ParseError("empty month query without confirmed total")
-    store.db.execute(
-        "INSERT OR REPLACE INTO months VALUES(?,?,?,?)",
-        (site.key, month, page.url, retrieved),
-    )
+    if month < site.month_checks_from:
+        raise ParseError("publisher category archive incomplete for this month")
+    if site.key == "ucsantacruz":
+        store.enqueue(
+            site,
+            category_audit_url(site, month),
+            kind="category_audit",
+            series=month,
+            parent=page.url,
+            priority=20,
+        )
+    else:
+        store.db.execute(
+            "INSERT OR REPLACE INTO months VALUES(?,?,?,?)",
+            (site.key, month, page.url, retrieved),
+        )
     store.db.execute(
         "UPDATE urls SET status='done',reason='publisher confirmed zero posts' WHERE id=?",
         (row["id"],),
     )
     return True
+
+
+def check_categories(store, site, row, page, retrieved):
+    """An empty category is inconclusive when the month has unclassified posts."""
+    month, index = row["series"], row["page"]
+    primary = store.lookup(site.key, month_url(site, month))
+    if (
+        site.key != "ucsantacruz"
+        or month < site.month_checks_from
+        or not primary
+        or primary["status"] != "done"
+        or primary["reason"] != "publisher confirmed zero posts"
+        or page.url != category_audit_url(site, month, index)
+    ):
+        raise ParseError("missing or inconsistent month evidence")
+    try:
+        posts = json.loads(page.body)
+        total = int(page.headers.get("x-wp-total", ""))
+    except (ValueError, TypeError) as exc:
+        raise ParseError("invalid monthly categories response") from exc
+    start = (index - 1) * 100
+    if (
+        not isinstance(posts, list)
+        or not 0 <= start <= total
+        or len(posts) != min(100, total - start)
+        or total > 10000
+    ):
+        raise ParseError("incomplete monthly categories response")
+    untagged = 0
+    for post in posts:
+        if (
+            not isinstance(post, dict)
+            or str(post.get("date", ""))[:7] != month
+            or not isinstance(post.get("categories"), list)
+            or not all(isinstance(c, int) for c in post["categories"])
+        ):
+            raise ParseError("invalid monthly categories schema")
+        if set(post["categories"]).intersection(site.api_categories):
+            raise ParseError("category indexes disagree")
+        # ID 1 is WordPress's catch-all, called Other Stories at this paper.
+        untagged += not set(post["categories"]).difference({1})
+    if untagged:
+        reason = f"unverified month with {untagged} unclassified posts on page {index}"
+    elif start + len(posts) < total:
+        reason = "category check continued"
+        store.enqueue(
+            site,
+            category_audit_url(site, month, index + 1),
+            kind="category_audit",
+            series=month,
+            page=index + 1,
+            parent=page.url,
+            priority=20,
+        )
+    else:
+        reason = "no unclassified posts"
+        store.db.execute(
+            "INSERT OR REPLACE INTO months VALUES(?,?,?,?)",
+            (site.key, month, primary["url"], retrieved),
+        )
+    store.db.execute(
+        "UPDATE urls SET status='done',reason=? WHERE id=?", (reason, row["id"])
+    )
+    return "done"
