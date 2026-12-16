@@ -205,6 +205,27 @@ def test_require_dateline_and_permalink_agreement(db, value):
         process(db, article(day=value))
 
 
+def test_older_signed_column_uses_canonical_link_without_open_graph(db):
+    title = "Chen: Evening buses"
+    process(db, index(title))
+    p = article(title, by="Jo Chen")
+    graph = f'<meta property="og:url" content="{CAP}">'.encode()
+    link = f'<link rel="canonical" href="{CAP}">'.encode()
+    for header in [
+        b"",
+        link + link,
+        graph + graph.replace(b"transit", b"roads"),
+        link + graph.replace(b"transit", b"roads"),
+        link.replace(b"transit", b"roads"),
+    ]:
+        with pytest.raises(ParseError, match="canonical"):
+            process(db, replace(p, body=p.body.replace(graph, header)))
+    assert process(db, replace(p, body=p.body.replace(graph, link))) == "accepted"
+    a = record(db)
+    assert a["genre"] == "column" and a["published"] == "2013-01-24"
+    assert a["authors"] == ["Jo Chen"] and "archive_card_match" in a["review_flags"]
+
+
 def test_canonical_clock_host_and_section_are_checked(db):
     p = article()
     with pytest.raises(ParseError, match="clock"):

@@ -21,7 +21,6 @@ from .extract import (
     build_record,
     clean,
     individual_authors,
-    meta,
     paragraphs_from,
     source_check,
     text,
@@ -565,10 +564,20 @@ def save(store, site, row, page, retrieved):
         or not ARTICLE.fullmatch(path)
     ):
         raise ParseError("capture does not match article")
-    if meta(soup, "og:url").rstrip("/") not in {
-        original.rstrip("/"),
-        page.url.rstrip("/"),
-    }:
+    # Early issues can lack Open Graph fields. The publisher's canonical
+    # link still identifies the exact story. All declared versions must agree.
+    targets = {original.rstrip("/"), page.url.rstrip("/")}
+    canonical = soup.select("link[rel~=canonical]")
+    identity = [link.get("href", "") for link in canonical]
+    identity.extend(
+        clean(tag.get("content"))
+        for tag in soup.select('meta[property="og:url"], meta[name="og:url"]')
+    )
+    if (
+        not identity
+        or len(canonical) > 1
+        or any(value.rstrip("/") not in targets for value in identity)
+    ):
         raise ParseError("canonical URL disagrees with capture")
     articles = soup.select('#content article[id^="post-"]')
     if len(articles) != 1:
