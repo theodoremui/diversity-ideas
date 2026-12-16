@@ -536,6 +536,63 @@ def test_uncorroborated_category_endpoints_do_not_resolve_pagination(rel, url):
     assert not found.category_url and found.terminal == "no pagination evidence"
 
 
+def test_emerald_sports_columns_need_an_independent_opinion_label_or_signed_letter():
+    def piece(body, section="columns-sports", title="Jo: Our next game"):
+        return sample("uoregon", body, section, title, "Daily Emerald")
+
+    for origin in ("legacy", "sitemap"):
+        with pytest.raises(Excluded, match="sports column"):
+            extract(
+                SITES["uoregon"], piece(CONTENT), origin=origin, label="Archive search"
+            )
+    cross = piece(CONTENT)
+    cross.body = cross.body.replace(
+        b"</head>", b'<meta property="article:section" content="Opinion"></head>'
+    )
+    a = recover(cross, "uoregon")
+    assert {"columns-sports", "Opinion"} <= set(a["section_labels"])
+    title = "Letter: On the stadium vote"
+    with pytest.raises(Excluded, match="sports column"):
+        recover(piece(CONTENT, title=title), "uoregon")
+    bio = "(The writer is a former employee of the university.)"
+    signed = piece(CONTENT + f"<p>Jamie Cole</p><p>{bio}</p>", title=title)
+    b = recover(signed, "uoregon")
+    assert b["genre"] == "letter" and b["authors"] == ["Jamie Cole"]
+    assert b["byline"] == "Daily Emerald" and b["body"].endswith("Jamie Cole")
+    assert bio in b["publisher_notes"] and bio not in b["body"]
+
+
+def test_editor_named_in_emerald_headline_requires_collective_newsroom_credit():
+    title = "Letter from Editor-in-Chief Jamie Cole"
+
+    def piece(lead):
+        return sample(
+            "uoregon", f"<p>{lead}</p>" + CONTENT, "archives", title, "Daily Emerald"
+        )
+
+    with pytest.raises(Excluded):
+        recover(piece("A notice appeared in the Emerald yesterday."), "uoregon")
+    a = recover(piece("At the Emerald, we welcome our incoming readers."), "uoregon")
+    assert a["genre"] == "letter" and a["byline"] == "Daily Emerald"
+    assert a["authors"] == ["Jamie Cole"] and "author_in_headline" in a["review_flags"]
+
+
+def test_emerald_named_series_requires_a_reference_to_the_next_installment():
+    def piece(ending):
+        return sample(
+            "uoregon",
+            CONTENT + f"<p>{ending}</p>",
+            "archives",
+            "Take a Minute: The plan",
+            "Daily Emerald",
+        )
+
+    with pytest.raises(Excluded):
+        recover(piece("Take a minute to check the plans."), "uoregon")
+    a = recover(piece("Send suggestions for the next Take a Minute."), "uoregon")
+    assert a["genre"] == "column" and "archived_opinion_series" in a["review_flags"]
+
+
 def test_emerald_migrated_editor_letter_and_two_signers():
     page = sample(
         "uoregon",

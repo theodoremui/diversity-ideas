@@ -1899,6 +1899,20 @@ def migrated_heading(site, title, labels):
     return None
 
 
+EMERALD_EDITOR_HEADING = re.compile(
+    rf"(?i:Letter from (?:the )?editor[- ]in[- ]chief) ({PRINTED_NAME})"
+)
+
+
+def emerald_letter_credit(paragraphs):
+    if (
+        len(paragraphs) >= 3
+        and re.fullmatch(PRINTED_NAME, paragraphs[-2])
+        and re.fullmatch(r"\(The writer is .{8,900}\)", paragraphs[-1])
+    ):
+        return paragraphs[-2]
+
+
 def emerald_archive_genre(site, soup, title, byline, labels, canonical):
     """Use a printed format and the author's own words on migrated Emerald pages."""
     desks = {t.casefold() for t in labels}
@@ -1913,6 +1927,12 @@ def emerald_archive_genre(site, soup, title, byline, labels, canonical):
     if not node:
         return None
     body = text(node)
+    if "columns-sports" in desks:
+        if re.match(r"^Letter:\s+", title, re.IGNORECASE) and emerald_letter_credit(
+            paragraphs_from([copy(node)], site, title)
+        ):
+            return "Letters to the Editor", "signed_letter_outside_opinion_index"
+        raise Excluded("sports column outside opinion categories")
     if (
         title.casefold() == "opinion"
         and body.startswith("The main goal of the Opinion Desk")
@@ -1932,6 +1952,14 @@ def emerald_archive_genre(site, soup, title, byline, labels, canonical):
         return "Letter from the Editor", "editor_letter_and_newsroom_reference"
     if desks - {"archives", "archive"}:
         return None
+    if EMERALD_EDITOR_HEADING.fullmatch(title) and re.search(
+        r"\b(?:at (?:the )?Emerald, we|our newsroom|our editorial board)\b",
+        body,
+        re.IGNORECASE,
+    ):
+        return "Letter from the Editor", "editor_named_in_headline"
+    if title.startswith("Take a Minute:") and "the next Take a Minute" in body:
+        return "Columns", "archived_opinion_series"
     if EMERALD_BOARD.fullmatch(text(node.select_one("p > em:first-child"))):
         return "Editorials", "signed_by_editorial_board"
     if "editorial board" in body.casefold():
@@ -2136,6 +2164,14 @@ def classify(site, soup, info, title, label, origin, flags, canonical, byline):
         label = ""
         if site.key == "ucsd":
             targeted = [t for t in targeted if t.casefold() != "column"]
+    # WordPress has separate categories for Columns and columns-sports.
+    # Cross-listed articles keep the full set of category labels.
+    if (
+        site.key == "uoregon"
+        and origin in {"legacy", "sitemap"}
+        and {t.casefold() for t in targeted} == {"columns-sports"}
+    ):
+        targeted = []
     filed = targeted.copy()
     if site.key == "swarthmore" and "letters" in {t.casefold() for t in labels}:
         links = soup.select(".entry-content a[href]")
@@ -2416,6 +2452,20 @@ def build_record(
                 authors = [signed[1]]
                 flags.append("author_in_signature")
     if site.key == "uoregon" and source_matches:
+        if (
+            "editor_named_in_headline" in flags
+            and byline == "Daily Emerald"
+            and (heading := EMERALD_EDITOR_HEADING.fullmatch(title))
+        ):
+            authors = [heading[1]]
+            flags.append("author_in_headline")
+        if "signed_letter_outside_opinion_index" in flags and (
+            writer := emerald_letter_credit(paragraphs)
+        ):
+            authors = [writer]
+            publisher_notes = [*publisher_notes, paragraphs[-1]]
+            paragraphs = paragraphs[:-1]
+            flags.append("author_in_signature")
         if len(paragraphs) > 1:
             # A named editor sometimes uploaded the board's position. Keep
             # the published byline and require an actual collective credit.

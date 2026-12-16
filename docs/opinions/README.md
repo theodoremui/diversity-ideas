@@ -157,6 +157,16 @@ treats the gap as unresolved. Automated checks for empty months begin in
 November 2014, when regular coverage resumes. The generic Archives category
 alone cannot establish a post's subject.
 
+The Emerald has separate categories for
+[Columns](https://dailyemerald.com/category/columns/) and
+[sports columns](https://dailyemerald.com/category/columns-sports/).
+The latter category contained 189 posts. Six also had Opinion labels.
+A seventh was a reader letter with a printed name and a writer biography.
+The archive records its signature separately from the publishing account.
+Other supporting evidence includes a named editor in the headline of a
+newsroom letter and an explicit invitation to contribute to the next
+installment of an established opinion series.
+
 Some Oregon pages use a second article container after the opening paragraph.
 The collector joins these parts in order. A trailing line containing only a
 masked contact address moves to publisher notes. A number of 2011 attachment
