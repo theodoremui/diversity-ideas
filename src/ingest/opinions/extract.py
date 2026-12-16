@@ -2951,6 +2951,29 @@ def penn_art_credits(soup, paragraphs, names, title):
 def media_evidence(site, soup, nodes, labels, title):
     """An illustration is only decisive when there is no accompanying prose."""
     if (
+        site.key == "upenn"
+        and re.fullmatch(
+            r"Apply to be an? Opinion Columnist[!.]?", title, re.IGNORECASE
+        )
+        and any(
+            re.match(
+                r"""^\s*document\.location\s*=\s*['"]https://docs\.google\.com/forms/""",
+                script.get_text(),
+            )
+            for node in nodes
+            for script in node.select("script")
+        )
+    ):
+        return "application form"
+    if (
+        site.key == "utaustin"
+        and re.search(r"\bin (?:four|4) pictures[.!]?$", title, re.IGNORECASE)
+        and soup.select_one(
+            '.sno-story-wrap img.feature-image[src*="/wp-content/uploads/"]'
+        )
+    ):
+        return "picture panel"
+    if (
         site.key == "ucsd"
         and re.fullmatch(
             r"Week of \d{1,2}/\d{1,2}[-–]\d{1,2}/\d{1,2}", title, re.IGNORECASE

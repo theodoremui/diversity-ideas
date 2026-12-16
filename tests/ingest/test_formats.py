@@ -3,9 +3,45 @@
 import pytest
 from test_extract import CONTENT, article
 
-from src.ingest.opinions.extract import Excluded, extract
+from src.ingest.opinions.extract import Excluded, ParseError, extract
 from src.ingest.opinions.formats import media_only
 from src.ingest.opinions.sites import SITES
+
+
+@pytest.mark.parametrize(
+    ("key", "headline", "teaser", "evidence", "reason"),
+    [
+        (
+            "upenn",
+            "Apply to be an Opinion Columnist!",
+            "<p>Redirecting …</p>",
+            "<script>document.location = 'https://docs.google.com/forms/example'</script>",
+            "application redirect",
+        ),
+        (
+            "utaustin",
+            "Campus life in four pictures",
+            "<p>An overview.</p>",
+            '<div class="sno-story-wrap"><img class="feature-image" src="/wp-content/uploads/panel.png"></div>',
+            "picture panel",
+        ),
+    ],
+)
+def test_non_articles_require_an_identifiable_form_or_image(
+    key, headline, teaser, evidence, reason
+):
+    def read(body):
+        page = article(key, contents=body)
+        page.body = page.body.replace(
+            b"Editorial: Support the garden", headline.encode()
+        )
+        return extract(SITES[key], page)
+
+    with pytest.raises(Excluded, match=reason):
+        read(teaser + evidence)
+    with pytest.raises(ParseError, match="missing"):
+        read(teaser)
+    assert "Students voted" in read(teaser + evidence + CONTENT)["body"]
 
 
 @pytest.mark.parametrize(

@@ -22,6 +22,19 @@ def media_only(key, title, labels, medium, paragraphs, notes):
         return ""
     first = paragraphs[0] if paragraphs else ""
     single = len(paragraphs) == 1
+    if (
+        key == "upenn"
+        and medium == "application form"
+        and single
+        and re.fullmatch(r"Redirecting\s*(?:…|\.{3})", first)
+    ):
+        return "columnist application redirect without article"
+    if (
+        key == "utaustin"
+        and medium == "picture panel"
+        and paragraphs == ["An overview."]
+    ):
+        return "picture panel without article prose"
     if key == "ucdavis" and single:
         if re.fullmatch(
             r"Disclaimer: The views and opinions expressed by individual cartoonists "
