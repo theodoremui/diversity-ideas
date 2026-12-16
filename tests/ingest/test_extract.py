@@ -152,6 +152,17 @@ def test_missing_body(school):
         extract(SITES[school], article(school, contents="<p>ADVERTISEMENT</p>"))
 
 
+def test_emerald_modal_photo_omits_the_other_story_preview():
+    modal = """<div class="sfiphotowrap modal-photo"><img src="/pic">
+        <div class="photocaption"><p>The museum has a new meeting place …</p></div>
+        </div>"""
+    a = extract(SITES["uoregon"], article("uoregon", contents=CONTENT + modal))
+    assert a["paragraphs"] == [START, END] and a["source_matches"]
+    assert "possibly_truncated" not in a["review_flags"]
+    with pytest.raises(ParseError, match="missing or truncated"):
+        extract(SITES["uoregon"], article("uoregon", contents=modal))
+
+
 def test_metadata_and_url_precision():
     site = SITES["cornell"]
     a = extract(

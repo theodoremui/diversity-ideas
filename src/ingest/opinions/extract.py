@@ -2018,6 +2018,12 @@ def paragraphs_from(nodes, site, title=""):
         for remove in node.select(REMOVE):
             remove.decompose()
         if site.key == "uoregon":
+            # In the older SNO layout a popup can carry an unrelated
+            # 50-word preview in a paragraph after the entire column.
+            for photo in node.select(
+                ".sfiphotowrap.modal-photo:has(img) .photocaption"
+            ):
+                photo.decompose()
             for mail in node.select(".gmail_quote, .gmail_signature"):
                 mail.decompose()
             for box in node.select(".vw-infobox"):
