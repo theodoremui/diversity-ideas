@@ -99,6 +99,32 @@ def test_historical_phoenix_requires_both_title_and_footer():
             from_legacy(SITES["swarthmore"], row | change, "archive", 1)
 
 
+def test_yale_brief_reflection_requires_signed_response():
+    row = original("yale")
+    title = "9/11 Reflection: Robin Smith"
+    prose = "I still remember how we gathered together in the courtyard."
+    row["title"] = title
+    row["body"] = (
+        f"{title}\n{title}\nRobin Smith\n9:15 am, Feb 23, 2019\n{prose}\n"
+        "Robin Smith Professor of Art\nMost Read\nTweets by yaledailynews"
+    )
+    a = from_legacy(SITES["yale"], row, "archive", 1)
+    assert a["paragraphs"][0] == prose
+    assert {"short", "legacy_only"}.issubset(a["review_flags"])
+    for before, after in [
+        ("Robin Smith Professor", "Another Author Professor"),
+        ("Professor", "Photograph"),
+        ("I still", "Click here to see how I still"),
+    ]:
+        with pytest.raises(ValueError, match="insufficient historical prose"):
+            from_legacy(
+                SITES["yale"],
+                row | {"body": row["body"].replace(before, after)},
+                "archive",
+                1,
+            )
+
+
 def test_historical_rejects_unverified_dates_and_permissions():
     row = original("yale")
     row["body"] = row["body"].replace("Feb 23", "Feb 01")

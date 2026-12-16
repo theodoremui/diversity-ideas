@@ -25,7 +25,7 @@ from .sites import SITES, year_month_day
 from .store import digest, pack, space
 
 SUPPORTED = ("yale", "ucsb", "ucsantacruz", "swarthmore")
-RECOVERY_REVISION = {"ucsb": "v3", "yale": "v2"}
+RECOVERY_REVISION = {"ucsb": "v3", "yale": "v3"}
 ROLE = re.compile(
     r"(?:& )?(?:Staff|Guest|Contributing) (?:Columnist|Reporter|Photographer|Producer|Writer)s?"
     r"(?: & (?:Staff|Guest|Contributing) (?:Columnist|Reporter|Writer)s?)?",
@@ -110,7 +110,23 @@ def from_legacy(site, row, filename, ordinal):
         ):
             raise ParseError("only print credit and disclaimer")
     check_written_format(site, [site.section], body)
-    if NON_TEXT.match(title) or len(" ".join(body).split()) < 40:
+    # The dated Yale reflections include short personal responses. Distinguish
+    # these from a link or credit by requiring a sentence and a signed role.
+    signed_reflection = (
+        site.key == "yale"
+        and title in {f"9/11 Reflection: {byline}", f"9/11 Reflections: {byline}"}
+        and len(body) == 2
+        and len(body[0].split()) >= 10
+        and body[0].endswith((".", "!", "?"))
+        and not body[0].casefold().startswith(("click here", "read more"))
+        and body[1].startswith(byline + " ")
+        and re.search(
+            r"\b(?:Professor|Lecturer|Student|Dean)\b", body[1][len(byline) :]
+        )
+    )
+    if NON_TEXT.match(title) or (
+        len(" ".join(body).split()) < 40 and not signed_reflection
+    ):
         raise ParseError("insufficient historical prose")
     evidence["url"] = when
     record = build_record(
