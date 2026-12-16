@@ -193,7 +193,12 @@ papers:
     sections:
       /category/opinions/: Opinion
       /category/opinions/editorials/: Editorials
-    api_categories: {28: Opinion, 11410: Editorials}
+      /category/op-ed/: Op-Ed
+      /category/review-2/letters/: Letters
+    api_categories: {28: Opinion, 11410: Editorials, 27: Op-Ed, 4110: Letters}
+    archive_search:
+      post_title: [Open Letter, Letter to the Editor, Letter from, Op-ed]
+      post_content: [Dear Editor, Dear Editors]
     # The board's WordPress account also published non-editorial posts.
     # Verify the actual byline and opinion evidence on each candidate page.
     editorial_index: {author: 520, tags: [175, 6452]}
@@ -345,8 +350,24 @@ papers:
       - /2010/01/19/a-s-council-should-value-lives-over-rules/
       - /2018/10/14/letter-editor-stem-majors-ucsd-need-vote-support-university-community/
       - /2026/11/30/lowering-the-drinking-age-would-make-college-campuses-safer/
-    sections: {/category/opinion/: Opinion}
-    api_categories: {8: Opinion}
+    sections:
+      /category/opinion/: Opinion
+      /category/editorials/: Editorials
+      /category/op-ed/: Op-Ed
+      /category/op-ed/community-statements/: Community Statements
+      /category/letter-from-the-editor/: Letter from the Editor
+      /category/letters-to-the-editor/: Letters to the Editor
+    api_categories:
+      8: Opinion
+      44: Editorials
+      48: Op-Ed
+      7498: Community Statements
+      7829: Letter from the Editor
+      8091: Letters to the Editor
+    # News and Uncategorized contain many signed letters after a migration.
+    archive_search:
+      post_title: [Letter to the Editor, Guest Commentary, Guest Column, "Opinion:", "Editorial:", Open Letter]
+      post_content: [Dear Editor, To the Editor, To the Editors, Guardian Editorial Board, my column, opinion editor]
   uoregon:
     archive: https://oregonnews.uoregon.edu/lccn/2004260239/
     name: Daily Emerald

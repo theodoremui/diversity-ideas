@@ -124,6 +124,12 @@ def candidate_months(store, site, start, end):
     if site.access != "full" or not site.api_categories:
         return []
     db = store.db
+    if db.execute(
+        """SELECT 1 FROM urls WHERE school=? AND kind='archive_query'
+           AND status!='done' LIMIT 1""",
+        (site.key,),
+    ).fetchone():
+        return []
     pages = db.execute(
         """SELECT kind,series,status,reason FROM urls WHERE school=?
                  AND (kind='api' OR (kind='listing' AND series=?)) AND status!='excluded'""",

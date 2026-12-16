@@ -254,6 +254,100 @@ def wordpress(site, page, index):
     return result
 
 
+def archive_queries(site):
+    """Metadata-only searches for articles filed outside the opinion section."""
+    if site.access != "full" or not site.archive_search:
+        return {}
+    queries = {
+        f"{field}/{phrase}": {"search": f'"{phrase}"', "search_columns[]": field}
+        for field, phrases in site.archive_search.items()
+        for phrase in phrases
+    }
+    if site.key == "ucsd":
+        # In these issues even roundtables with signed opinion editors are
+        # filed under News. The migration left titles without a section prefix.
+        queries["2010 migration"] = {"before": "2010-09-01T00:00:00"}
+    return queries
+
+
+def archive_query_url(site, series, index=1):
+    params = archive_queries(site).get(series)
+    if not params or index < 1:
+        raise ValueError("unsupported archive search")
+    params.update(
+        {
+            "per_page": 100,
+            "page": index,
+            "_fields": "link,date,categories,modified_gmt",
+            "after": "2009-12-31T23:59:59",
+        }
+    )
+    params.setdefault("before", "2027-01-01T00:00:00")
+    return f"{site.base}/wp-json/wp/v2/posts?{urlencode(params)}"
+
+
+def archive_query(site, page, series, index):
+    if page.url != archive_query_url(site, series, index):
+        raise ParseError("archive search redirected")
+    try:
+        rows = json.loads(page.body)
+        total = int(page.headers.get("x-wp-total", ""))
+        pages = int(page.headers.get("x-wp-totalpages", ""))
+    except (ValueError, TypeError) as exc:
+        raise ParseError("invalid archive search results") from exc
+    offset = (index - 1) * 100
+    if (
+        not isinstance(rows, list)
+        or not rows
+        or total > 5000
+        or pages != (total + 99) // 100
+        or len(rows) != min(total - offset, 100)
+    ):
+        raise ParseError("empty or incomplete archive search")
+    result = Listing(inspected=len(rows))
+    seen = set()
+    for row in rows:
+        if (
+            not isinstance(row, dict)
+            or not isinstance(row.get("link"), str)
+            or not site.is_article(row["link"])
+            or not isinstance(row.get("date"), str)
+            or not isinstance(row.get("modified_gmt"), str)
+            or not isinstance(row.get("categories"), list)
+            or not all(type(x) is int and x > 0 for x in row["categories"])
+        ):
+            raise ParseError("changed archive search schema")
+        url = site.url(row["link"])
+        date = parsed_date(row["date"], site)
+        until = "2010-09-01" if series == "2010 migration" else "2027-01-01"
+        if (
+            url in seen
+            or len(date) != 10
+            or not "2010-01-01" <= date < until
+            or date != year_month_day(url)
+        ):
+            raise ParseError("inconsistent archive search results")
+        seen.add(url)
+        categories = row["categories"]
+        sections = [
+            site.api_categories[c] for c in categories if c in site.api_categories
+        ]
+        # Even an exact phrase match may be a news story quoting an editorial.
+        # Keep the link for reconciliation, and require the actual page to qualify.
+        result.links.append(
+            Link(
+                row["link"],
+                sections[-1] if sections else "Archive search",
+                row["modified_gmt"] + "Z" if row["modified_gmt"] else "",
+            )
+        )
+    if pages > index:
+        result.next_url = archive_query_url(site, series, index + 1)
+    else:
+        result.terminal = "archive search complete"
+    return result
+
+
 def editorial_index_url(site, index, kind):
     """Targeted WordPress metadata for migrated posts outside Opinion."""
     if site.access != "full" or not site.editorial_index:
@@ -849,6 +943,8 @@ def discover(site: Site, page: Page, row, start):
         return aggie_essays(site, page)
     if kind == "migrated":
         return migrated_index(site, page, row["series"])
+    if kind == "archive_query":
+        return archive_query(site, page, row["series"], row["page"])
     if kind in {"editorial_index", "editorial_signature"}:
         return editorial_index(site, page, row["page"], kind)
     if kind == "letters":

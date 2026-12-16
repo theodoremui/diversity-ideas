@@ -525,6 +525,89 @@ def guardian_signatures(paragraphs, title):
     return []
 
 
+GUARDIAN_GREETING = re.compile(
+    r"^(?:Dear (?:Guardian )?Editors?|To the Editors?)[,:](?:\s|$)", re.IGNORECASE
+)
+
+
+def guardian_letter_authors(paragraphs):
+    """Find the signatures of one or more letters printed on the same page."""
+    if not paragraphs or not GUARDIAN_GREETING.match(paragraphs[0]):
+        return [], False
+    names = []
+    students = 0
+    for i, line in enumerate(paragraphs):
+        if i and paragraphs[i - 1] in {"Yours sincerely,", "Sincerely,"}:
+            line = "Sincerely, " + line
+        match = re.fullmatch(
+            rf"(?:[—–-]\s*|(?:Yours sincerely|Sincerely),\s+)({PRINTED_NAME}?)"
+            r"(?:,? ((?:Freshman|Sophomore|Junior|Senior|Graduate student|PhD student)\b.*))?",
+            line,
+        )
+        if not match:
+            continue
+        names.append(match[1])
+        role = match[2] or (paragraphs[i + 1] if i + 1 < len(paragraphs) else "")
+        if STUDENT_BIO.match(role) or re.match(r"^PhD student\b", role):
+            students += 1
+    letters = sum(bool(GUARDIAN_GREETING.match(p)) for p in paragraphs)
+    return unique(names), bool(names) and students == len(names) == letters
+
+
+def guardian_archive_genre(site, soup, title, labels):
+    """Require the publisher's own heading, sign-off or statement of genre."""
+    if any(
+        x.casefold() in {"arts & entertainment", "sports", "science", "lifestyle"}
+        for x in labels
+    ):
+        return None
+    if LETTER_HEADING.match(title):
+        return "Open Letter" if re.search(
+            "open letter", title, re.IGNORECASE
+        ) else "Letter to the Editor", "classified_by_headline"
+    if match := re.match(
+        r"^(Editorial|Opinion|Op-Ed|Guest Column|Guest Commentary)\s*:",
+        title,
+        re.IGNORECASE,
+    ):
+        return match[1], "classified_by_headline"
+    node = next((n for sel in site.body if (n := soup.select_one(sel))), None)
+    if not node:
+        return None
+    paragraphs = [
+        p for t in node.select(":scope > p, :scope > address") if (p := text(t))
+    ]
+    if not paragraphs:
+        return None
+    if GUARDIAN_GREETING.match(paragraphs[0]):
+        if guardian_letter_authors(paragraphs)[0] or any(
+            re.match(r"^[—–-]\s*\S", p) for p in paragraphs[-4:]
+        ):
+            return "Letter to the Editor", "signed_letter_outside_opinion_index"
+        raise ParseError("letter salutation without confirmed signature")
+    if len(guardian_signatures(paragraphs, title)) >= 2 and any(
+        re.fullmatch(r"(?:Associate |Senior )?Opinion Editor", p) for p in paragraphs
+    ):
+        return "Debate", "signed_opinion_roundtable"
+    if re.fullmatch(
+        r"[—–-]?\s*(?:The )?(?:UCSD )?Guardian Editorial Board",
+        paragraphs[-1],
+        re.IGNORECASE,
+    ):
+        return "Editorials", "signed_by_editorial_board"
+    if any(
+        re.search(
+            r"\b(?:(?:I (?:write|am writing|started writing)|I['’]m writing) this column"
+            r"|(?:writing|reemergence of|last installment of) my column)\b",
+            p,
+            re.IGNORECASE,
+        )
+        for p in paragraphs[:3] + paragraphs[-2:]
+    ):
+        return "Column", "classified_by_self_description"
+    return None
+
+
 def check_aggie_image(site, soup, title, url):
     """Some Aggie posts have a headline, image and at most an artist credit."""
     article = soup.select_one("article")
@@ -1640,6 +1723,26 @@ def classify(site, soup, info, title, label, origin, flags, canonical, byline):
         for x in labels
         if OPINION.search(x) or x.lower() in {v.lower() for v in site.sections.values()}
     ]
+    if site.key in {"ucsd", "swarthmore"} and label == "Archive search":
+        # An all-desk search result does not establish its own section.
+        label = ""
+        if site.key == "ucsd":
+            targeted = [t for t in targeted if t.casefold() != "column"]
+    filed = targeted.copy()
+    if site.key == "swarthmore" and "letters" in {t.casefold() for t in labels}:
+        links = soup.select(".entry-content a[href]")
+        if (
+            len(links) >= 10
+            and sum(
+                bool(re.search(r"jerseys?|wholesale", a["href"], re.IGNORECASE))
+                for a in links
+            )
+            >= 3
+            and re.search(
+                r"\bbetting\b", text(soup.select_one(".entry-content")), re.IGNORECASE
+            )
+        ):
+            raise Excluded("commercial link spam in migrated letters archive")
     if site.key == "uoregon" and label == "Editor's Note":
         if byline.casefold() == "ethos" or any(t.casefold() == "ethos" for t in labels):
             raise Excluded("Ethos magazine outside newspaper scope")
@@ -1685,6 +1788,26 @@ def classify(site, soup, info, title, label, origin, flags, canonical, byline):
         # The search index spans every desk. Its title is never a section.
         label = ""
     if not targeted and origin in {"legacy", "sitemap"}:
+        if site.key == "ucsd":
+            if evidence := guardian_archive_genre(site, soup, title, labels):
+                sub, flag = evidence
+                flags.append(flag)
+                section = next(iter(labels), "Uncategorized")
+                return section, sub, unique([*labels, section, sub])
+            if not label:
+                raise Excluded("no opinion evidence in publisher archive search")
+        if (
+            site.key == "swarthmore"
+            and "voices" in {x.casefold() for x in labels}
+            and LETTER_HEADING.match(title)
+        ):
+            sub = (
+                "Open Letter"
+                if re.search("open letter", title, re.IGNORECASE)
+                else "Letter to the Editor"
+            )
+            flags.append("classified_by_headline")
+            return labels[0], sub, unique([*labels, sub])
         if site.key == "ucsantacruz" and re.match(
             r"^Correction\s*:", title, re.IGNORECASE
         ):
@@ -1766,6 +1889,12 @@ def classify(site, soup, info, title, label, origin, flags, canonical, byline):
     )
     if site.key == "cornell" and "Uncategorized" in labels:
         section = "Uncategorized"
+    if (
+        site.key in {"ucsd", "swarthmore"}
+        and filed
+        and not any(x.casefold() in {"opinion", "opinions"} for x in filed)
+    ):
+        section = filed[0]
     if "board_byline_outside_opinion_index" in flags:
         section = next(
             (x for x in labels if x.casefold() in {"elections", "other stories"}),
@@ -1782,7 +1911,13 @@ def classify(site, soup, info, title, label, origin, flags, canonical, byline):
         ),
         "",
     )
-    if not sub and label.lower() != section.lower():
+    if site.key in {"ucsd", "swarthmore"} and section == sub:
+        sub = ""
+    if (
+        not sub
+        and label.lower() != section.lower()
+        and not (site.key in {"ucsd", "swarthmore"} and label == site.section)
+    ):
         sub = label
     return section, sub, unique(labels + [label])
 
@@ -1863,6 +1998,19 @@ def build_record(
     ):
         authors = signed
         flags.append("author_in_signature")
+    if (
+        site.key == "ucsd"
+        and source_matches
+        and (not byline or byline == "Guardian Staff")
+    ):
+        signers, students = guardian_letter_authors(paragraphs)
+        if signers:
+            authors = signers
+            flags.append("author_in_signature")
+            if students:
+                flags.append("student_signatures")
+            if not subsection and section in {"Opinion", "News", "Uncategorized"}:
+                subsection = "Letter to the Editor"
     if (
         site.key == "ucsd"
         and not byline

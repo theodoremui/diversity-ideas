@@ -1,0 +1,221 @@
+"""Opinion labels lost in migrations. Synthetic local pages only."""
+
+import json
+from dataclasses import replace
+
+import pytest
+from test_extract import CONTENT, article
+
+from src.ingest.opinions.crawl import process_page, seed
+from src.ingest.opinions.discover import archive_query, archive_query_url
+from src.ingest.opinions.extract import Excluded, ParseError, extract
+from src.ingest.opinions.http import Page
+from src.ingest.opinions.sites import SITES
+from src.ingest.opinions.store import Store
+
+
+def sample(key, body, section="News", title="Support our garden", author=""):
+    page = article(
+        key,
+        contents=body,
+        author=author,
+        head=f'<meta property="article:section" content="{section}">',
+    )
+    page.body = page.body.replace(b"Editorial: Support the garden", title.encode())
+    return page
+
+
+def recover(page, key="ucsd"):
+    return extract(SITES[key], page, origin="sitemap", label="Archive search")
+
+
+def test_four_guardian_letters_under_one_heading():
+    body = "".join(
+        f"<p>Dear Editor,</p>{CONTENT}<p>— {name}</p><p>{status}</p>"
+        for name, status in [
+            ("Kai Brown", "Senior, Garden College"),
+            ("Lee Young", "Junior"),
+            ("May Allen", "Alumna"),
+            ("Kim Hill", "PhD student, history"),
+        ]
+    )
+    a = recover(sample("ucsd", body))
+    assert a["section"] == "News" and a["genre"] == "letter"
+    assert a["subsection"] == "Letter to the Editor"
+    assert a["authors"] == ["Kai Brown", "Lee Young", "May Allen", "Kim Hill"]
+    assert a["author_type"] == "unknown"
+    assert a["source_matches"] and a["paragraphs"].count("Dear Editor,") == 4
+    assert "author_in_signature" in a["review_flags"]
+    assert "signed_letter_outside_opinion_index" in a["review_flags"]
+    assert (
+        "Archive search" not in a["section_labels"]
+        and "Opinion" not in a["section_labels"]
+    )
+
+
+@pytest.mark.parametrize(
+    "closing",
+    [
+        "<p>—Lee Smith</p><p>Junior</p>",
+        "<p>— Lee Smith Junior, Garden College</p>",
+        "<p>Yours sincerely,<br>Lee Smith<br>Junior</p>",
+    ],
+)
+def test_guardian_recorded_account_and_letter_writer(closing):
+    page = sample(
+        "ucsd",
+        "<p>Dear Editor,</p>" + CONTENT + closing,
+        "Uncategorized",
+        author="Guardian Staff",
+    )
+    a = recover(page)
+    assert a["section"] == "Uncategorized" and a["byline"] == "Guardian Staff"
+    assert a["authors"] == ["Lee Smith"] and a["author_type"] == "student"
+
+
+def test_search_phrase_or_generic_staff_byline_is_insufficient():
+    page = sample(
+        "ucsd",
+        CONTENT
+        + "<p>Students referred to the editor and the Guardian Editorial Board.</p>",
+        author="Guardian Staff",
+    )
+    with pytest.raises(Excluded, match="no opinion evidence"):
+        recover(page)
+    with pytest.raises(ParseError, match="signature"):
+        recover(sample("ucsd", "<p>Dear Editor,</p>" + CONTENT))
+    with pytest.raises(Excluded):
+        recover(
+            sample(
+                "ucsd", "<p>Writing my column about food.</p>" + CONTENT, "Lifestyle"
+            )
+        )
+    a = recover(sample("ucsd", "<p>I am writing this column today.</p>" + CONTENT))
+    assert a["genre"] == "column" and a["section"] == "News"
+
+
+def test_signed_roundtable_requires_an_opinion_editor():
+    body = (
+        CONTENT
+        + "<p>— Ali Lane</p><p>Associate Opinion Editor</p>"
+        + CONTENT
+        + "<p>— Kim Finch</p><p>Staff Writer</p>"
+    )
+    a = recover(sample("ucsd", body))
+    assert a["section"] == "News" and a["genre"] == "debate"
+    assert a["authors"] == ["Ali Lane", "Kim Finch"]
+    with pytest.raises(Excluded):
+        recover(sample("ucsd", body.replace("Opinion Editor", "News Editor")))
+
+
+def test_phoenix_voices_requires_published_letter_heading():
+    for title, valid in [
+        ("An Open Letter to Our Community", True),
+        ("University replies to open letter", False),
+    ]:
+        p = sample("swarthmore", CONTENT, "Voices", title, "School Group")
+        if valid:
+            a = recover(p, "swarthmore")
+            assert a["genre"] == "open_letter" and a["section"] == "Voices"
+        else:
+            with pytest.raises(Excluded):
+                recover(p, "swarthmore")
+
+
+def test_phoenix_letters_reject_commercial_link_spam():
+    links = '<a href="https://example.org/wholesale/">sales</a>' * 12
+    with pytest.raises(Excluded, match="commercial link spam"):
+        recover(
+            sample("swarthmore", f"<p>Sports betting {links}</p>" + CONTENT, "Letters"),
+            "swarthmore",
+        )
+    assert (
+        recover(sample("swarthmore", CONTENT, "Letters"), "swarthmore")["genre"]
+        == "letter"
+    )
+
+
+def test_category_search_wider_than_primary_desk():
+    for key, labels in [
+        ("ucsd", ["Editorials", "Letters to the Editor", "Community Statements"]),
+        ("swarthmore", ["Letters", "Op-Ed"]),
+    ]:
+        site = SITES[key]
+        for label in labels:
+            assert (
+                label in site.sections.values()
+                and label in site.api_categories.values()
+            )
+            page = sample(key, CONTENT, label)
+            a = extract(site, page, label=label)
+            assert a["section"] == label and a["source_matches"]
+
+
+def test_field_limited_archive_search_pagination_and_closed_dates(tmp_path):
+    site = SITES["ucsd"]
+    query = "2010 migration"
+    url = archive_query_url(site, query)
+    other = archive_query_url(site, "post_content/Dear Editor")
+    assert "_fields=link%2Cdate%2Ccategories%2Cmodified_gmt" in other
+    assert "search=%22Dear+Editor%22" in other and "before=2010-09-01" in url
+    with pytest.raises(ValueError):
+        archive_query_url(replace(site, access="metadata"), query)
+    with pytest.raises(ValueError):
+        archive_query_url(site, "other")
+
+    def rows(first, count):
+        return [
+            {
+                "link": site.url(f"/2010/02/17/story-{n}/"),
+                "date": "2010-02-17T03:00:00",
+                "modified_gmt": "2010-02-18T16:00:00",
+                "categories": [7],
+            }
+            for n in range(first, first + count)
+        ]
+
+    headers = {"x-wp-total": "101", "x-wp-totalpages": "2"}
+    with Store(tmp_path) as store:
+        seed(store, site, 2010, 2026)
+        first = store.lookup(site.key, url)
+        assert first["kind"] == "archive_query"
+        assert (
+            process_page(
+                store,
+                site,
+                first,
+                Page(url, 200, json.dumps(rows(1, 100)).encode(), headers),
+                2010,
+                2026,
+            )
+            == "done"
+        )
+        article_row = store.lookup(site.key, rows(1, 1)[0]["link"])
+        assert (
+            article_row["priority"] == 14 and article_row["section"] == "Archive search"
+        )
+        next_url = archive_query_url(site, query, 2)
+        next_row = store.lookup(site.key, next_url)
+        assert next_row["page"] == 2 and next_row["series"] == query
+        assert (
+            process_page(
+                store,
+                site,
+                next_row,
+                Page(next_url, 200, json.dumps(rows(101, 1)).encode(), headers),
+                2010,
+                2026,
+            )
+            == "done"
+        )
+    for data in [
+        [],
+        rows(1, 1),
+        rows(1, 50) * 2,
+        rows(1, 99) + [{}],
+        rows(1, 99) + [rows(100, 1)[0] | {"date": "2011-02-17"}],
+    ]:
+        with pytest.raises(ParseError):
+            archive_query(
+                site, Page(url, 200, json.dumps(data).encode(), headers), query, 1
+            )

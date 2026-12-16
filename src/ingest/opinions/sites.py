@@ -53,6 +53,7 @@ class Site:
     pilot: tuple[str, ...] = ()
     api_categories: dict[int, str] = field(default_factory=dict)
     editorial_index: dict = field(default_factory=dict)
+    archive_search: dict[str, list[str]] = field(default_factory=dict)
     rendered_batch: int = 0
     path: str = DEFAULT_PATH
     sitemap: str = ""
@@ -177,6 +178,18 @@ def load_sites() -> dict[str, Site]:
             raise ValueError(f"Invalid pilot URL for {key}")
         if site.month_checks_from:
             date.fromisoformat(site.month_checks_from + "-01")
+        if site.archive_search and (
+            site.access != "full"
+            or site.key not in {"ucsd", "swarthmore"}
+            or not site.api_categories
+            or any(
+                column not in {"post_title", "post_content"}
+                or not isinstance(phrases, list)
+                or not all(isinstance(p, str) and p and '"' not in p for p in phrases)
+                for column, phrases in site.archive_search.items()
+            )
+        ):
+            raise ValueError(f"Invalid archive search for {key}")
         sites[key] = site
     return sites
 

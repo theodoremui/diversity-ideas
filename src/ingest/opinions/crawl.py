@@ -10,6 +10,8 @@ from .discover import (
     CARD_DATES,
     MIGRATED_PHRASES,
     aggie_edition,
+    archive_queries,
+    archive_query_url,
     discover,
     editorial_index_url,
     letter_index_url,
@@ -49,6 +51,8 @@ def pilot_version(site):
     if not fields["editorial_index"]:
         # Preserve earlier pilot evidence for papers with unchanged settings.
         del fields["editorial_index"]
+    if not fields["archive_search"]:
+        del fields["archive_search"]
     return VERSION + "-" + digest(json.dumps(fields, sort_keys=True))[:16]
 
 
@@ -169,6 +173,19 @@ def seed(store, site, start, end, incremental=False):
                 priority=0 if site.key in {"ucr", "ucsb"} else 1,
                 refresh=incremental,
             )
+        if site.archive_search and site.access == "full":
+            for query in archive_queries(site):
+                if query == "2010 migration" and not start <= 2010 <= end:
+                    continue
+                store.enqueue(
+                    site,
+                    archive_query_url(site, query),
+                    kind="archive_query",
+                    series=query,
+                    parent="config",
+                    priority=2,
+                    refresh=incremental and query != "2010 migration",
+                )
         if site.editorial_index and site.access == "full":
             indexes = ["editorial_index"]
             if site.key == "swarthmore":
@@ -458,6 +475,7 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
                 "letters": 14,
                 "migrated": 14,
                 "sun_archive": 14,
+                "archive_query": 14,
                 "editorial_index": 14,
                 "editorial_signature": 14,
             }.get(row["kind"], 10)

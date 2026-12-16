@@ -308,6 +308,7 @@ class Store:
                     in {
                         "publisher section outside opinion",
                         "opinion classification unverified",
+                        "no opinion evidence in publisher archive search",
                     }
                     and status == "queued"
                 ):
