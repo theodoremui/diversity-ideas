@@ -12,6 +12,7 @@ from src.ingest.opinions.crawl import process_page
 from src.ingest.opinions.extract import Excluded, ParseError
 from src.ingest.opinions.print_sections import (
     CONTINUATION,
+    LATER_WEB_DATE,
     PLACEMENT,
     PROOF,
     TITLE_ONLY,
@@ -67,14 +68,14 @@ def result(body=TEXT, large=True, heading=TITLE):
     )
 
 
-def stage(store, page, *, conflict=False):
+def stage(store, page, *, conflict=False, issue_date=DATE):
     with store.change():
         store.enqueue(SITE, page.url, section="Archive search", priority=14)
         store.note(
             "ucsd",
             CATEGORY,
             ISSUE,
-            json.dumps({"catalog_date": DATE, "date_conflict": conflict}),
+            json.dumps({"catalog_date": issue_date, "date_conflict": conflict}),
         )
     return store.lookup("ucsd", page.url)
 
@@ -201,6 +202,50 @@ def test_print_jump_needs_an_opinion_opening_and_a_substantial_later_match(tmp_p
         assert a["body"] == text and CONTINUATION in a["review_flags"]
         assert (
             process_page(store, SITE, row, page, 2010, 2026, retrieved=CHECKED)
+            == "accepted"
+        )
+        duplicate_index(store)
+
+
+def test_earlier_print_issue_never_replaces_the_publication_date(tmp_path):
+    web = web_page("Uncategorized")
+    text = " ".join(f"term{i}" for i in range(155))
+    web.body = web.body.replace(TEXT.encode(), text.encode())
+    issue_day = "2018-04-16"
+    proof = match_page(
+        issue=ISSUE,
+        document=ISSUE + "/_1.pdf",
+        document_sha256=digest("file"),
+        checked=CHECKED,
+        day=issue_day,
+        web_day=DATE,
+        page=4,
+        heading="opinion",
+        top_fraction=0.05,
+        type_size=52,
+        words=tokens(TITLE + " " + text),
+        large_words=tokens(TITLE),
+        title=TITLE,
+        body=text,
+    )
+    with Store(tmp_path) as store:
+        row = stage(store, web, issue_date=issue_day)
+        for change in (
+            {"web_day": ""},
+            {"web_day": "2018-04-18"},
+            {"prominent_title": False},
+            {"matching_shingles": 110},
+            {"web_shingles": 0, "matching_shingles": 0},
+        ):
+            with pytest.raises(ParseError), store.change():
+                from_print(
+                    store, SITE, row, web, CHECKED, placement=replace(proof, **change)
+                )
+        with store.change():
+            a = from_print(store, SITE, row, web, CHECKED, placement=proof)
+        assert a["published"] == DATE and LATER_WEB_DATE in a["review_flags"]
+        assert (
+            process_page(store, SITE, row, web, 2010, 2026, retrieved=CHECKED)
             == "accepted"
         )
         duplicate_index(store)

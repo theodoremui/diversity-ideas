@@ -8,6 +8,7 @@ import json
 import re
 import unicodedata
 from dataclasses import asdict, dataclass
+from datetime import date, timedelta
 
 from bs4 import BeautifulSoup
 
@@ -20,6 +21,7 @@ PLACEMENT = "Guardian print placement"
 PROOF = "print_opinion_page"
 TITLE_ONLY = "print_headline_only"
 CONTINUATION = "print_continuation"
+LATER_WEB_DATE = "print_precedes_web_date"
 
 
 def tokens(value):
@@ -48,6 +50,7 @@ class Placement:
     prominent_title: bool
     continuation_page: int = 0
     continuation_shingles: int = 0
+    web_day: str = ""
 
     def verify(self, db, article, desk):
         """A label from print must identify the same piece in the same issue."""
@@ -73,11 +76,24 @@ class Placement:
         ):
             raise ParseError("unverified Guardian Opinion page")
         title = "".join(tokens(article["title"]))
+        # Preserve both dates. A next-day web posting requires an
+        # independently dated URL and an exceptionally close text match.
+        if self.web_day and not (
+            self.web_day
+            == (date.fromisoformat(self.day) + timedelta(days=1)).isoformat()
+            and desk == "Uncategorized"
+            and self.prominent_title
+            and len(title) >= 20
+            and self.type_size >= 30
+            and self.matching_shingles >= max(100, 0.90 * self.web_shingles)
+        ):
+            raise ParseError("weak Guardian evidence for later web date")
+        published = self.web_day or self.day
         if (
             article["institution"] != "ucsd"
             or not article["source_matches"]
-            or year_month_day(article["canonical_url"]) != self.day
-            or article["published"] != self.day
+            or year_month_day(article["canonical_url"]) != published
+            or article["published"] != published
             or digest(title) != self.title_sha256
             or len(title) < 12
             or desk not in {"Uncategorized", "Lifestyle", "News"}
@@ -135,6 +151,7 @@ def match_page(
     body="",
     continuation_page=0,
     continuation_words=(),
+    web_day="",
 ):
     """Compare a heading and seven-word sequences in memory, without storing a scan.
 
@@ -161,6 +178,7 @@ def match_page(
         key in "".join(large_words),
         continuation_page,
         len(spans & shingles(continuation_words)) if continuation_words else 0,
+        web_day,
     )
 
 
@@ -210,6 +228,8 @@ def from_print(store, site, row, page, retrieved, *, placement=None):
         flags.add(TITLE_ONLY)
     if placement.continuation_page:
         flags.add(CONTINUATION)
+    if placement.web_day:
+        flags.add(LATER_WEB_DATE)
     a.update(
         section=desk,
         subsection="Opinion",
@@ -238,5 +258,6 @@ def validate_placement(db, article):
         or article["source_hash"] != note["web_source_hash"]
         or (TITLE_ONLY in article["review_flags"]) != (proof.web_shingles == 0)
         or (CONTINUATION in article["review_flags"]) != bool(proof.continuation_page)
+        or (LATER_WEB_DATE in article["review_flags"]) != bool(proof.web_day)
     ):
         raise ValueError("Inconsistent print placement evidence")

@@ -330,7 +330,7 @@ that still needs a check against known issues. The private
 catalog identifier, date evidence, release path and source record hash.
 These dates do not determine article dates or count toward article totals.
 
-For the Guardian, compare a newspaper page with a single same-day issue
+For the Guardian, compare a newspaper page with its corresponding issue
 when a web label is missing or inconsistent. The comparison looks for an
 Opinion heading in the top tenth of the page and a unique matching headline.
 If prose is available at comparison time, require at least 30 shared
@@ -341,6 +341,12 @@ an Opinion heading of at least 30 points, and at least 30 sequences covering
 20% of the web text. The later page must independently match at least half
 of the web sequences. The counts are never added. Both page numbers are
 retained for records flagged `print_continuation`.
+The issue and publication dates must agree except for a verified next-day
+web posting. That case requires an uncategorized page, an independently
+dated web address, a prominent title of at least 20 normalized characters,
+a 30-point or larger Opinion heading, at least 100 matching sequences and
+90% overlap with the web text. The flag `print_precedes_web_date` identifies
+these articles. The archive keeps the publication date from the website.
 Headline-only matches require a large Opinion heading, four words and
 24 normalized letters or digits. A title that also matches in display type
 of at least 14 points can qualify with three words and 20 letters or digits.
