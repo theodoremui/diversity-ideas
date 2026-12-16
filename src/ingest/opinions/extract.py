@@ -1921,6 +1921,10 @@ def classify(site, soup, info, title, label, origin, flags, canonical, byline):
     )
     if site.key in {"ucsd", "swarthmore"} and section == sub:
         sub = ""
+    # The Guardian's migrated Editorials index also contains film features
+    # and sports recaps. Retain its classification and make it filterable.
+    if site.key == "ucsd" and section == "Editorials" and not sub:
+        flags.append("standalone_editorials_category")
     if (
         not sub
         and label.lower() != section.lower()
@@ -2214,6 +2218,14 @@ def penn_art_credits(soup, paragraphs, names, title):
 
 def media_evidence(site, soup, nodes, labels, title):
     """An illustration is only decisive when there is no accompanying prose."""
+    if (
+        site.key == "ucsd"
+        and re.fullmatch(
+            r"Week of \d{1,2}/\d{1,2}[-–]\d{1,2}/\d{1,2}", title, re.IGNORECASE
+        )
+        and sum(len(n.select('img[src*="/campus_calendar/"]')) for n in nodes) >= 2
+    ):
+        return "calendar"
     if site.key == "ucdavis" and soup.select_one("article figure img[src]"):
         return "illustration"
     if site.key == "dartmouth" and soup.select_one(
@@ -2249,6 +2261,16 @@ def media_evidence(site, soup, nodes, labels, title):
     ):
         return "cartoon"
     if site.key == "uoregon":
+        credit = text(
+            soup.select_one("#sno-story-body-content .archive-image > .archive-caption")
+        )
+        if (
+            2 <= len(credit.split()) <= 5
+            and credit == meta(soup, "og:description")
+            and title.startswith(credit.split()[-1] + ": ")
+            and not any(n.select_one("img[src], a[rel~=attachment]") for n in nodes)
+        ):
+            return "missing illustration"
         if any(
             re.search(
                 r"/(?:ode-)?(?:comic|cartoon)(?:-[a-z0-9]+)*/?$",
@@ -2492,6 +2514,12 @@ def extract(
         and (signed_panel or soup.select_one("article.full-article img") is not None)
     )
     paragraphs = paragraphs_from(nodes, site, title)
+    if not paragraphs and medium == "calendar":
+        raise Excluded("image-only campus calendar")
+    if medium == "missing illustration" and (
+        not paragraphs or paragraphs == [meta(soup, "og:description")]
+    ):
+        raise ParseError("archive image credit without image or article text")
     if opening:
         if not paragraphs or (
             opening[0] and clean(nodes[0].get_text()) != paragraphs[0]

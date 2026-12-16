@@ -149,6 +149,42 @@ def test_category_search_wider_than_primary_desk():
             page = sample(key, CONTENT, label)
             a = extract(site, page, label=label)
             assert a["section"] == label and a["source_matches"]
+            assert ("standalone_editorials_category" in a["review_flags"]) == (
+                key == "ucsd" and label == "Editorials"
+            )
+
+
+def test_guardian_campus_calendar_needs_matching_images_and_no_prose():
+    body = '<img src="images/campus_calendar/one.png"><img src="images/campus_calendar/two.png">'
+    site = SITES["ucsd"]
+
+    def fetch(html, title="Week of 4/16-4/22"):
+        return extract(site, sample("ucsd", html, "Editorials", title))
+
+    with pytest.raises(Excluded, match="calendar"):
+        fetch(body)
+    with pytest.raises(ParseError, match="missing or truncated"):
+        fetch(body, "A public meeting")
+    assert fetch(body + CONTENT)["word_count"]
+
+
+def test_emerald_unresolved_archive_credit_preserves_written_column():
+    credit = (
+        '<div class="archive-image"><div class="archive-caption">Alex Kim</div></div>'
+    )
+
+    def fetch(html):
+        p = article(
+            "uoregon",
+            contents=html,
+            head='<meta property="og:description" content="Alex Kim">',
+        )
+        p.body = p.body.replace(b"Editorial: Support the garden", b"Kim: Garden")
+        return extract(SITES["uoregon"], p)
+
+    with pytest.raises(ParseError, match="archive image credit"):
+        fetch(credit)
+    assert fetch(credit + CONTENT)["paragraphs"][-2:] == fetch(CONTENT)["paragraphs"]
 
 
 def test_field_limited_archive_search_pagination_and_closed_dates(tmp_path):

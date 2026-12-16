@@ -132,6 +132,10 @@ UC San Diego's [Editorials](https://ucsdguardian.org/category/editorials/) and
 [Op-Ed](https://ucsdguardian.org/category/op-ed/) archives contain material
 outside the main Opinion category. The collection also checks the separate
 Community Statements, Letter from the Editor and Letters to the Editor indexes.
+The older Editorials index includes some sports reports and film features.
+Written pieces filed only under Editorials retain that label and carry
+`standalone_editorials_category` so researchers can review or omit them.
+Image-only campus calendars are excluded.
 The publisher filed many early letters under News or Uncategorized. The collector
 checks exact phrases in titles and text through a link-only metadata search and
 reviews the first eight months of 2010 across desks. It requires evidence on
