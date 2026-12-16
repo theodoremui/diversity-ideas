@@ -2412,6 +2412,13 @@ def media_evidence(site, soup, nodes, labels, title):
             return "cartoon"
     players = [embed["src"] for node in nodes for embed in node.select("iframe[src]")]
     if site.key == "uoregon" and any(
+        re.match(
+            r"^https://open\.spotify\.com/embed/episode/[\w-]+(?:[?]|$)", player["src"]
+        )
+        for player in soup.select(".sno-story-wrap .newembedcontainer iframe[src]")
+    ):
+        return "audio"
+    if site.key == "uoregon" and any(
         re.match(r"^https?://w\.soundcloud\.com/player/", src) for src in players
     ):
         return "audio"

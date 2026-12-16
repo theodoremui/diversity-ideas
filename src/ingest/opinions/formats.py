@@ -129,6 +129,19 @@ def media_only(key, title, labels, medium, paragraphs, notes):
         if medium == "audio":
             if (
                 "podcasts" in sections
+                and words < 100
+                and re.match(r"^How It['’]s Reported:", title, re.IGNORECASE)
+                and re.match(
+                    r"^(?:Host|Podcast producer) .{2,65} sits down with\b", first
+                )
+                and len(paragraphs) in {2, 3}
+                and (len(paragraphs) == 2 or paragraphs[1].startswith("Edited by "))
+                and paragraphs[-1].startswith("Music is ")
+                and "Free Music Archive" in paragraphs[-1]
+            ):
+                return "podcast introduction and production credits"
+            if (
+                "podcasts" in sections
                 and words < 75
                 and re.search(r"\b(?:discuss|talk about)\b", first, re.IGNORECASE)
                 and (

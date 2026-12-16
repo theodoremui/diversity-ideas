@@ -333,3 +333,33 @@ def test_dartmouth_cartoon_correction_requires_matching_title_and_no_column():
     assert not reason("Other", correction)
     assert not reason("The Garden", correction + ["The mayor should build our garden."])
     assert not reason("The Garden", correction, "Opinion")
+
+
+def test_emerald_opinion_podcast_needs_a_written_piece_or_transcript():
+    site = SITES["uoregon"]
+    url = site.url("/12345/multimedia/podcasts-2/garden/")
+    assert site.is_article(url)
+    assert not site.is_article(url.replace("podcasts-2", "random"))
+    summary = (
+        "<p>Host Lee Kim sits down with a writer to discuss campus gardens.</p>"
+        "<p>Edited by Kim Lee</p><p>Music is Garden Party from Free Music Archive</p>"
+    )
+
+    def fetch(body):
+        page = article(
+            "uoregon",
+            contents=body,
+            head='<meta property="article:section" content="Podcasts">',
+        )
+        page.url = url
+        page.body = page.body.replace(
+            b"Editorial: Support the garden", b"How It's Reported: Garden"
+        ).replace(
+            b"<body>",
+            b'<body><div class="sno-story-wrap"><div class="newembedcontainer"><iframe src="https://open.spotify.com/embed/episode/abc?lang=en"></iframe></div></div>',
+        )
+        return extract(site, page, label="Opinion")
+
+    with pytest.raises(Excluded, match="podcast introduction"):
+        fetch(summary)
+    assert "Transcript" in fetch(summary + "<p>Transcript</p>" + CONTENT)["body"]
