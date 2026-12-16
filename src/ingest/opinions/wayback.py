@@ -212,6 +212,63 @@ def queue(store, site, capture, *, parent="", section="", exclusion=""):
             )
 
 
+def publisher_redirect(capture, chain):
+    """Accept one documented host or protocol change on an identical article path."""
+    if not chain or len(chain) > 6 or not all(isinstance(u, str) for u in chain):
+        return ""
+    if len(set(chain)) != len(chain) or capture in chain:
+        return ""
+    try:
+        _, original, path = unpack_url(capture)
+        if not ARTICLE.fullmatch(path):
+            return ""
+        first = urlsplit(original)
+        second = None
+        for hop in chain:
+            _, target, article = unpack_url(hop)
+            if path.rstrip("/") != article.rstrip("/"):
+                return ""
+            current = urlsplit(target)
+            if first.scheme == "https" and current.scheme != "https":
+                return ""
+            if second:
+                if (current.scheme, current.netloc) != second:
+                    return ""
+            elif (current.scheme, current.netloc) != (first.scheme, first.netloc):
+                second = current.scheme, current.netloc
+        return target if second else ""
+    except ParseError:
+        return ""
+
+
+async def replay_article(client, site, row, remote):
+    """The archive may redirect to a www capture. Check that origin before following."""
+    capture = row["series"]
+    chain = ()
+    if row["code"] in {301, 302, 303, 307, 308}:
+        chain = tuple(json.loads(row["redirects"] or "[]"))
+    variant = publisher_redirect(capture, chain)
+    if not variant:
+        try:
+            return await client.get(remote, capture)
+        except FetchError as exc:
+            if exc.code not in {301, 302, 303, 307, 308}:
+                raise
+            chain = exc.redirects
+            variant = publisher_redirect(capture, chain)
+            if not variant:
+                raise
+    try:
+        delay = await client.policy(site, variant)
+        alt = variant[:-1] if variant.endswith("/") else variant + "/"
+        delay = max(remote.delay, delay, await client.policy(site, alt))
+        page = await client.get(replace(remote, target=variant, delay=delay), chain[-1])
+    except FetchError as exc:
+        exc.redirects = (*chain, *exc.redirects)
+        raise
+    return replace(page, redirects=(*chain, *page.redirects))
+
+
 async def retrieve(client, site, row):
     remote = host(site, row["series"])
     original = remote.target
@@ -240,17 +297,24 @@ async def retrieve(client, site, row):
         delay = max(delay, await client.policy(site, alternate))
     if delay > remote.delay:
         remote = replace(remote, delay=delay)
+    if row["kind"] == "article":
+        return await replay_article(client, site, row, remote)
     return await client.get(remote, row["series"])
 
 
 def document(site, row, page):
     remote = host(site, row["series"])
     when, original, path = unpack_url(page.url)
-    if (
-        remote.target.rstrip("/") != original.rstrip("/")
-        or page.status != 200
-        or any(not remote.url(url) for url in page.redirects)
-    ):
+    direct = remote.target.rstrip("/") == original.rstrip("/") and all(
+        remote.url(url) for url in page.redirects
+    )
+    variant = (
+        row["kind"] == "article"
+        and page.redirects
+        and page.redirects[-1] == page.url
+        and publisher_redirect(row["series"], page.redirects) == original
+    )
+    if page.status != 200 or not (direct or variant):
         raise ParseError("wrong publisher replay")
     try:
         captured = parsedate_to_datetime(page.headers.get("memento-datetime", ""))
@@ -959,7 +1023,7 @@ def save(store, site, row, page, retrieved):
         return listing(store, site, row, page, soup, path)
     if (
         row["kind"] != "article"
-        or site.url(original).rstrip("/") != row["url"].rstrip("/")
+        or site.url(unpack_url(row["series"])[1]).rstrip("/") != row["url"].rstrip("/")
         or not ARTICLE.fullmatch(path)
     ):
         raise ParseError("capture does not match article")

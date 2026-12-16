@@ -947,3 +947,69 @@ def test_catalog_cannot_supply_arbitrary_targets_or_bypass_directives(db):
         process_page(db, SITE, db.lookup(SITE.key, p.url), page, 2010, 2026) == "done"
     )
     assert not db.lookup(SITE.key, BASE + other)
+
+
+@pytest.mark.parametrize("blocked", [True, False])
+@pytest.mark.parametrize("remembered", [True, False])
+def test_redirect_to_www_permalink_requires_both_publisher_policies(
+    db, blocked, remembered
+):
+    newer = CAP.replace("http://dailyemerald.com", "https://www.dailyemerald.com")
+    with db.change():
+        wayback.queue(db, SITE, CAP)
+        if remembered:
+            db.db.execute(
+                "update urls set code=302,redirects=? where url=?",
+                (json.dumps([newer]), URL),
+            )
+    elapsed = [1000000]
+    calls = []
+
+    async def delay(t):
+        elapsed[0] += t
+
+    async def request(url, headers):
+        calls.append(url)
+        if url.endswith("/robots.txt"):
+            deny = blocked and url == "https://www.dailyemerald.com/robots.txt"
+            return Page(url, 200, b"User-agent: *\nDisallow: /" if deny else b"", {})
+        if url == CAP:
+            return Page(url, 302, b"", {"location": newer})
+        assert url == newer
+        page = article()
+        return replace(
+            page, url=newer, body=page.body.replace(CAP.encode(), newer.encode())
+        )
+
+    client = Client(db, clock=lambda: elapsed[0], sleep=delay)
+    client.request = request
+    status, _ = asyncio.run(
+        step(db, client, SITE, db.lookup(SITE.key, URL), 2010, 2026)
+    )
+    assert SITE.base + "/robots.txt" in calls
+    assert "https://www.dailyemerald.com/robots.txt" in calls
+    assert (CAP in calls) != remembered
+    assert json.loads(db.lookup(SITE.key, URL)["redirects"]) == [newer]
+    if blocked:
+        assert status == "failed" and newer not in calls
+    else:
+        assert status == "accepted" and calls[-1] == newer
+        a = record(db)
+        assert a["canonical_url"] == URL and a["source_archive"] == newer
+        assert a["original_url"].startswith("https://www.dailyemerald.com/")
+
+
+def test_no_unobserved_or_looping_archive_variants(db):
+    www = CAP.replace("http://dailyemerald.com", "https://www.dailyemerald.com")
+    process(db, index())
+    for hops in [
+        [www, CAP],
+        [www, www],
+        [www, www + "other/"],
+        [www.replace("campus-transit", "other")],
+        [LIST],
+    ]:
+        assert not wayback.publisher_redirect(CAP, hops)
+    assert not wayback.publisher_redirect(www, [CAP])
+    with pytest.raises(ParseError, match="wrong publisher"):
+        process(db, replace(article(), url=www))

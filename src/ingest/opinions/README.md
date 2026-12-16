@@ -64,7 +64,9 @@ this publisher between 2010 and 2014 are eligible. Each article needs
 independent publication evidence and an opinion label or a signed column
 in a matching index. The queue checks both
 hosts' access directives, preserves the replay citation and uses the original
-publisher URL for identity. A capture timestamp cannot supply a publication day.
+publisher URL for identity. An archived redirect can change the publisher's
+`www` prefix or upgrade to HTTPS once on the same dated path. The destination
+must independently permit access. A capture timestamp cannot supply a publication day.
 
 When publisher access fails, `recover-legacy --school yale --school ucsb --school ucsantacruz --school swarthmore --school ucdavis` checks
 the original file hashes and separates usable text under `historical/` at the
