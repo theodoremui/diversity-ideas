@@ -170,6 +170,56 @@ def test_nested_json_displayed_date_and_author():
     assert out["paragraphs"] == [START, END]
 
 
+def test_aggie_contributors_in_contacts_and_biographies():
+    site = SITES["ucdavis"]
+
+    def read(line):
+        page = article("ucdavis", contents=CONTENT + f"<p>{line}</p>", author="")
+        page.body = page.body.replace(b"Editorial:", b"Humor:")
+        return extract(site, page)
+
+    contact = "You can reach LUIS PÉREZ at writer@example.org or on campus."
+    out = read(contact)
+    assert out["authors"] == ["LUIS PÉREZ"] and not out["byline"]
+    assert out["genre"] == "satire" and out["publisher_notes"] == [contact]
+    assert out["paragraphs"] == [START, END]
+    assert "author_in_publisher_note" in out["review_flags"]
+    bio = "JANE DOE is a fourth-year music major."
+    out = read(bio)
+    assert out["authors"] == ["JANE DOE"] and out["author_type"] == "student"
+    assert out["paragraphs"][-1] == bio and "author_in_bio" in out["review_flags"]
+    service = "You can contact the help desk at example@example.org."
+    out = read(service)
+    assert not out["authors"] and out["paragraphs"][-1] == service
+
+
+def test_aggie_series_keeps_each_signed_contribution_in_order():
+    html = (
+        "<p>Sam Smith, Editor-in-Chief</p><p>By Robin Lee</p>"
+        + CONTENT
+        + "<p>Robin Lee, Opinion Editor</p><p>By Sam Smith</p>"
+        + CONTENT
+    )
+    result = extract(SITES["ucdavis"], article("ucdavis", contents=html, author=""))
+    assert result["authors"] == ["Robin Lee", "Sam Smith"] and not result["byline"]
+    assert result["paragraphs"][1] == "By Robin Lee"
+    assert result["paragraphs"][5] == "By Sam Smith"
+
+
+@pytest.mark.parametrize(
+    ("credit", "name"),
+    [
+        ("By ROBIN LEE", "ROBIN LEE"),
+        ("Written By : The Editorial board", "The Editorial board"),
+    ],
+)
+def test_bare_aggie_credit(credit, name):
+    page = article("ucdavis", contents=f"<p>{credit}</p>" + CONTENT, author="")
+    result = extract(SITES["ucdavis"], page)
+    assert result["byline"] == credit and result["authors"] == [name]
+    assert result["paragraphs"] == [START, END]
+
+
 def test_aggie_multiple_blocks():
     page = article("ucdavis")
     page.body = page.body.replace(

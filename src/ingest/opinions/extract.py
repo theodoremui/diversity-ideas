@@ -243,13 +243,17 @@ def structured(soup):
 
 
 def genre(title, subsection, byline, notices=()):
-    if subsection.casefold() in {"humor", "satire"} or any(
-        re.search(
-            r"(?:this article is humor|this is a satirical piece|the following is a satirical article)",
-            notice,
-            re.IGNORECASE,
+    if (
+        subsection.casefold() in {"humor", "satire"}
+        or re.match(r"^(?:humor|satire)\s*:", title, re.IGNORECASE)
+        or any(
+            re.search(
+                r"(?:this article is humor|this is a satirical piece|the following is a satirical article)",
+                notice,
+                re.IGNORECASE,
+            )
+            for notice in notices
         )
-        for notice in notices
     ):
         return "satire"
     if subsection.casefold() in {"debates", "debate", "highlander write-off"}:
@@ -441,7 +445,7 @@ def bylines(site, soup, info):
 GUARDIAN_NAME = r"[A-Z][\w.’'-]+(?: [\w.’'-]+){1,4}?"
 GUARDIAN_ROLE = (
     r"(?:(?:Senior |Associate )?(?:Staff|Contributing) [Ww]riter"
-    r"|(?:Associate |Senior )?(?:Opinion |News |Features |Sports )?Editor"
+    r"|(?:Associate |Senior )?(?:Managing |Opinion |News |Features |Sports )?Editor"
     r"|Editor[- ]in[- ]Chief|Editorial Assistant)"
 )
 GUARDIAN_CONTACT = rf"Readers can contact ({GUARDIAN_NAME}) at \[email protected\]\.?"
@@ -552,14 +556,26 @@ def aggie_byline(paragraphs, byline, authors):
         | set(range(max(0, len(paragraphs) - 4), len(paragraphs)))
     ):
         p = paragraphs[idx]
-        if idx < 4 and re.fullmatch(r"By the Editorial Board", p, re.IGNORECASE):
+        if re.fullmatch(
+            r"(?:Written )?By\s*:?\s+the Editorial Board", p, re.IGNORECASE
+        ):
             if not byline or "editorial board" in byline.casefold():
                 board, paragraphs[idx] = p, ""
             continue
         if not (
             prefix.match(p)
             and len(p) < 180
-            and ("@" in p or " — " in p or "by:" in p.lower())
+            and (
+                "@" in p
+                or " — " in p
+                or "by:" in p.lower()
+                or (
+                    idx == 0
+                    and re.fullmatch(
+                        r"By [A-ZÀ-Þ][A-ZÀ-Þ.’'-]+(?: [A-ZÀ-Þ][A-ZÀ-Þ.’'-]+){1,4}", p
+                    )
+                )
+            )
         ):
             continue
         if not byline or not prefix.match(byline):
@@ -578,6 +594,48 @@ def aggie_byline(paragraphs, byline, authors):
     if byline and prefix.match(byline):
         authors = credited(byline) or authors
     return byline, authors
+
+
+AGGIE_NAME = r"[A-ZÀ-ÖØ-Þ][\w.’'-]+(?: [A-ZÀ-ÖØ-Þ][\w.’'-]+){1,4}"
+AGGIE_CONTACT = rf"You can (?:reach|contact) ({AGGIE_NAME}) at \S+@\S+\.\S+.{{0,160}}$"
+
+
+def aggie_contributors(paragraphs, notices, flags):
+    """A missing top byline can coexist with signed columns or a contact note."""
+    credits = [
+        m[1]
+        for i, p in enumerate(paragraphs)
+        if i
+        and (m := re.fullmatch(rf"By ({AGGIE_NAME})", p))
+        and re.search(
+            r", [\w &-]+Editor(?:-in-Chief)?$|, Editor-in-Chief$", paragraphs[i - 1]
+        )
+    ]
+    if len(credits) >= 2:
+        flags.append("author_in_signature")
+        return unique(credits)
+    for note in notices:
+        if m := re.fullmatch(AGGIE_CONTACT, note):
+            flags.append("author_in_publisher_note")
+            return [m[1]]
+    if paragraphs and len(paragraphs[-1]) < 420:
+        bio = paragraphs[-1]
+        m = re.match(rf"^({AGGIE_NAME}) ([a-z].+)$", bio)
+        if (
+            m
+            and m[1].isupper()
+            and (
+                re.search(
+                    r"\b(?:reach|contact|reached|feedback)\b.{0,80}\S+@\S+\.\S+",
+                    bio,
+                    re.IGNORECASE,
+                )
+                or re.match(rf"is (?:a |an )?{STUDY_YEAR}\b", m[2], re.IGNORECASE)
+            )
+        ):
+            flags.append("author_in_bio")
+            return [m[1]]
+    return []
 
 
 def named_guest(byline, paragraphs):
@@ -798,11 +856,20 @@ def separate_notices(site, paragraphs):
             )
             and not re.search(r"[.!?]\s+\w", re.sub(r"\b[A-Z]\. ", "", p))
         )
-        if credit or (
-            edge
-            and pattern
-            and re.match(pattern, p, re.IGNORECASE)
-            and (site.key != "ucsb" or len(p) < 240)
+        aggie_contact = (
+            site.key == "ucdavis"
+            and i >= len(paragraphs) - 2
+            and re.fullmatch(AGGIE_CONTACT, p)
+        )
+        if (
+            credit
+            or aggie_contact
+            or (
+                edge
+                and pattern
+                and re.match(pattern, p, re.IGNORECASE)
+                and (site.key != "ucsb" or len(p) < 240)
+            )
         ):
             notes.append(p)
         else:
@@ -1348,6 +1415,8 @@ def build_record(
         authors = emerald_authors(publisher_notes)
         if authors:
             flags.append("author_in_publisher_note")
+    if site.key == "ucdavis" and not authors and not byline and source_matches:
+        authors = aggie_contributors(paragraphs, publisher_notes, flags)
     kind = genre(title, subsection, byline, publisher_notes)
     return {
         "article_id": digest(site.key + "\0" + canonical),
