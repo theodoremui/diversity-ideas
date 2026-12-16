@@ -151,6 +151,14 @@ class Site:
             path = re.sub(r"^/(\d{4})/(\d\d)/\d\d/", r"/article/\1/\2/", path)
         elif self.key == "ucdavis":
             path = re.sub(r"^/(\d{4})/0?(\d{1,2})/0?(\d{1,2})/", r"/\1/\2/\3/", path)
+            # The Aggie's migrated slugs drop smart quotes and a trailing
+            # left-to-right mark. Keep every other escape and the dated path.
+            path = re.sub(
+                r"[‘’“”]|%e2%80%9[89cd]|(?:\u200e|%e2%80%8e)$",
+                "",
+                path,
+                flags=re.IGNORECASE,
+            )
         return path
 
 

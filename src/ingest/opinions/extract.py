@@ -264,6 +264,8 @@ def genre(title, subsection, byline, notices=()):
     ):
         return "editorial"
     for p in notices:
+        if re.fullmatch(AGGIE_SENIOR_NOTE, p, re.IGNORECASE):
+            return "column"
         if p.casefold() == "staff editorial":
             return "editorial"
         if re.match(
@@ -722,6 +724,12 @@ AGGIE_CONTACT = (
 )
 AGGIE_REACH = rf"({PRINTED_NAME}) can be reached at \S+@\S+\.\S+$"
 AGGIE_CREDIT = rf"(?:Reach|Contact|E-?mail) ({PRINTED_NAME}) at \S+@\S+\.\S+$"
+AGGIE_SENIOR_NOTE = (
+    r"This column is (?:a )?part of our (\d{4}) Senior Issue\. "
+    r"The rest of the issue can be found\s*here\.$"
+)
+AGGIE_SATIRE = r"(?:Disclaimer:\s*)?\(?This article is humor and/or satire"
+AGGIE_CARTOON = r"(?:\S+@\S+\s+)?(?:Disclaimer:\s*)?\(?This cartoon is humor\b"
 AGGIE_CAPS = re.compile(
     r"(?<![\w’'-])[A-ZÀ-ÖØ-Þ][A-ZÀ-ÖØ-Þ.’'-]+"
     r"(?: [A-ZÀ-ÖØ-Þ][A-ZÀ-ÖØ-Þ.’'-]+){1,3}(?![\w'-])"
@@ -818,6 +826,16 @@ def aggie_contributors(paragraphs, notices, flags):
         if m := aggie_contact(note):
             flags.append("author_in_publisher_note")
             return [m[1]]
+    if paragraphs and any(
+        re.fullmatch(AGGIE_SENIOR_NOTE, n, re.IGNORECASE) for n in notices
+    ):
+        editor = re.match(
+            rf"^({PRINTED_NAME}) (?:served as|was) the [\w &–-]+editor\b",
+            paragraphs[-1],
+        )
+        if editor and "joined The California Aggie" in paragraphs[-1]:
+            flags.append("author_in_bio")
+            return [editor[1]]
     if paragraphs and len(paragraphs[-1]) < 420:
         bio = paragraphs[-1]
         if name := aggie_bio_credit(bio):
@@ -943,7 +961,7 @@ def check_written_format(site, labels, paragraphs):
     ):
         raise Excluded("special issue cartoon notice without prose")
     if site.key == "ucdavis" and paragraphs:
-        cartoon = r"(?:\S+@\S+\s+)?(?:Disclaimer:\s*)?\(?This cartoon is humor\b"
+        cartoon = AGGIE_CARTOON
         labelled = any(re.match(cartoon, p, re.IGNORECASE) for p in paragraphs)
         drawing = r"""[‘’“”'"]?(?:Drawn|Illustrated) by\b"""
         prose = [
@@ -1069,7 +1087,8 @@ NOTICE_PATTERNS = {
         r"|Editor['’]s note: This article was initially published in The Daily Gazette,.{0,210}about the DG\.$"
     ),
     "ucdavis": (
-        r"(?:Disclaimer:\s*)?\(?This article is humor and/or satire"
+        rf"{AGGIE_SATIRE}"
+        rf"|{AGGIE_SENIOR_NOTE}"
         r"|columnists alone and do not necessarily indicate"
         r"|opinion@theaggie\.org$"
         r"|To submit a (?:letter to the editor|guest opinion(?: or letter-to-the-editor)?), please email \S+@\S+$"
@@ -1397,6 +1416,10 @@ def migrated_self_description(site, canonical, soup, byline):
 
 
 def migrated_heading(site, title, labels):
+    if site.key == "ucdavis" and not labels:
+        return LETTER_HEADING.match(title) or re.match(
+            r"^(?:Column|Editorial|Guest Opinion)(?=\s*:)", title, re.IGNORECASE
+        )
     if site.key == "swarthmore" and not labels:
         return LETTER_HEADING.match(title) or re.match(
             r"^(?:Staff )?Editorial(?=\s*:)", title, re.IGNORECASE
@@ -1415,6 +1438,27 @@ def migrated_heading(site, title, labels):
 
 def archived_opinion(site, soup, title, canonical, byline, labels, keywords):
     """An archive account alone cannot establish a story's genre."""
+    if site.key == "ucdavis" and not labels:
+        if NON_TEXT.match(title):
+            raise Excluded("non-written format")
+        # The dated issue index does not link every signed senior column.
+        # Require the paper's own endnote and a matching publication year.
+        paragraphs = [
+            line
+            for p in soup.select("article p.overflow-wrap-anywhere")
+            if (line := clean(p.get_text()))
+        ]
+        for line in paragraphs[-2:]:
+            notice = re.fullmatch(AGGIE_SENIOR_NOTE, line, re.IGNORECASE)
+            if notice and notice[1] == year_month_day(canonical)[:4]:
+                return "Senior Issue", "senior_issue_notice"
+            if re.match(AGGIE_SATIRE, line, re.IGNORECASE):
+                return "Humor", "satire_notice"
+            if re.match(AGGIE_CARTOON, line, re.IGNORECASE):
+                # A cartoon can have a title without the usual Cartoon: prefix.
+                aggie_byline(paragraphs, "", [])
+                check_written_format(site, [], paragraphs)
+                break
     if site.key == "ucsantacruz" and byline == "The Editorial Board":
         sections = {x.casefold() for x in labels}
         if sections and sections <= {"other stories", "elections"}:

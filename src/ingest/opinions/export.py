@@ -107,7 +107,7 @@ URL_QUERY = """SELECT school AS institution,url,original,alias,kind,section,seri
 TABLES = {
     "urls": URL_QUERY + " ORDER BY school,url",
     "failures": URL_QUERY
-    + " WHERE status='failed' OR (article_id IS NOT NULL AND reason!='') ORDER BY school,url",
+    + " WHERE status='failed' OR (status='accepted' AND reason!='') ORDER BY school,url",
     "pending": URL_QUERY + " WHERE status IN ('queued','working') ORDER BY school,url",
     "discoveries": "SELECT * FROM discoveries ORDER BY school,parent,url,section,original",
     "listing_dates": "SELECT * FROM listing_dates ORDER BY school,url,parent",

@@ -30,6 +30,19 @@ def store(tmp_path):
         yield db
 
 
+def test_davis_migrated_path_preserves_original_and_meaningful_escapes():
+    site = SITES["ucdavis"]
+    before = "/2011/01/07/letter-%E2%80%9Cwhere%e2%80%99s-the-library%E2%80%9D/"
+    now = "/2011/1/7/letter-wheres-the-library"
+    assert site.alias(site.url(before)) == now
+    assert site.alias("/2011/1/7/letter-“where’s-the-library”") == now
+    assert site.alias(now + "%e2%80%8e/") == now
+    assert site.alias(now + "%20space") == now + "%20space"
+    assert site.alias(now + "%2Fmore") == now + "%2Fmore"
+    assert site.url(before) == site.base + before
+    assert SITES["ucsantacruz"].alias(before) == before.rstrip("/")
+
+
 class FakeClient(Client):
     def __init__(self, store, responses):
         self.now = 10_000

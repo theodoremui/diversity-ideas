@@ -210,6 +210,53 @@ def test_aggie_contributors_in_contacts_and_biographies():
         assert ("author_in_bio" in item["review_flags"]) == bool(names)
 
 
+def aggie_legacy_page(contents, headline="Support the garden"):
+    page = article("ucdavis", contents=contents, author="")
+    page.body = page.body.replace(b"Editorial: Support the garden", headline.encode())
+    page.body = page.body.replace(b"<p>", b"<p class=overflow-wrap-anywhere>")
+    return page
+
+
+def test_aggie_missing_category_requires_matching_issue_evidence():
+    site = SITES["ucdavis"]
+    notice = (
+        "This column is a part of our 2018 Senior Issue. "
+        "The rest of the issue can be found here."
+    )
+    bio = (
+        "Sam Lee served as the arts editor. Sam joined The California Aggie last year."
+    )
+    html = CONTENT + f"<p>{bio}</p><p>{notice}</p><p></p>"
+    out = extract(site, aggie_legacy_page(html), origin="legacy")
+    assert out["subsection"] == "Senior Issue" and out["genre"] == "column"
+    assert out["publisher_notes"] == [notice] and out["paragraphs"] == [START, END, bio]
+    assert out["authors"] == ["Sam Lee"] and not out["byline"]
+    assert {"senior_issue_notice", "author_in_bio"} <= set(out["review_flags"])
+    for changed in (html.replace("2018", "2017"), html.replace(notice, "")):
+        with pytest.raises(ParseError, match="classification unverified"):
+            extract(site, aggie_legacy_page(changed), origin="legacy")
+    out = extract(
+        site, aggie_legacy_page(CONTENT, "Column: Support the garden"), origin="legacy"
+    )
+    assert out["genre"] == "column" and "classified_by_headline" in out["review_flags"]
+
+
+def test_aggie_missing_category_distinguishes_satire_from_cartoon():
+    site = SITES["ucdavis"]
+    notice = "Disclaimer: (This article is humor and/or satire.)"
+    out = extract(
+        site, aggie_legacy_page(CONTENT + f"<p>{notice}</p>"), origin="legacy"
+    )
+    assert out["genre"] == "satire" and out["publisher_notes"] == [notice]
+    assert "satire_notice" in out["review_flags"]
+    cartoon = notice.replace("article", "cartoon")
+    credit = "<p>By SAM LEE — sam@example.org</p>"
+    with pytest.raises(Excluded, match="cartoon credits"):
+        extract(site, aggie_legacy_page(credit + f"<p>{cartoon}</p>"), origin="legacy")
+    with pytest.raises(ParseError, match="classification unverified"):
+        extract(site, aggie_legacy_page(CONTENT + f"<p>{cartoon}</p>"), origin="legacy")
+
+
 def test_aggie_series_keeps_each_signed_contribution_in_order():
     html = (
         "<p>Sam Smith, Editor-in-Chief</p><p>By Robin Lee</p>"

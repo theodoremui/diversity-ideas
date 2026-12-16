@@ -38,6 +38,15 @@ describes how to reproduce them. The research archive and comparison tables are 
   staged Git LFS objects. It has 38,278 dates recorded on the first of the month.
   Old day values serve only as comparison data. Missing rows include changed
   addresses and non-article links. Newly discovered addresses can include migrations.
+  Davis moved dated paths and removed some quotation marks. Twenty legacy
+  addresses were matched to current pages by date and text. Their original
+  addresses and comparison results remain in the private records.
+* The Aggie's [Humor](https://theaggie.org/category/humor) and
+  [Dear Aggie](https://theaggie.org/category/advice-column) indexes supplement
+  the main feed. The [2020 Senior Issue](https://theaggie.org/senior-issue-2020)
+  lists only three essays. Other signed columns have the paper's own dated
+  issue notice. The year must match the permalink. Separate notes preserve
+  these notices, and the audit flags classification by notice.
 * A populated month can still have gaps. A zero requires separate evidence before
   it is marked verified empty. A publisher API confirmation requires completed
   section and category listings, no conflicting evidence in the inventory and a

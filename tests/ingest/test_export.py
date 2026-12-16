@@ -56,6 +56,11 @@ def test_groups_preserve_other_publications(populated):
 
 
 def test_export_repeatable_samples_and_null_days(populated):
+    # A migration note on a verified alias is useful evidence in the URL log.
+    with populated.change() as db:
+        db.execute(
+            "UPDATE urls SET reason='verified migration' WHERE status='duplicate'"
+        )
     a = validate(populated)
     b = validate(populated)
     assert a == b
