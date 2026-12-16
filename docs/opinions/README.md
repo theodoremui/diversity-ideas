@@ -30,6 +30,10 @@ describes how to reproduce them. The research archive and comparison tables are 
   and the Emerald's Shallot series. A Cornell editorial credit that names
   the editors responsible for writing the statement together supports
   editorial board authorship even when posted under a department account.
+  Some older UC Davis articles contain production labels. The collector
+  preserves those lines as notes and uses a matching headline to recover
+  a deck or byline. A second copy of a draft is removed only after
+  comparing the complete paragraphs and checking the surrounding credits.
   For example, Swarthmore pieces identified as coming from The Daily Gazette
   carry a syndication flag. The author list can include names explicitly
   supplied in a publisher note. Such records retain a missing byline when

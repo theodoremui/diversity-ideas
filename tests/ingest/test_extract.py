@@ -163,6 +163,63 @@ def test_emerald_modal_photo_omits_the_other_story_preview():
         extract(SITES["uoregon"], article("uoregon", contents=modal))
 
 
+def test_aggie_both_end_credits_and_text_must_match_to_remove_a_draft_copy():
+    deck = "More neighbors have asked for plots."
+    credit = "By KAI GREEN — kg@example.org"
+    body = f"<p>{credit}</p>{CONTENT}<p>Written by: Kai Green — kg@example.org</p>"
+    labels = (
+        "<p>Slug: 180401_garden_op</p><p>Edits: AB CD</p><p>Notes:</p>"
+        "<p>Title: Column</p><p>Headline: Editorial: Support the garden</p>"
+        f"<p>Layercake: {deck}</p>"
+    )
+
+    def render(second):
+        contents = f"<p><strong>{deck}</strong></p>" + body + labels + second
+        return extract(
+            SITES["ucdavis"], article("ucdavis", contents=contents, author="")
+        )
+
+    a = render(body)
+    assert a["paragraphs"] == [START, END]
+    assert a["publisher_notes"][0].startswith("Slug:")
+    assert a["authors"] == ["KAI GREEN"] and a["genre"] == "column"
+    assert a["source_matches"] and "repeated_source_block" in a["review_flags"]
+    revised = render(body.replace("Students", "Local students"))
+    assert "repeated_source_block" not in revised["review_flags"]
+    assert "Local students" in revised["body"]
+
+
+def test_aggie_production_sheet_reveals_older_guest_byline_and_deck():
+    prefix = (
+        "<p>120714_op_ 1Guest</p><p>Headline: Guest Opinion</p>"
+        "<p>Layercake: More students could benefit</p><p>By LEE V. ROSS</p>"
+    )
+    page = article("ucdavis", contents=prefix + CONTENT, author="")
+    page.body = page.body.replace(b"Editorial: Support the garden", b"Guest Opinion")
+    a = extract(SITES["ucdavis"], page)
+    assert a["paragraphs"] == [START, END]
+    assert a["authors"] == ["LEE V. ROSS"] and a["byline"] == "By LEE V. ROSS"
+    assert a["subtitle"] == "More students could benefit"
+    assert len(a["publisher_notes"]) == 3
+    assert "production_labels" in a["review_flags"]
+
+
+def test_aggie_keep_complete_contact_when_two_copies_are_identical():
+    prose = CONTENT + "<p>The last meeting is on Thursday.</p>"
+    contents = (
+        prose
+        + "<p>You can reach</p>"
+        + prose
+        + "<p>You can reach DANA KING at dk@example.org.</p>"
+    )
+    a = extract(SITES["ucdavis"], article("ucdavis", contents=contents, author=""))
+    assert len(a["paragraphs"]) == 3 and a["body"].count(START) == 1
+    assert a["authors"] == ["DANA KING"]
+    assert (
+        len(a["publisher_notes"]) == 1 and "repeated_source_block" in a["review_flags"]
+    )
+
+
 def test_metadata_and_url_precision():
     site = SITES["cornell"]
     a = extract(

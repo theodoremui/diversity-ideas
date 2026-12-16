@@ -31,6 +31,70 @@ ACADEMIC = re.compile(
 )
 
 
+def manuscript(title, subtitle, paragraphs, flags):
+    """Separate intact production labels from the copy in older Aggie imports."""
+    ps = paragraphs
+    notes = []
+    # A complete copy can reappear with slug, heading, deck and the same
+    # opening and closing credit. Require the full second block to agree.
+    if len(ps) >= 14 and len(ps) % 2 == 0:
+        n = (len(ps) - 6) // 2
+        if (
+            re.fullmatch(r"Slug: \d{6}_[\w-]+", ps[n])
+            and ps[n + 1].startswith("Edits: ")
+            and ps[n + 2] == "Notes:"
+            and ps[n + 3] == "Title: Column"
+            and ps[n + 4] == "Headline: " + title
+            and subtitle
+            and ps[n + 5] == "Layercake: " + subtitle
+            and ps[0].startswith("By ")
+            and ps[-1].startswith("Written by: ")
+            and ps[:n] == ps[n + 6 :]
+        ):
+            notes = ps[n : n + 6]
+            ps = ps[:n]
+            flags.append("repeated_source_block")
+    if (
+        len(ps) >= 7
+        and re.fullmatch(r"Slug: \d{6}_op_\w+", ps[0])
+        and ps[1].startswith("Edits: ")
+        and ps[2:5] == ["Notes:", "Kicker:", "Headline:"]
+    ):
+        notes, ps = ps[:5], ps[5:]
+    elif (
+        len(ps) >= 6
+        and re.fullmatch(r"\d{6}_op_ ?\w+", ps[0])
+        and (
+            (
+                ps[1].startswith("Edits: ")
+                and ps[2].startswith("Notes: ")
+                and ps[3] == "Headline: " + title
+            )
+            or (ps[1] == "Headline: " + title and ps[2].startswith("Layercake: "))
+        )
+    ):
+        count = 3 if ps[2].startswith("Layercake: ") else 4
+        if ps[count].startswith("By ") and (
+            count == 4 or not subtitle or ps[2].removeprefix("Layercake: ") == subtitle
+        ):
+            notes, ps = ps[:count], ps[count:]
+            if count == 3:
+                subtitle = notes[2].removeprefix("Layercake: ")
+    if notes:
+        flags.append("production_labels")
+    if len(ps) >= 8 and len(ps) % 2 == 0:
+        mid = len(ps) // 2
+        if (
+            ps[mid - 1] == "You can reach"
+            and ps[mid:-1] == ps[: mid - 1]
+            and ps[-1].startswith("You can reach ")
+            and "@" in ps[-1]
+        ):
+            ps = ps[mid:]
+            flags.append("repeated_source_block")
+    return ps, subtitle, notes
+
+
 def closing_block(paragraphs):
     for i in range(len(paragraphs) - 2, -1, -1):
         p = paragraphs[i]

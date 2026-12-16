@@ -257,6 +257,8 @@ OREGON_SATIRE = (
 
 
 def genre(title, subsection, byline, notices=()):
+    if "Title: Column" in notices and "Headline: " + title in notices:
+        return "column"
     if any(
         re.fullmatch(NEXUS_SATIRE, p, re.IGNORECASE)
         or re.fullmatch(OREGON_SATIRE, p, re.IGNORECASE)
@@ -3567,6 +3569,7 @@ def extract(
             if cartoon
             else "interactive feature without prose"
         )
+    manuscript_notes = []
     if site.key == "ucdavis":
         deck = nodes[0].select_one("p:first-of-type > strong")
         if (
@@ -3580,6 +3583,9 @@ def extract(
             and len(paragraphs) > 1
         ):
             subtitle = paragraphs.pop(0)
+        paragraphs, subtitle, manuscript_notes = aggie.manuscript(
+            title, subtitle, paragraphs, flags
+        )
         byline, names = aggie_byline(paragraphs, byline, names)
         if not paragraphs and any(
             t.casefold() in {"cartoon", "cartoons"} for t in labels
@@ -3610,6 +3616,7 @@ def extract(
     check_written_format(site, labels, paragraphs)
     source_matches = source_check(source, paragraphs)
     paragraphs, notes = separate_notices(site, paragraphs)
+    notes = [*manuscript_notes, *notes]
     if withdrawal_notice(site, paragraphs):
         raise Excluded("publisher withdrawal notice without article")
     if reason := media_only(site.key, title, labels, medium, paragraphs, notes):
