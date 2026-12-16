@@ -399,9 +399,10 @@ def search_article_count(db, school, series):
     """Count search cards across pages, including excluded stories but no pagers."""
     return db.execute(
         """SELECT count(DISTINCT d.url) FROM urls u
-           JOIN discoveries d ON d.school=u.school AND d.parent=u.url AND d.section=?
+           JOIN discoveries d ON d.school=u.school AND d.parent=u.url
            JOIN urls a ON a.school=d.school AND a.url=d.url AND a.kind='article'
-           WHERE u.school=? AND u.kind IN ('sun_archive','dated_search') AND u.series=?""",
+           WHERE (u.kind='archive_query' OR d.section=?) AND u.school=?
+           AND u.kind IN ('sun_archive','dated_search','archive_query') AND u.series=?""",
         (sun.SEARCH_LABEL, school, series),
     ).fetchone()[0]
 
@@ -551,7 +552,12 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
             ).fetchone()
         ):
             raise ParseError("repeated listing contents")
-        if since and result.next_url and row["kind"] not in dated.KINDS.values():
+        if (
+            since
+            and result.next_url
+            and row["kind"] not in dated.KINDS.values()
+            and not (row["kind"] == "archive_query" and result.expected is not None)
+        ):
             dates = [
                 link.published or year_month_day(link.href) for link in result.links
             ]

@@ -181,7 +181,7 @@ def load_sites() -> dict[str, Site]:
             date.fromisoformat(site.month_checks_from + "-01")
         if site.archive_search and (
             site.access != "full"
-            or site.key not in {"ucsd", "swarthmore"}
+            or site.key not in {"ucsd", "swarthmore", "uoregon"}
             or not site.api_categories
             or any(
                 column not in {"post_title", "post_content"}

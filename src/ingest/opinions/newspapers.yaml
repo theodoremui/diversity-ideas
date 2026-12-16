@@ -402,6 +402,10 @@ papers:
       /category/op-ed/: Op-Ed
       /category/editors-note/: Editor's Note
     api_categories: {23: Opinion, 108: Columns, 105: Letters to the Editor, 137: Op-Ed}
+    # Some editor letters and signed pieces only retain an Archives tag.
+    archive_search:
+      post_title: [Letter from the editor, Letter to the editor, Open letter, "Opinion:", Guest viewpoint, Guest column, "Editorial:", Op-Ed, "Commentary:", "Blrbs:", Our stance, "Mailbag:", "Letter:", Guest commentary, From the editor, Opinion column]
+      post_content: [To the Editor, Emerald editorial board, our editorial board, my column, opinion columnist, as a columnist, opinion editor]
   utaustin:
     name: The Daily Texan
     sitemap: /wp-sitemap.xml

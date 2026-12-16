@@ -95,7 +95,7 @@ def enqueue_map_dates(store, site, parent):
         )
         store.db.executemany(
             "INSERT OR IGNORE INTO discoveries VALUES(?,?,?,?,?,?)",
-            [(site.key, target, link, link, site.section, "") for link in links],
+            [(site.key, target, link, link, "Archive search", "") for link in links],
         )
 
 

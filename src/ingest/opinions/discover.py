@@ -404,6 +404,18 @@ def archive_queries(site):
         # In these issues even roundtables with signed opinion editors are
         # filed under News. The migration left titles without a section prefix.
         queries["2010 migration"] = {"before": "2010-09-01T00:00:00"}
+    if site.key == "uoregon":
+        # The old archives and Uncategorized tags can be the only remaining
+        # categories, even on explicit editorial board statements.
+        # Many migrated posts have identical timestamps. The date-sorted
+        # archive repeated 38 results at page boundaries during the pilot.
+        queries["archives"] = {"categories": 53, "orderby": "id", "order": "desc"}
+        queries["uncategorized"] = {"categories": 1}
+        queries["opinion categories"] = {
+            "categories": ",".join(map(str, site.api_categories)),
+            "orderby": "id",
+            "order": "desc",
+        }
     return queries
 
 
@@ -415,12 +427,46 @@ def archive_query_url(site, series, index=1):
         {
             "per_page": 100,
             "page": index,
-            "_fields": "link,date,categories,modified_gmt",
+            "_fields": "link,date,categories,modified_gmt"
+            + (",title" if isinstance(params.get("categories"), int) else ""),
             "after": "2009-12-31T23:59:59",
         }
     )
     params.setdefault("before", "2027-01-01T00:00:00")
     return f"{site.base}/wp-json/wp/v2/posts?{urlencode(params)}"
+
+
+def emerald_search_exclusion(row, category, url, sections):
+    """Inspect every unclassified post and labeled leads filed under other desks."""
+    if "/ethos/" in urlsplit(url).path:
+        return "Ethos magazine outside newspaper scope"
+    if "/promotedposts/" in urlsplit(url).path:
+        return "promotional post outside newspaper opinion"
+    if not category:
+        return ""
+    if isinstance(category, str):
+        if not sections:
+            raise ParseError("post missing requested opinion category")
+        return ""
+    title = row.get("title")
+    if (
+        category not in row["categories"]
+        or not isinstance(title, dict)
+        or not isinstance(title.get("rendered"), str)
+    ):
+        raise ParseError("archive category or heading changed")
+    if sections or not set(row["categories"]) - {1, 53}:
+        return ""
+    heading = unescape(title["rendered"]).strip()
+    if not heading or re.search(
+        r"^(?:opinion|commentary|editorial|guest (?:viewpoint|commentary|column|opinion)|"
+        r"op[- ]?ed|our stance|letters? (?:from|to) the editors?|mailbag|blrbs)\b"
+        r"|\bopen letter\b",
+        heading,
+        re.IGNORECASE,
+    ):
+        return ""
+    return sun.NO_EVIDENCE
 
 
 def archive_query(site, page, series, index):
@@ -442,6 +488,11 @@ def archive_query(site, page, series, index):
     ):
         raise ParseError("empty or incomplete archive search")
     result = Listing(inspected=len(rows))
+    params = archive_queries(site)[series]
+    category = params.get("categories")
+    if category:
+        result.expected = total
+    preceding_id = None
     seen = set()
     for row in rows:
         if (
@@ -455,13 +506,21 @@ def archive_query(site, page, series, index):
         ):
             raise ParseError("changed archive search schema")
         url = site.url(row["link"])
+        if params.get("orderby") == "id":
+            prefix = urlsplit(url).path.split("/")[1]
+            if not re.fullmatch("[1-9][0-9]{2,18}", prefix):
+                raise ParseError("unrecognized archive post ID")
+            post_id = int(prefix)
+            if preceding_id is not None and post_id >= preceding_id:
+                raise ParseError("archive post IDs are not descending")
+            preceding_id = post_id
         date = parsed_date(row["date"], site)
         until = "2010-09-01" if series == "2010 migration" else "2027-01-01"
         if (
             url in seen
             or len(date) != 10
             or not "2010-01-01" <= date < until
-            or date != year_month_day(url)
+            or (site.key != "uoregon" and date != year_month_day(url))
         ):
             raise ParseError("inconsistent archive search results")
         seen.add(url)
@@ -476,6 +535,10 @@ def archive_query(site, page, series, index):
                 row["link"],
                 sections[-1] if sections else "Archive search",
                 row["modified_gmt"] + "Z" if row["modified_gmt"] else "",
+                published=date if site.key == "uoregon" else "",
+                exclusion=emerald_search_exclusion(row, category, url, sections)
+                if site.key == "uoregon"
+                else "",
             )
         )
     if pages > index:
@@ -782,7 +845,12 @@ def sitemap(site, page):
                 signal,
                 re.IGNORECASE,
             ):
-                result.links.append(Link(url, site.section, fields.get("lastmod", "")))
+                label = (
+                    "Archive search"
+                    if site.key in {"ucsd", "uoregon", "utaustin"}
+                    else site.section
+                )
+                result.links.append(Link(url, label, fields.get("lastmod", "")))
     if not result.inspected or (is_index and not result.links):
         raise ParseError("sitemap contains no recognized entries")
     return result

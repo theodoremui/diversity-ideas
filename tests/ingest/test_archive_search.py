@@ -380,3 +380,199 @@ def test_uncorroborated_category_endpoints_do_not_resolve_pagination(rel, url):
         site, Page(site.url(series), 200, markup.encode(), {}), series, 1, "Opinion"
     )
     assert not found.category_url and found.terminal == "no pagination evidence"
+
+
+def test_emerald_migrated_editor_letter_and_two_signers():
+    page = sample(
+        "uoregon",
+        "<p>We at the Emerald are writing to explain the new approach.</p>"
+        + CONTENT
+        + "<p>Sam Wong, Editor in Chief</p><p>Jamie Cole, Print Managing Editor</p>"
+        "<p>Follow Jamie on Twitter: @j_test</p>",
+        "archives",
+        "Letter from the editor: Our approach",
+        "Jamie Cole",
+    )
+    a = recover(page, "uoregon")
+    assert a["genre"] == "letter" and a["section"] == "archives"
+    assert a["authors"] == ["Sam Wong", "Jamie Cole"] and a["byline"] == "Jamie Cole"
+    assert {"author_in_signature", "editor_letter_and_newsroom_reference"} <= set(
+        a["review_flags"]
+    )
+    assert a["publisher_notes"][-1] == "Follow Jamie on Twitter: @j_test"
+    assert "Twitter" not in a["body"] and a["source_matches"]
+
+
+@pytest.mark.parametrize(
+    "section,title,author,body",
+    [
+        ("promotedposts", "Opinion: Sponsored story", "Jo Chan", CONTENT),
+        (
+            "Ethos",
+            "Letter from the editor: Why",
+            "Jo Chan",
+            "<p>We write for the Emerald.</p>" + CONTENT,
+        ),
+        ("archives", "Letter from the editor: Why", "Jo Chan", CONTENT),
+        ("News", "Opinion: What others think", "Jo Chan", CONTENT),
+        (
+            "archives",
+            "Chan: An open letter to spring",
+            "Jo Chan",
+            "<p>Dear Spring,</p>" + CONTENT,
+        ),
+        (
+            "Uncategorized",
+            "Opinion",
+            "",
+            "<p>The main goal of the Opinion Desk is variety. Responsibilities: Write weekly.</p>",
+        ),
+    ],
+)
+def test_archive_search_skips_unrelated_emerald_pages(section, title, author, body):
+    with pytest.raises(Excluded):
+        recover(sample("uoregon", body, section, title, author), "uoregon")
+
+
+def test_signed_open_letter_and_printed_opinion_survive_lost_categories():
+    body = "<p>Dear Spring,</p>" + CONTENT + "<p>Sincerely, Jo</p>"
+    letter = sample(
+        "uoregon", body, "archives", "Chan: An open letter to spring", "Jo Chan"
+    )
+    a = recover(letter, "uoregon")
+    assert a["genre"] == "open_letter" and "signed_open_letter" in a["review_flags"]
+    opinion = sample(
+        "uoregon", CONTENT, "Uncategorized", "Opinion: Our garden", "Jo Chan"
+    )
+    a = recover(opinion, "uoregon")
+    assert a["section"] == "Uncategorized" and a["subsection"] == "Opinion"
+    assert a["genre"] == "opinion" and "classified_by_headline" in a["review_flags"]
+
+
+def test_emerald_archive_metadata_on_numeric_paths():
+    site = SITES["uoregon"]
+    series = "post_title/Letter from the editor"
+    url = archive_query_url(site, series)
+    rows = [
+        {
+            "link": site.url(f"/12345/{section}/editor/"),
+            "date": "2019-01-02T00:00:00",
+            "modified_gmt": "2021-01-02T00:00:00",
+            "categories": [53],
+        }
+        for section in ("archives", "ethos")
+    ]
+    headers = {"x-wp-total": "2", "x-wp-totalpages": "1"}
+    page = Page(url, 200, json.dumps(rows).encode(), headers)
+    a, b = archive_query(site, page, series, 1).links
+    assert (
+        a.published == "2019-01-02" and a.lastmod.startswith("2021") and not a.exclusion
+    )
+    assert "Ethos" in b.exclusion
+    page.body = page.body.replace(b"2019-", b"2009-")
+    with pytest.raises(ParseError, match="inconsistent"):
+        archive_query(site, page, series, 1)
+
+
+def test_emerald_catchall_index_includes_only_unassigned_or_labeled_leads(tmp_path):
+    site = SITES["uoregon"]
+    series = "archives"
+    url = archive_query_url(site, series)
+
+    def row(uid, section, categories, title):
+        return {
+            "link": site.url(f"/{uid}/{section}/the-garden/"),
+            "categories": categories,
+            "title": {"rendered": title},
+            "date": "2011-09-13T20:00:00",
+            "modified_gmt": "2018-09-21T14:31:01",
+        }
+
+    rows = [
+        row(51910, "archives", [53], "The garden"),
+        row(51909, "news", [53, 7], "The garden"),
+        row(51908, "features", [53, 7], "Letter from the editor: The garden"),
+        row(51907, "opinion", [53, 23], "The garden"),
+    ]
+    headers = {"x-wp-total": "4", "x-wp-totalpages": "1"}
+    page = Page(url, 200, json.dumps(rows).encode(), headers)
+    with Store(tmp_path) as s:
+        seed(s, site, 2010, 2026)
+        assert (
+            process_page(s, site, s.lookup(site.key, url), page, 2010, 2026) == "done"
+        )
+        assert [s.lookup(site.key, r["link"])["status"] for r in rows] == [
+            "queued",
+            "excluded",
+            "queued",
+            "queued",
+        ]
+        assert s.lookup(site.key, rows[3]["link"])["section"] == "Opinion"
+        assert not s.db.execute(
+            "SELECT 1 FROM notes WHERE category='pagination'"
+        ).fetchone()
+    assert "orderby=id&order=desc" in url
+    with pytest.raises(ParseError, match="descending"):
+        archive_query(
+            site, Page(url, 200, json.dumps(rows[::-1]).encode(), headers), series, 1
+        )
+    rows[0]["categories"] = [1]
+    with pytest.raises(ParseError, match="category"):
+        archive_query(
+            site, Page(url, 200, json.dumps(rows).encode(), headers), series, 1
+        )
+
+
+def test_emerald_byline_and_board_statement_are_distinct():
+    notice = "The following is the opinion of the Emerald editorial board and not the organization as a whole. The editorial board is: Jo Lee, opinion editor, Alex Wong, managing editor."
+    page = sample(
+        "uoregon",
+        "<p><em>" + notice + "</em><br>" + CONTENT.removeprefix("<p>"),
+        "Uncategorized",
+        "A new path",
+        "Jo Lee",
+    )
+    a = recover(page, "uoregon")
+    assert a["author_type"] == "editorial_board" and a["genre"] == "editorial"
+    assert a["byline"] == "Jo Lee" and a["authors"] == ["Jo Lee"]
+    assert "editorial board" not in a["body"] and notice in a["publisher_notes"]
+    with pytest.raises(Excluded):
+        recover(
+            sample("uoregon", CONTENT, "Uncategorized", "A new path", "Jo Lee"),
+            "uoregon",
+        )
+
+
+def test_emerald_signed_author_requires_matching_self_reference():
+    p = sample(
+        "uoregon",
+        "<p>So I, Alex Chan, will support the project.</p>" + CONTENT,
+        "archives",
+        "Chan: A new path",
+        "Daily Emerald",
+    )
+    a = recover(p, "uoregon")
+    assert (
+        a["authors"] == ["Alex Chan"]
+        and a["byline"] == "Daily Emerald"
+        and a["genre"] == "column"
+    )
+    p.body = p.body.replace(b"I, Alex Chan,", b"I, Alex Cole,")
+    with pytest.raises(Excluded):
+        recover(p, "uoregon")
+
+
+def test_archived_emerald_blog_requires_signed_opinion_staff_evidence():
+    intro = "<p>When I joined the Opinion Staff, I promised to update my blog.</p>"
+    p = sample(
+        "uoregon",
+        intro + CONTENT + "<p>Sincerely,</p><p>Alex Cole</p>",
+        "archives",
+        "A greeting",
+        "Daily Emerald",
+    )
+    a = recover(p, "uoregon")
+    assert "signed_opinion_blog" in a["review_flags"] and a["authors"] == ["Alex Cole"]
+    p.body = p.body.replace(b"Opinion Staff", b"Sports Staff")
+    with pytest.raises(Excluded):
+        recover(p, "uoregon")

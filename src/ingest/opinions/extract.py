@@ -1195,6 +1195,11 @@ EMERALD_NAMED = (
     r"(?:, (an? [^,]{2,100}))?," + EMERALD_CONTACT
 )
 EMERALD_DIVIDER = re.compile(r"[—–-]{3,}")
+EMERALD_BOARD = re.compile(
+    r"^The following is the opinion of the Emerald editorial board and not the organization as a whole\. "
+    r"The editorial board is: .{5,600}\.$",
+    re.IGNORECASE,
+)
 EMERALD_MARK = re.compile(r"@@(?:(?!@@).){1,300}@@")
 EMERALD_EMBED = re.compile(
     r"\[(?:soundcloud url=[“”\"]https?://api\.soundcloud\.com/tracks/\d+"
@@ -1369,11 +1374,21 @@ def separate_notices(site, paragraphs):
             and not re.search(r"[.!?]\s+\w", re.sub(r"\b[A-Z]\. ", "", p))
         )
         contact = (
-            site.key == "ucdavis" and i >= len(paragraphs) - 2 and aggie_contact(p)
-        ) or (
-            site.key in {"uoregon", "ucsd"}
-            and i == len(paragraphs) - 1
-            and p == "[email protected]"
+            (site.key == "ucdavis" and i >= len(paragraphs) - 2 and aggie_contact(p))
+            or (
+                site.key == "uoregon"
+                and i == len(paragraphs) - 1
+                and re.fullmatch(
+                    r"Follow [\w.’'-]+(?: [\w.’'-]+){0,4} on Twitter(?::| at)? @\w{1,30}\.?"
+                    r"|\[email protected\] — \(\d{3}\) \d{3}-\d{4} ext\. \d+ — EMU Suite \d+",
+                    p,
+                )
+            )
+            or (
+                site.key in {"uoregon", "ucsd"}
+                and i == len(paragraphs) - 1
+                and p == "[email protected]"
+            )
         )
         if (
             credit
@@ -1695,6 +1710,79 @@ def migrated_heading(site, title, labels):
     return None
 
 
+def emerald_archive_genre(soup, title, byline, labels, canonical):
+    """Use a printed format and the author's own words on migrated Emerald pages."""
+    desks = {t.casefold() for t in labels}
+    if "ethos" in desks or "/ethos/" in canonical or byline.casefold() == "ethos":
+        raise Excluded("Ethos magazine outside newspaper scope")
+    if (
+        desks & {"promotedposts", "promoted posts", "sponsored"}
+        or "/promotedposts/" in canonical
+    ):
+        raise Excluded("promotional post outside newspaper opinion")
+    node = soup.select_one("#sno-story-body-content,.storycontent,.sno-story-body")
+    if not node:
+        return None
+    body = text(node)
+    if (
+        title.casefold() == "opinion"
+        and body.startswith("The main goal of the Opinion Desk")
+        and "Responsibilities:" in body
+    ):
+        raise Excluded("newsroom position description")
+    if not body:
+        return None
+    named = byline and byline.casefold() not in {"daily emerald", "guest"}
+    if (
+        named
+        and re.match(r"^Letter from the Editor\b", title, re.IGNORECASE)
+        and re.search(
+            r"\b(?:Emerald|our editorial board|our newsroom)\b", body, re.IGNORECASE
+        )
+    ):
+        return "Letter from the Editor", "editor_letter_and_newsroom_reference"
+    if desks - {"archives", "archive"}:
+        return None
+    if EMERALD_BOARD.fullmatch(text(node.select_one("p > em:first-child"))):
+        return "Editorials", "signed_by_editorial_board"
+    if re.match(r"^Blrbs\s*:", title, re.IGNORECASE) and "archives" in desks:
+        return "Blrbs", "archived_opinion_series"
+    if re.match(r"^Commentary\s*:", title, re.IGNORECASE):
+        return "Commentary", "classified_by_headline"
+    if re.match(
+        r"^(?:Guest (?:viewpoint|commentary|column)|Op-Ed)\s*:", title, re.IGNORECASE
+    ):
+        return "Guest Columns", "classified_by_headline"
+    if (
+        re.search(r"\bOpinion Staff\b", body)
+        and re.search(r"\bmy blog\b", body, re.IGNORECASE)
+        and re.search(rf"\bSincerely, {PRINTED_NAME}$", body)
+    ):
+        return "Opinion blog", "signed_opinion_blog"
+    if (
+        (prefix := re.match(r"^([A-Z][\w’'-]+): ", title))
+        and byline == "Daily Emerald"
+        and re.search(rf"\bI, [A-Z][\w’'-]+ {re.escape(prefix[1])},", body)
+    ):
+        return "Columns", "signed_column"
+    if not named:
+        return None
+    if re.match(r"^Opinion\s*:", title, re.IGNORECASE):
+        return "Opinion", "classified_by_headline"
+    if (
+        (
+            heading := re.match(
+                r"^([\w’'-]+): (?:An? )?Open Letter\b", title, re.IGNORECASE
+            )
+        )
+        and byline.endswith(" " + heading[1])
+        and re.match(r"^Dear\b", body)
+        and re.search(r"\bSincerely,\s+" + re.escape(byline.split()[0]) + r"\b", body)
+    ):
+        return "Open Letter", "signed_open_letter"
+    return None
+
+
 def archived_opinion(site, soup, title, canonical, byline, labels, keywords):
     """An archive account alone cannot establish a story's genre."""
     if (
@@ -1843,7 +1931,10 @@ def classify(site, soup, info, title, label, origin, flags, canonical, byline):
         for x in labels
         if OPINION.search(x) or x.lower() in {v.lower() for v in site.sections.values()}
     ]
-    if site.key in {"ucsd", "swarthmore"} and label == "Archive search":
+    if (
+        site.key in {"ucsd", "swarthmore", "uoregon", "utaustin"}
+        and label == "Archive search"
+    ):
         # An all-desk search result does not establish its own section.
         label = ""
         if site.key == "ucsd":
@@ -1912,6 +2003,16 @@ def classify(site, soup, info, title, label, origin, flags, canonical, byline):
         # The search index spans every desk. Its title is never a section.
         label = ""
     if not targeted and origin in {"legacy", "sitemap"}:
+        if site.key == "uoregon":
+            if inference := emerald_archive_genre(
+                soup, title, byline, labels, canonical
+            ):
+                sub, flag = inference
+                flags.append(flag)
+                section = next(iter(labels), "Uncategorized")
+                return section, sub, unique([*labels, section, sub])
+            if not label:
+                raise Excluded("no opinion evidence in publisher archive search")
         if site.key == "ucsd":
             if evidence := guardian_archive_genre(site, soup, title, labels):
                 sub, flag = evidence
@@ -2111,6 +2212,42 @@ def build_record(
                 flags.append("author_in_signature")
     if site.key == "uoregon" and source_matches:
         if (
+            "signed_by_editorial_board" in flags
+            and len(paragraphs) > 1
+            and EMERALD_BOARD.fullmatch(paragraphs[0])
+        ):
+            publisher_notes = [paragraphs[0], *publisher_notes]
+            paragraphs = paragraphs[1:]
+        if (
+            "signed_opinion_blog" in flags
+            and len(paragraphs) > 2
+            and paragraphs[-2] == "Sincerely,"
+            and re.fullmatch(PRINTED_NAME, paragraphs[-1])
+        ):
+            authors = [paragraphs[-1]]
+            flags.append("author_in_signature")
+        if "signed_column" in flags and byline == "Daily Emerald":
+            surname = title.partition(":")[0]
+            if credit := re.search(
+                rf"\bI, ([A-Z][\w’'-]+ {re.escape(surname)}),", " ".join(paragraphs)
+            ):
+                authors = [credit[1]]
+                flags.append("author_in_self_identification")
+        if "editor_letter_and_newsroom_reference" in flags and len(paragraphs) > 2:
+            signers = [
+                m[1]
+                for p in paragraphs[-2:]
+                if (
+                    m := re.fullmatch(
+                        rf"({PRINTED_NAME}), (?:Editor in Chief|(?:Print )?Managing Editor)",
+                        p,
+                    )
+                )
+            ]
+            if len(set(signers)) == 2 and byline in signers:
+                authors = signers
+                flags.append("author_in_signature")
+        if (
             byline == "Guest"
             and paragraphs
             and (credit := re.fullmatch(rf"By ({PRINTED_NAME})", paragraphs[0]))
@@ -2192,6 +2329,12 @@ def build_record(
         publisher_notes = [*notes, *publisher_notes]
     body = "\n\n".join(paragraphs)
     words = len(body.split())
+    if site.key == "cornell" and re.fullmatch(
+        r"(?:To the|Dear) Editors?[:,](?:\s+Original Author:\s*[^\n]{1,120})?",
+        body.strip(),
+        re.IGNORECASE,
+    ):
+        raise ParseError("letter salutation without article text")
     if words < 5 or len(body) < 30 or clean(body) == clean(title):
         raise ParseError("missing or truncated body")
     if re.search(

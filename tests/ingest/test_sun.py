@@ -48,6 +48,12 @@ def sun_story(title, body, tags=("Uncategorized",)):
     )
 
 
+@pytest.mark.parametrize("credit", ["", "\n \n Original Author: Alex Example"])
+def test_salutation_and_migration_credit_do_not_make_a_letter(credit):
+    with pytest.raises(ParseError, match="letter salutation without article text"):
+        sun_story("Letter to the Editor: A proposal", "To the Editor:" + credit)
+
+
 @pytest.mark.parametrize(
     ("title", "opening", "genre"),
     [

@@ -213,6 +213,30 @@ counts. A second all-post check looks for missing categories. WordPress category
 [News](https://www.highlandernews.org/category/news/). The collector verifies
 the published category identity before using it in a Riverside check.
 
+## Oregon archive checks
+
+The Emerald retains some stories under [archives](https://dailyemerald.com/category/archives/)
+or Uncategorized, including two 2015 editorials. The collector checks those
+public category records by ID, verifies the number of distinct addresses
+against the published total and checks the page for each unclassified item.
+Oregon's date-ordered archive repeated 38 entries where pages split groups
+with the same timestamp. The collector uses descending post IDs for that
+index and a separate check of the opinion categories. Those checks cover
+the full date range even during incremental collection.
+Title and phrase searches also find candidates on other desks. A post that
+quotes an opinion writer, a job description, an advertisement or a separate
+Ethos magazine piece does not qualify on that evidence.
+
+Review flags identify a signed letter from the editor that discusses the
+newsroom, an explicit board statement, a signed open letter or a piece
+headed Commentary. The named Blrbs series also has an entry in the Opinion
+index. A first-person column under the paper's generic account requires a
+matching surname in the heading and the author's own full name in the text.
+For a signed opinion blog post the writer must identify the Opinion staff
+and the blog. Named signatures can add a second editor to the list of
+authors. The printed byline stays unchanged. The archive retains social
+media prompts and office contact lines in the publisher notes.
+
 ## Penn and Dartmouth search checks
 
 The main Penn Opinion listing jumps from September 2011 to June 2009.
