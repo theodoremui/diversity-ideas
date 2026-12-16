@@ -1045,6 +1045,34 @@ def test_penn_reaction_grid_is_not_a_separate_article(store):
     assert not penn_columns(site, page)
 
 
+def test_penn_dated_landing_page_requires_only_an_intro_and_grid_labels():
+    from src.ingest.opinions.discover import penn_columns
+    from src.ingest.opinions.extract import Excluded
+
+    site = SITES["upenn"]
+    url = site.url("/article/2021/05/roundup")
+    html = b"""<article class="full-article"><h1>Campus conversations</h1>
+      <div class="article-content"><p>Readers contacted The Daily Pennsylvanian to share their thoughts and perspectives.</p>
+      <p>This landing page will include new Opinion staff and guest columns.</p>
+      <p>From May 1 to May 3:</p><div class="embed"><div class="wrapper">
+      <a href="/article/2021/05/essay">Essay</a><a href="/article/2021/05/reply">Reply</a>
+      </div></div><p></p><div class="sm-info-box"><p></p></div></div></article>"""
+    page = Page(url, 200, html, {"x-robots-tag": "nofollow"})
+    with pytest.raises(Excluded, match="nofollow"):
+        penn_columns(site, page)
+    page.headers.clear()
+    assert penn_columns(site, page) == [
+        site.url("/article/2021/05/essay"),
+        site.url("/article/2021/05/reply"),
+    ]
+    for revised in (
+        html.replace(b"From May 1 to May 3:", b"A separate argument goes here."),
+        html.replace(b"<p></p>", b"<p>Further analysis from a reader.</p>"),
+        html.replace(b"landing page", b"essay"),
+    ):
+        assert not penn_columns(site, Page(url, 200, revised, {}))
+
+
 def test_penn_topic_page_requires_an_explicit_column_index():
     from src.ingest.opinions.discover import penn_columns
 

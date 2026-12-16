@@ -263,6 +263,14 @@ def genre(title, subsection, byline, notices=()):
     ):
         return "editorial"
     for p in notices:
+        if p.casefold() == "staff editorial":
+            return "editorial"
+        if re.match(
+            r"Editor['’]s note: (?:For this regular column,|This column was submitted\b)",
+            p,
+            re.IGNORECASE,
+        ):
+            return "column"
         if re.match(
             r"Letters to the editor (?:represent|are not edited)", p, re.IGNORECASE
         ):
@@ -321,12 +329,17 @@ def author_type(
 ):
     if "student_signatures" in flags:
         return "student"
-    if "signed_by_editorial_board" in flags:
+    if "signed_by_editorial_board" in flags or (
+        "Staff Editorial" in notices and byline == "The Phoenix"
+    ):
         return "editorial_board"
     if re.search(r"editorial board|edit board|board of editors", byline, re.IGNORECASE):
         return "editorial_board"
     if any(
         p.startswith("The views expressed below are those of students ")
+        or re.match(
+            r"Editor['’]s note: The following student-written op-ed,", p, re.IGNORECASE
+        )
         for p in notices
     ):
         return "student"
@@ -773,14 +786,25 @@ EMERALD_STUDENTS = (
     r"The views expressed below are those of students ([^,]{2,100}), "
     r"and do not necessarily reflect those of the Daily Emerald\.$"
 )
+EMERALD_SUBMISSION = (
+    r"(?:Editor['’]s note: )?This piece reflects the views of the authors?"
+    r"(?:(?:, | from the )([^,]{2,90}),?)? and not those of Emerald Media Group\."
+    r"(?: It has been edited by the Emerald for grammar and style\.)?"
+    r" Send your columns or submissions about our content or campus issues to (?:\[email protected\]|\S+@\S+)\.?$"
+)
+EMERALD_DIVIDER = re.compile(r"[—–-]{3,}")
 
 
 def emerald_authors(notices):
     """Recover signed attributions without inventing a byline."""
     for p in notices:
-        match = re.fullmatch(EMERALD_WRITER, p) or re.fullmatch(EMERALD_STUDENTS, p)
-        if match:
-            return [clean(name) for name in match[1].split(" and ")]
+        match = (
+            re.fullmatch(EMERALD_WRITER, p)
+            or re.fullmatch(EMERALD_STUDENTS, p)
+            or re.fullmatch(EMERALD_SUBMISSION, p)
+        )
+        if match and match[1]:
+            return individual_authors([clean(match[1])])
     return []
 
 
@@ -795,7 +819,11 @@ NOTICE_PATTERNS = {
     ),
     "upenn": r"Editorials represent the majority view of members of The Daily Pennsylvanian Editorial Board.{0,360}letters@thedp\.com\.?$",
     "swarthmore": (
-        r"The opinions expressed in this article are solely the author['’]s and do not reflect"
+        r"(?:Editor['’]s note: )?The opinions expressed in this article are solely the author['’]s and do not reflect"
+        r"|Staff Editorial$"
+        r"|Editor['’]s note: For this regular column,.{0,380}for clarity and syntax only\.$"
+        r"|The Gazette (?:now features|features|is starting) .{0,100}student radio station WSRN\..{0,200}on 91\.5 FM\.$"
+        r"|You can also download the mp3\.$"
         r"|Letters to the editor reflect the views of their writers and not those of the Phoenix staff or Editorial Board\. "
         r"The Phoenix does not edit letter submissions for content or factual accuracy\.$"
         r"|Editor['’]s note: This article was initially published in The Daily Gazette,.{0,210}about the DG\.$"
@@ -804,6 +832,7 @@ NOTICE_PATTERNS = {
         r"(?:Disclaimer:\s*)?\(?This article is humor and/or satire"
         r"|columnists alone and do not necessarily indicate"
         r"|opinion@theaggie\.org$"
+        r"|To submit a (?:letter to the editor|guest opinion(?: or letter-to-the-editor)?), please email \S+@\S+$"
     ),
     "ucr": (
         r"(?:Op-Eds|Letters to the Editor) are not edited by The Highlander"
@@ -824,9 +853,14 @@ NOTICE_PATTERNS = {
     ),
     "uoregon": (
         r"Editor['’]s note: The Daily Emerald welcomes guest viewpoints or letters to the editor"
-        rf"|{EMERALD_WRITER}|{EMERALD_STUDENTS}"
+        r"|Editor['’]s note: The following student-written op-ed, submitted to the Emerald,.{0,320}across college campuses\.$"
+        rf"|{EMERALD_WRITER}|{EMERALD_STUDENTS}|{EMERALD_SUBMISSION}"
     ),
-    "utaustin": r"Editor['’]s note: This column was submitted to the Texan by (?:a member|members) of the UT community\.$",
+    "utaustin": (
+        r"Editor['’]s note: This column was submitted (?:to the Texan )?by (?:a member|members) of the UT community\.$"
+        r"|Editor['’]s note: This article (?:first appeared as part of|was first found in) the [A-Z][a-z]+ \d{1,2}(?:,? \d{4})? flipbook\.$"
+        r"|Editor['’]s note: This endorsement reflects the opinion of the Daily Texan Editorial Board and not necessarily the opinions of The Daily Texan staff as a whole\.$"
+    ),
     "yale": r"This column is part of the News['’] Friday Forum\. Click (?:here|to)\b.{0,65}$",
 }
 
@@ -1060,15 +1094,29 @@ def nexus_sections(site, labels):
     return unique(found)
 
 
-def migrated_self_description(site, canonical, soup):
+def migrated_self_description(site, canonical, soup, byline):
     """Require a self-description, not a reference to someone else's work."""
     if site.key != "ucsantacruz" or not (
         "2010-01" <= year_month_day(canonical)[:7] < site.month_checks_from
     ):
         return ""
-    for para in soup.select(".post-single-content p")[:5]:
+    for i, para in enumerate(soup.select(".post-single-content p")):
         p = clean(para.get_text())
         if p.startswith(('"', "“")) or para.find_parent("blockquote"):
+            continue
+        # The archive account was shared with news stories. Require an
+        # explicit institutional position, which can appear at the close.
+        if byline == "City on a Hill Press":
+            if i < 2 and re.search(r"\bdeploying a major update to our website\b", p):
+                raise Excluded("publisher website maintenance notice")
+            if re.search(
+                r"(?:^|[.!?] )(?:We at (?:City on a Hill Press|CHP) "
+                r"(?:stand (?:with|in support)|take issue with|look forward to|ask, (?:when|why|how)(?= .+\?))"
+                r"|City on a Hill Press (?:believes|supports|urges|applauds|wants YOU to|would like (?:to respond to|[\w.-]+ to)))\b",
+                p,
+            ):
+                return "Editorials"
+        if i >= 5:
             continue
         if re.search(
             r"editor['’]s note:\s*this editorial\b|(?:in|of) this editorial,\s*(?:the )?City on a Hill Press"
@@ -1257,7 +1305,7 @@ def classify(site, soup, info, title, label, origin, flags, canonical, byline):
             targeted = ["Op-Ed"]
             labels.extend(targeted)
             flags.append("archive_note_and_permalink")
-        elif description := migrated_self_description(site, canonical, soup):
+        elif description := migrated_self_description(site, canonical, soup, byline):
             targeted = [description]
             labels.extend(targeted)
             flags.append("classified_by_self_description")
@@ -1331,6 +1379,15 @@ def build_record(
 ):
     if not title:
         raise ParseError("missing headline")
+    if site.key == "uoregon" and source_matches:
+        if (
+            not subtitle
+            and len(paragraphs) >= 3
+            and paragraphs[0].startswith("Opinion: ")
+            and EMERALD_DIVIDER.fullmatch(paragraphs[1])
+        ):
+            subtitle, paragraphs = paragraphs[0], paragraphs[2:]
+        paragraphs = [p for p in paragraphs if not EMERALD_DIVIDER.fullmatch(p)]
     if (
         site.key == "ucsd"
         and not byline
@@ -1404,17 +1461,20 @@ def build_record(
     if re.search(r"(?:\.{3}|…|\[\s*\.{3}\s*\])$", body):
         flags.append("possibly_truncated")
     if re.search(
-        r"(?:first|originally|initially) (?:published|appeared)|republished (?:from|with)|reprinted (?:from|with)",
+        r"(?:first|originally|initially) (?:published|appeared)|republished (?:from|with)|reprinted (?:from|with)|intended publication in over \d+ student newspapers",
         "\n".join([body, *publisher_notes]),
         re.IGNORECASE,
     ):
         flags.append("possible_syndication")
     if len(paragraphs) > 4 and len(set(paragraphs)) < 0.8 * len(paragraphs):
         flags.append("repeated_paragraphs")
-    if site.key == "uoregon" and not authors:
-        authors = emerald_authors(publisher_notes)
-        if authors:
-            flags.append("author_in_publisher_note")
+    if (
+        site.key == "uoregon"
+        and (not authors or authors == ["Emerald Submissions"])
+        and (credited := emerald_authors(publisher_notes))
+    ):
+        authors = credited
+        flags.append("author_in_publisher_note")
     if site.key == "ucdavis" and not authors and not byline and source_matches:
         authors = aggie_contributors(paragraphs, publisher_notes, flags)
     kind = genre(title, subsection, byline, publisher_notes)

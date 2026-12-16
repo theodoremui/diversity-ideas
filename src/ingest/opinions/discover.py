@@ -389,7 +389,19 @@ def letters(site, page, index):
     return result
 
 
-MIGRATED_PHRASES = ("This editorial", "this column", "my column")
+MIGRATED_PHRASES = (
+    "This editorial",
+    "this column",
+    "my column",
+    "we at City on a Hill Press",
+    "we at CHP",
+    "City on a Hill Press believes",
+    "City on a Hill Press supports",
+    "City on a Hill Press urges",
+    "City on a Hill Press wants",
+    "City on a Hill Press would like",
+    "City on a Hill Press applauds",
+)
 
 
 def migrated_index_url(site, phrase):
@@ -540,12 +552,47 @@ def texan_opinions(site, page):
     return links
 
 
+def penn_column_intro(para):
+    return re.fullmatch(
+        r"This landing page\b.{0,460}\binclude (?:new )?Opinion staff and guest columns\.",
+        text(para),
+        re.IGNORECASE,
+    )
+
+
+def penn_grid_intro(soup, site, paragraphs):
+    if len(paragraphs) == 1:
+        return text(soup.select_one(site.title)).startswith(
+            "Reactions from DP Opinion:"
+        ) and re.search(
+            r"Opinion department.{0,200}updating this page.{0,90}commentary",
+            text(paragraphs[0]),
+            re.IGNORECASE,
+        )
+    # Some grids group the contributions under a series of date ranges.
+    return (
+        len(paragraphs) >= 3
+        and text(paragraphs[0]).endswith(
+            "The Daily Pennsylvanian to share their thoughts and perspectives."
+        )
+        and penn_column_intro(paragraphs[1])
+        and all(
+            re.fullmatch(
+                r"From [A-Z][a-z]+\.? \d{1,2} to [A-Z][a-z]+\.? \d{1,2}:", text(p)
+            )
+            for p in paragraphs[2:]
+        )
+    )
+
+
 def penn_columns(site, page):
     """Some article URLs redirect to a special edition linking individual columns."""
     if site.key != "upenn":
         return None
     edition = urlsplit(page.url).path.startswith("/special-edition/")
-    if not edition and b"updating this page" not in page.body.lower():
+    if not edition and not re.search(
+        rb"updating this page|this landing page", page.body, re.IGNORECASE
+    ):
         return None
     soup = BeautifulSoup(page.body, "lxml", from_encoding="utf-8")
     if edition:
@@ -555,11 +602,7 @@ def penn_columns(site, page):
             re.IGNORECASE,
         )
         columns = any(
-            re.match(
-                r"This landing page\b.{0,460}\binclude (?:new )?Opinion staff and guest columns\.$",
-                text(intro),
-                re.IGNORECASE,
-            )
+            penn_column_intro(intro)
             for intro in soup.select(".text-content > article p")
         )
         if not (senior or columns):
@@ -569,22 +612,16 @@ def penn_columns(site, page):
         # A few dated posts consist only of an introduction and a grid of
         # columns. Do not count the introduction as an additional opinion.
         node = soup.select_one("article.full-article .article-content")
-        if not node or not text(soup.select_one(site.title)).startswith(
-            "Reactions from DP Opinion:"
-        ):
+        if not node:
             return None
         prose = node.select(":scope > p")
-        if len(prose) != 1 or not re.search(
-            r"Opinion department.{0,200}updating this page.{0,90}commentary",
-            text(prose[0]),
-            re.IGNORECASE,
-        ):
+        if not penn_grid_intro(soup, site, [p for p in prose if text(p)]):
             return None
         selector = "article.full-article .article-content > .embed .wrapper a[href]"
         if len(soup.select(selector)) < 2 or any(
             not p.find_parent(class_="newsletter-box")
             for p in node.select("p,blockquote,h2,h3")
-            if p is not prose[0]
+            if (p.parent is not node or p.name != "p") and text(p)
         ):
             return None
     if page.forbids("nofollow", soup):

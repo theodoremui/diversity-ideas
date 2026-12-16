@@ -832,6 +832,71 @@ def test_untagged_early_self_description_requires_the_publishers_own_words():
         extract(site, page, origin="sitemap")
 
 
+@pytest.mark.parametrize(
+    ("statement", "account", "classification"),
+    [
+        (
+            "We at City on a Hill Press stand with the student gardeners.",
+            "City on a Hill Press",
+            "editorial",
+        ),
+        (
+            "City on a Hill Press urges a vote in favor.",
+            "City on a Hill Press",
+            "editorial",
+        ),
+        (
+            "We at CHP ask, when did plants become dangerous?",
+            "City on a Hill Press",
+            "editorial",
+        ),
+        (
+            "We at City on a Hill Press stand with the student gardeners.",
+            "Jordan Test",
+            "",
+        ),
+        (
+            "“City on a Hill Press supports us,” a student said.",
+            "City on a Hill Press",
+            "",
+        ),
+        (
+            "<blockquote><p>City on a Hill Press urges action.</p></blockquote>",
+            "City on a Hill Press",
+            "",
+        ),
+        ("We believe the garden is useful.", "City on a Hill Press", ""),
+        (
+            "We at City on a Hill Press will be in the garden.",
+            "City on a Hill Press",
+            "",
+        ),
+    ],
+)
+def test_early_santa_cruz_requires_a_named_institutional_position(
+    statement, account, classification
+):
+    site = SITES["ucsantacruz"]
+    page = article(
+        site.key, contents=CONTENT * 3 + f"<p>{statement}</p>", author=account
+    )
+    page.url = site.url("/2012/04/17/garden/")
+    page.body = page.body.replace(b"2018-04-17", b"2012-04-17").replace(
+        b"Editorial: Support the garden", b"A garden for everyone"
+    )
+    if not classification:
+        with pytest.raises(ParseError, match="classification unverified"):
+            extract(site, page, origin="sitemap")
+        return
+    a = extract(site, page, origin="sitemap")
+    assert a["genre"] == classification and a["author_type"] == "unknown"
+    assert "classified_by_self_description" in a["review_flags"]
+    page.url = site.url("/2018/04/17/garden/")
+    page.body = page.body.replace(b"2012-04-17", b"2018-04-17")
+    with pytest.raises(ParseError, match="classification unverified"):
+        extract(site, page, origin="sitemap")
+
+
 @pytest.mark.parametrize("target", ["ROBOTS", "diversityideasresearch"])
 def test_publisher_directives_combine_across_tags(target):
     page = article(
@@ -875,6 +940,21 @@ def test_davis_standalone_art_credits_require_absence_of_prose(caption):
         (
             "utaustin",
             "Editor’s note: This column was submitted to the Texan by a member of the UT community.",
+            "column",
+        ),
+        (
+            "utaustin",
+            "Editor’s note: This column was submitted by members of the UT community.",
+            "column",
+        ),
+        (
+            "utaustin",
+            "Editor’s note: This article first appeared as part of the November 29, 2021 flipbook.",
+            "opinion",
+        ),
+        (
+            "ucdavis",
+            "To submit a letter to the editor, please email letters@example.org",
             "opinion",
         ),
         (
@@ -935,6 +1015,44 @@ def test_emerald_author_in_notice_is_not_a_printed_byline():
         assert "author_in_publisher_note" in a["review_flags"]
         assert a["paragraphs"] == [START, END]
         assert a["publisher_notes"] == [notice]
+
+
+def test_emerald_deck_needs_a_divider_and_generic_credit_can_be_resolved():
+    site = SITES["uoregon"]
+    subtitle = "Opinion: The library should have a garden."
+    notice = (
+        "Editor’s note: This piece reflects the views of the authors, "
+        "Jordan Example and Ali Test, and not those of Emerald Media Group. "
+        "Send your columns or submissions about our content or campus issues to editor@example.org."
+    )
+    page = article(
+        site.key,
+        author="Emerald Submissions",
+        contents=f"<p>{subtitle}</p><p>———-</p>{CONTENT}<p>———</p><p>{notice}</p>",
+    )
+    item = extract(site, page)
+    assert item["subtitle"] == subtitle
+    assert item["paragraphs"] == [START, END] and item["source_matches"]
+    assert item["byline"] == "Emerald Submissions"
+    assert item["authors"] == ["Jordan Example", "Ali Test"]
+    assert item["publisher_notes"] == [notice]
+    assert "author_in_publisher_note" in item["review_flags"]
+    page.body = page.body.replace("<p>———-</p>".encode(), b"")
+    item = extract(site, page)
+    assert not item["subtitle"]
+    assert item["paragraphs"] == [subtitle, START, END]
+
+
+def test_staff_editorial_label_retains_organizational_credit():
+    site = SITES["swarthmore"]
+    page = article(
+        site.key, author="The Phoenix", contents="<p>Staff Editorial</p>" + CONTENT
+    )
+    page.body = page.body.replace(b"Editorial: Support", b"Support")
+    item = extract(site, page)
+    assert item["publisher_notes"] == ["Staff Editorial"]
+    assert item["byline"] == "The Phoenix" and item["author_type"] == "editorial_board"
+    assert item["genre"] == "editorial" and item["paragraphs"] == [START, END]
 
 
 def test_past_class_membership_is_not_current_enrollment():
