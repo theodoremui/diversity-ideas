@@ -714,10 +714,83 @@ def aggie_byline(paragraphs, byline, authors):
 AGGIE_NAME = r"[A-ZÀ-ÖØ-Þ][\w.’'-]+(?: [A-ZÀ-ÖØ-Þ][\w.’'-]+){1,4}"
 AGGIE_CONTACT = rf"You can (?:reach|contact) ({AGGIE_NAME}) at \S+@\S+\.\S+.{{0,160}}$"
 AGGIE_REACH = rf"({AGGIE_NAME}) can be reached at \S+@\S+\.\S+$"
+AGGIE_CREDIT = rf"(?:Reach|Contact|E-?mail) ({AGGIE_NAME}) at \S+@\S+\.\S+$"
+AGGIE_CAPS = re.compile(
+    r"(?<![\w’'-])[A-ZÀ-ÖØ-Þ][A-ZÀ-ÖØ-Þ.’'-]+"
+    r"(?: [A-ZÀ-ÖØ-Þ][A-ZÀ-ÖØ-Þ.’'-]+){1,3}(?![\w'-])"
+)
+AGGIE_ORGANIZATION = re.compile(
+    r"\b(?:help|desk|committee|club|staff|senate|office|center|association|department|board|UC|ASUCD|aggie)\b",
+    re.IGNORECASE,
+)
 
 
 def aggie_contact(p):
-    return re.fullmatch(AGGIE_CONTACT, p) or re.fullmatch(AGGIE_REACH, p)
+    match = (
+        re.fullmatch(AGGIE_CONTACT, p)
+        or re.fullmatch(AGGIE_REACH, p)
+        or re.fullmatch(AGGIE_CREDIT, p)
+    )
+    return match if match and not AGGIE_ORGANIZATION.search(match[1]) else None
+
+
+def aggie_bio_credit(bio):
+    """Older columns often sign off with a personal message in the third person."""
+    if bio.startswith(('"', "“")):
+        return ""
+    addresses = re.findall(r"([\w.+-]+)@[\w.-]+\.[A-Za-z]{2,}", bio)
+    if len(addresses) != 1:
+        return ""
+    direct = re.search(
+        rf"(?:^| )(?:[Ee]-?mail|[Rr]each|[Cc]ontact) ({AGGIE_NAME}) at \S+@"
+        rf"|^({AGGIE_NAME}) can be reached at \S+@",
+        bio,
+    )
+    if direct:
+        name = direct[1] or direct[2]
+        # A playful sign-off can repeat fragments before the printed name.
+        # Narrow the match only when each fragment is a prefix of that name.
+        if len(parts := name.split()) > 2:
+            first = parts[-2].casefold()
+            if (
+                parts[-1].isupper()
+                and parts[-2].isupper()
+                and all(
+                    first.startswith(part.casefold()) and len(part) < len(first)
+                    for part in parts[:-2]
+                )
+            ):
+                name = " ".join(parts[-2:])
+        if not AGGIE_ORGANIZATION.search(name):
+            return name
+    # A contact address can corroborate a printed credit, never supply a name.
+    names = {
+        n.rstrip(".").removesuffix("’S").removesuffix("'S")
+        for n in AGGIE_CAPS.findall(bio)
+    }
+    if len(names) != 1:
+        return ""
+    name = names.pop()
+    if AGGIE_ORGANIZATION.search(name):
+        return ""
+    surname = name.split()[-1].casefold()
+    if (
+        (len(surname) >= 3 and surname[:4] in addresses[0].casefold())
+        or re.search(
+            rf"\b(?:compiled by|[Tt]ell|[Ee]-?mail|[Cc]ontact|[Rr]each|to) {re.escape(name)}\b",
+            bio,
+        )
+        or (
+            bio.startswith(name + " ")
+            and re.search(
+                r"\b(?:questions?|concerns?|message|comments?|talk|email|thoughts|what you think)\b",
+                bio,
+                re.IGNORECASE,
+            )
+        )
+    ):
+        return name
+    return ""
 
 
 def aggie_contributors(paragraphs, notices, flags):
@@ -740,10 +813,15 @@ def aggie_contributors(paragraphs, notices, flags):
             return [m[1]]
     if paragraphs and len(paragraphs[-1]) < 420:
         bio = paragraphs[-1]
+        if name := aggie_bio_credit(bio):
+            flags.append("author_in_bio")
+            return [name]
         m = re.match(rf"^({AGGIE_NAME}) ([a-z].+)$", bio)
         if (
             m
             and m[1].isupper()
+            and not AGGIE_ORGANIZATION.search(m[1])
+            and not bio.startswith(('"', "“"))
             and (
                 re.search(
                     r"\b(?:reach|contact|reached|feedback)\b.{0,80}\S+@\S+\.\S+",
@@ -1166,6 +1244,13 @@ def paragraphs_from(nodes, site, title=""):
         # Some migrated posts mix headings or greetings with DIV paragraphs.
         # A fallback only for pages with no P nodes loses the main text.
         candidates = BLOCKS
+        if site.key == "uoregon":
+            # Older graduation guides present the recommendations as
+            # line-separated text blocks beneath each heading.
+            candidates += (
+                ", :scope > .vw-infobox > .vw-infobox-inner > "
+                ".vw-infobox-content:not(:has(a[href]))"
+            )
         if site.key == "ucsd":
             candidates += ", :scope > address"
         if site.key == "swarthmore":

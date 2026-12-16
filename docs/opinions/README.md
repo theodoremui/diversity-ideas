@@ -26,6 +26,10 @@ describes how to reproduce them. The research archive and comparison tables are 
   evidence only for these signed letters, with at least two names and class years
   spanning the publication year through five years later. Staff titles alone do
   not establish enrollment. An unknown author type can still have a known name.
+  Older California Aggie columns sometimes print a name only in a closing
+  message. A lone emphasized name corroborated by the contact line or a named
+  sign-off can supply an author, with a review flag. No name is built from an
+  email address. A personal message stays in the body.
 * The archive checks source order before normalizing text. Some Daily Gazette
   reprints contain accented characters or punctuation decoded twice. Only
   reversible character sequences are corrected. The `repaired_encoding` flag

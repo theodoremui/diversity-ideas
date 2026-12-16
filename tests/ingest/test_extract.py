@@ -191,6 +191,23 @@ def test_aggie_contributors_in_contacts_and_biographies():
     service = "You can contact the help desk at example@example.org."
     out = read(service)
     assert not out["authors"] and out["paragraphs"][-1] == service
+    for line, names in (
+        ("Send your thoughts to ANNA EXAMPLE at anna@example.org.", ["ANNA EXAMPLE"]),
+        ("How is LIN JORDAN doing? Find out at ljordan@example.org.", ["LIN JORDAN"]),
+        (
+            "Jo Jon Jona JONAH DOE can be reached at editor@example.org. Keep writing!",
+            ["JONAH DOE"],
+        ),
+        ("For more details, contact the editors at info@example.org.", []),
+        ("Contact the team about ANNA EXAMPLE and LISA DOE at news@example.org.", []),
+        ("“Contact WREN LEE at wlee@example.org,” the dean said.", []),
+        ("Contact HELP DESK at helpdesk@example.org.", []),
+        ("JANE DOE will visit the garden today.", []),
+    ):
+        item = read(line)
+        assert item["authors"] == names and not item["byline"]
+        assert item["paragraphs"][-1] == line
+        assert ("author_in_bio" in item["review_flags"]) == bool(names)
 
 
 def test_aggie_series_keeps_each_signed_contribution_in_order():
@@ -1068,6 +1085,34 @@ def test_emerald_statement_continues_in_line_separated_div():
         b'content="Dorian Example"', b'content="Another Group"'
     )
     assert extract(site, page)["author_type"] == "unknown"
+
+
+def test_emerald_guide_content_keeps_the_order_of_line_separated_entries():
+    site = SITES["uoregon"]
+
+    def box(items):
+        return f"""<div class="vw-infobox"><div class="vw-infobox-inner">
+        <div class="vw-infobox-content">{items}</div></div></div>"""
+
+    page = article(
+        site.key,
+        contents=f"<p>{START}</p>"
+        + box("Community garden<br>East gate<br>Campus library")
+        + f"<p>{END}</p>"
+        + box("<strong>Seaside</strong><br>Take the bus.")
+        + box('<a href="/another">Other stories</a>'),
+    )
+    a = extract(site, page)
+    assert a["paragraphs"] == [
+        START,
+        "Community garden",
+        "East gate",
+        "Campus library",
+        END,
+        "Seaside",
+        "Take the bus.",
+    ]
+    assert a["source_matches"] and "possible_omission" not in a["review_flags"]
 
 
 def test_staff_editorial_label_retains_organizational_credit():
