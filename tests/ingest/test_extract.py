@@ -855,7 +855,7 @@ def test_positive_media_evidence_without_prose_only(site, html):
     ] == [START, END]
 
 
-def test_only_long_signed_emerald_commentary_can_replace_an_empty_body():
+def test_only_signed_emerald_commentary_can_replace_an_empty_body():
     capsule = (
         '<div class="sno-story-wrap"><div class="sno-story-photo-caption"><p>'
         + ("Our argument about the campus garden. " * 20)
@@ -873,6 +873,30 @@ def test_only_long_signed_emerald_commentary_can_replace_an_empty_body():
     page.body = page.body.replace(b"(A. Author/Emerald)", b"(Someone Else/Emerald)")
     with pytest.raises(ParseError):
         extract(SITES["uoregon"], page)
+
+
+def test_shorter_signed_column_in_caption_needs_author_heading_and_sentences():
+    prose = "Make room for the campus garden this spring. " * 10
+    page = article(
+        "uoregon",
+        head='<meta property="article:section" content="columns">',
+        author="A. Author",
+        contents=(
+            '<div class="sno-story-wrap"><div class="sno-story-photo-caption"><p>'
+            + prose
+            + "(A. Author/Emerald)</p></div></div>"
+        ),
+    )
+    page.body = page.body.replace(b"Editorial:", b"Author:")
+    out = extract(SITES["uoregon"], page)
+    assert out["source_matches"] and 60 <= out["word_count"] < 100
+    for body in (
+        page.body.replace(b"Author:", b"Other:"),
+        page.body.replace(b"spring.", b"spring"),
+        page.body.replace(prose.encode(), b"One short caption."),
+    ):
+        with pytest.raises(ParseError):
+            extract(SITES["uoregon"], Page(page.url, 200, body, {}))
 
 
 def test_hidden_highlander_wrapper_requires_matching_publisher_evidence():

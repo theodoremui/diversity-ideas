@@ -1184,13 +1184,23 @@ def extract(
     ):
         raise Excluded("embedded video without written transcript")
     # On some migrated pieces the only signed commentary sits beneath the image.
+    # For shorter captions also require the author's headline prefix and
+    # multiple complete sentences to distinguish them from photo descriptions.
+    caption_text = text(caption)
     if (
         caption
         and not paragraphs
         and byline
-        and len(text(caption).split()) >= 100
-        and text(caption).casefold().endswith(f"({byline}/Emerald)".casefold())
+        and caption_text.casefold().endswith(f"({byline}/Emerald)".casefold())
         and any(t.casefold() == "columns" for t in labels)
+        and (
+            len(caption_text.split()) >= 100
+            or (
+                len(caption_text.split()) >= 60
+                and title.casefold().startswith(byline.split()[-1].casefold() + ":")
+                and len(re.findall(r"[.!?]\s", caption_text)) >= 3
+            )
+        )
     ):
         source = "".join(clean(caption.get_text()).split())
         selector = ".sno-story-wrap .sno-story-photo-caption"
