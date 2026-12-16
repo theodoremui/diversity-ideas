@@ -2465,8 +2465,23 @@ def extract(
         n.select_one(".os_widget, [data-opinionstage-embed-url]") for n in nodes
     ):
         interactive = True
-    # paragraphs_from removes figures, including the only image on some
-    # migrated cartoon pages. Record both signals before pruning the tree.
+    # Some archived Dartmouth panels lost the image. Require the publisher's
+    # typed cartoon tag and a headline signed by the same credited artist.
+    keywords = info.get("keywords")
+    credits = info.get("author")
+    signed_panel = (
+        site.key == "dartmouth"
+        and info.get("articleSection") == "Opinion"
+        and isinstance(keywords, list)
+        and "Opinion" in keywords
+        and any(t in ("cartoon", "cartoon-of-the-day") for t in keywords)
+        and isinstance(credits, list)
+        and len(credits) == 1
+        and isinstance(credits[0], str)
+        and len(credits[0].split()) >= 2
+        and title.startswith(credits[0].split()[-1] + ": ")
+    )
+    # Record the figure before removing it from the prose.
     tagged_cartoon = (
         site.layout == "snworks"
         and any(
@@ -2474,7 +2489,7 @@ def extract(
             in {"cartoon", "cartoons", "cartoon-of-the-day", "comic", "comics"}
             for tag in labels
         )
-        and soup.select_one("article.full-article img") is not None
+        and (signed_panel or soup.select_one("article.full-article img") is not None)
     )
     paragraphs = paragraphs_from(nodes, site, title)
     if opening:

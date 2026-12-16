@@ -2072,6 +2072,31 @@ def test_penn_opinion_art_preserves_prose_distinct_from_an_illustration_deck():
         assert len(a["paragraphs"]) >= 2
 
 
+def test_missing_dartmouth_cartoon_needs_a_matching_signed_headline():
+    def page(credit, content):
+        source = {
+            "@type": "NewsArticle",
+            "articleSection": "Opinion",
+            "keywords": ["Opinion", "cartoon"],
+            "author": [credit],
+        }
+        p = article(
+            "dartmouth",
+            author=credit,
+            contents=content,
+            head=f'<script type="application/ld+json">{json.dumps(source)}</script>',
+        )
+        p.body = p.body.replace(b"Editorial: Support the garden", b"Brown: The garden")
+        return p
+
+    site = SITES["dartmouth"]
+    with pytest.raises(Excluded, match="tagged cartoon"):
+        extract(site, page("Jamie Brown", ""))
+    with pytest.raises(ParseError, match="missing"):
+        extract(site, page("Jamie Fox", ""))
+    assert extract(site, page("Jamie Brown", CONTENT))["paragraphs"] == [START, END]
+
+
 def test_emerald_missing_attachment_with_only_a_caption():
     link = '<a rel="attachment wp-att-50" href="/?attachment_id=50"></a>'
     caption = "This is what the student garden might look like next season."
