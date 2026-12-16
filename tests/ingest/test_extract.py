@@ -839,6 +839,11 @@ def test_nested_lists_preserve_parent_prose_in_reading_order():
     ("site", "html"),
     [
         ("ucr", '<p><img src="/media/OPS.Comic-2.jpg"></p>'),
+        ("utaustin", '<p><img src="/media/Editorial-Cartoon-400x300.jpeg"></p>'),
+        (
+            "swarthmore",
+            '<figure><img src="placeholder.svg" data-src="/issue/color-cartoon-400.jpg" title="color cartoon"></figure>',
+        ),
         ("ucsd", '<p><img src="/media/2014-01-01-Editorial-Cartoon-2.jpg"></p>'),
         ("dartmouth", '<img alt="Garden cartoon" src="image.jpg">'),
         ("ucsd", '<iframe src="https://www.youtube.com/embed/12345"></iframe>'),
@@ -995,3 +1000,19 @@ def test_republication_note_is_not_a_swarthmore_video_transcript():
                 contents=notice + embed.replace("vimeo.com", "vimeo.com.example"),
             ),
         )
+
+
+def test_emerald_editorial_cartoon_title_needs_illustration_and_no_prose():
+    key = "uoregon"
+    image = '<div class="sno-story-wrap"><img class="feature-image" src="a.png"></div>'
+
+    def parse(html):
+        page = article(key, contents=html)
+        page.body = page.body.replace(b"Editorial:", b"Editorial Cartoon:")
+        return extract(SITES[key], page)
+
+    with pytest.raises(Excluded, match="cartoon"):
+        parse(image)
+    with pytest.raises(ParseError):
+        parse("<p></p>")
+    assert parse(image + CONTENT)["paragraphs"] == [START, END]
