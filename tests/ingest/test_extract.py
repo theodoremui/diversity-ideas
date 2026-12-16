@@ -2102,12 +2102,70 @@ def test_texan_link_placeholder_is_an_unresolved_gap():
         ("Firing Lines", "An open letter to the faculty", "open_letter"),
         ("Letters to the Editor", "Guest Viewpoint: A way forward", "guest_essay"),
         ("Letters to the Editor", "Increase access to the library", "letter"),
+        (
+            "Opinion",
+            "Guest Opinion: Response to a letter to the community",
+            "guest_essay",
+        ),
+        ("Opinion", "Guest Editorial: Letter by concerned students", "letter"),
+        ("Editorials", "Guest Commentary", "guest_essay"),
+        ("Opinion", "Guest Opinion: An open letter to the senate", "open_letter"),
+        ("Opinion", "Guest Letter: Library fees", "letter"),
+        ("Opinion", "Guest: The case for more books", "guest_essay"),
+        ("Columns", "Guide to submitting guest opinion columns", "column"),
+        ("Guest Opinion Columns", "Support the garden", "guest_essay"),
+        ("Humor", "Guest Opinion: The moon is made of cheese", "satire"),
     ],
 )
 def test_submissions_keep_more_specific_byline_genres(label, title, expected):
     from src.ingest.opinions.extract import genre
 
     assert genre(title, label, "Jo Lee") == expected
+
+
+def test_guest_essay_keeps_a_printed_student_role():
+    from src.ingest.opinions.extract import author_type
+
+    assert author_type("Jo Lee", "", ["Jo Lee"], [START], "guest_essay") == "guest"
+    assert (
+        author_type(
+            "Jo Lee", "", ["Jo Lee"], [START, "Jo Lee is a senior."], "guest_essay"
+        )
+        == "student"
+    )
+
+    group = ["Jo Lee", "Kai Lee"]
+    byline = " and ".join(group)
+    bio = [START, "Jo Lee is a senior."]
+    assert author_type(byline, "", group, bio, "guest_essay") == "guest"
+    assert author_type(byline, "", group, bio, "opinion") == "unknown"
+    bio.append("Kai Lee is a sophomore.")
+    assert author_type(byline, "", group, bio, "guest_essay") == "student"
+    shared = [START, "Jo Lee is a third-year math major and Kai Lee is a sophomore."]
+    assert author_type(byline, "", group, shared, "opinion") == "student"
+    assert (
+        author_type(byline, "", group, [START, " ".join(bio[1:])], "guest_essay")
+        == "student"
+    )
+    assert (
+        author_type(
+            "A. Lin and Bo O'Neil",
+            "",
+            ["A. Lin", "Bo O'Neil"],
+            [
+                START,
+                "Lin is a math junior from Austin. O’Neil is a biology senior from Dallas.",
+            ],
+            "column",
+        )
+        == "student"
+    )
+    assert (
+        author_type(
+            byline, "", group, [START, "Lee is a junior from Davis."], "opinion"
+        )
+        == "unknown"
+    )
 
 
 def test_migrated_comic_needs_a_named_attachment_and_no_article():

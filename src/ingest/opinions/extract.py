@@ -277,8 +277,24 @@ def genre(title, subsection, byline, notices=()):
         r"^News['’] View\s*:", title, re.IGNORECASE
     ):
         return "editorial"
-    if re.match(r"^Guest Commentary(?:\s*[:|—–-]| from\b)", title, re.IGNORECASE):
+    # A guest essay can be a response to a letter. Prefer the publisher's
+    # heading to genre words in the title of the work being discussed.
+    if re.match(
+        r"^Guest (?:Opinion|Editorial|Commentary|Op[ -]?Ed)(?:\s*[:|—–-]| from\b|$)",
+        title,
+        re.IGNORECASE,
+    ):
+        if re.match(
+            r"^Guest [^:|]+[:|]\s*(?:An? )?Open Letter\b", title, re.IGNORECASE
+        ):
+            return "open_letter"
+        if re.match(
+            r"^Guest [^:|]+[:|]\s*Letter (?:by|from|to)\b", title, re.IGNORECASE
+        ):
+            return "letter"
         return "guest_essay"
+    if re.match(r"^Guest Letter\s*[:|—–-]", title, re.IGNORECASE):
+        return "letter"
     for p in notices:
         if re.fullmatch(AGGIE_SENIOR_NOTE, p, re.IGNORECASE):
             return "column"
@@ -314,7 +330,10 @@ def genre(title, subsection, byline, notices=()):
         ("editorial", r"^(?:staff )?editorial(?:s| board)?\b|\beditorials?$"),
         (
             "guest_essay",
-            r"\bguest[ -](?:(?:opinion[ -])?column|room|essay|submission|contribution|viewpoint|author)s?\b|\bsubmissions?$|\bguest$",
+            (
+                r"\bguest[ -](?:column|room|essay|submission|contribution|viewpoint|author)s?\b|"
+                r"^guest opinion[ -]columns?\b|\bguest opinion[ -]columns?$|\bsubmissions?$|\bguest$"
+            ),
         ),
         ("op_ed", r"\bop[ -]?eds?\b"),
         ("column", r"\bcolumns?(?:ist)?s?\b"),
@@ -331,7 +350,9 @@ def genre(title, subsection, byline, notices=()):
         r"^Sex on Thursdays?\s*[:|—–-]", title, re.IGNORECASE
     ):
         return "column"
-    if any(GUARDIAN_GUEST.match(note) for note in notices):
+    if re.match(r"^Guest\s*[:|]", title, re.IGNORECASE) or any(
+        GUARDIAN_GUEST.match(note) for note in notices
+    ):
         return "guest_essay"
     return "opinion"
 
@@ -395,7 +416,6 @@ def author_type(
             byline,
             re.IGNORECASE,
         )
-        or kind == "guest_essay"
         or "guest_submission" in flags
     ):
         return "guest"
@@ -405,15 +425,36 @@ def author_type(
         re.IGNORECASE,
     ):
         return "student"
-    # Require an attributable biographical sentence. A name alone says nothing about enrollment.
-    for name in authors:
+    # A guest essay can be written by students. Require evidence for every
+    # named contributor before assigning the whole group the student role.
+    students = set()
+    printed = [name.casefold().replace("’", "'") for name in authors]
+    surnames = [name.split()[-1] for name in printed if name.split()]
+    closing = max(3, min(12, len(authors) + 1))
+    bio_lines = []
+    for line in paragraphs[:2] + paragraphs[-closing:]:
+        text = line.casefold().replace("’", "'")
+        first, _, _ = text.partition(" is ")
+        if first not in printed and first not in surnames:
+            continue
+        bio_lines.append(text)
+        if len(authors) > 1:
+            # Multiple biographies can share one paragraph. Keep the original
+            # line intact so a middle initial cannot truncate the first name.
+            for match in re.finditer(
+                r"(?:(?<=[.!?])\s+|\band\s+)(?=[^\n]{2,80} is )", text
+            ):
+                bio_lines.append(text[match.end() :])
+    for name in printed:
         if len(name.split()) < 2:
             continue
         # Some schools close columns with only the surname, major and class year.
-        full, last = name.casefold(), name.split()[-1].casefold()
-        for p in paragraphs[:2] + paragraphs[-3:]:
-            who, _, bio = p.casefold().partition(" is ")
+        full, last = name, name.split()[-1]
+        for p in bio_lines:
+            who, _, bio = p.partition(" is ")
             if not bio or who not in (full, last):
+                continue
+            if who == last and surnames.count(last) != 1:
                 continue
             bio = re.sub(r"^(?:currently )?(?:an? )?", "", bio)
             if (
@@ -421,15 +462,19 @@ def author_type(
                 and (match := STUDENT_BIO.match(bio))
                 and (not match[1] or (published and match[1] >= published[:4]))
             ):
-                return "student"
+                students.add(name)
+                break
             if re.match(
                 r"^(?:[\w’'&/,-]+ ){0,12}(?:"
                 + STUDY_YEAR
                 + r"|student|undergraduate) (?:from|in the class of)\b",
                 bio,
             ):
-                return "student"
-    return "unknown"
+                students.add(name)
+                break
+    if students and students == set(printed):
+        return "student"
+    return "guest" if kind == "guest_essay" else "unknown"
 
 
 def sun_contributors(title, byline, authors, paragraphs, published, flags):
