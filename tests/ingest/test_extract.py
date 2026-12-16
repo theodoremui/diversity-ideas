@@ -382,6 +382,53 @@ def test_migrated_letter_requires_explicit_publisher_heading():
         extract(site, page, origin="sitemap")
 
 
+@pytest.mark.parametrize(
+    ("heading", "kind"),
+    [("Letter to the Editor", "letter"), ("Editorial", "editorial")],
+)
+def test_phoenix_headline_only_when_no_other_section(heading, kind):
+    site = SITES["swarthmore"]
+    notice = (
+        "Letters to the editor reflect the views of their writers and NOT those "
+        "of the Phoenix staff or Editorial Board. The Phoenix does not edit "
+        "letter submissions for content or factual accuracy."
+    )
+    page = article("swarthmore", contents=CONTENT + f"<p>{notice}</p>", author="A. Lee")
+    page.body = page.body.replace(b"Editorial:", heading.encode() + b":").replace(
+        b"<article>", b'<article class="post category-uncategorized">'
+    )
+    result = extract(site, page, origin="sitemap")
+    assert result["genre"] == kind and result["subsection"] == heading
+    assert result["publisher_notes"] == [notice]
+    assert result["paragraphs"] == [START, END]
+    assert "classified_by_headline" in result["review_flags"]
+    page.body = page.body.replace(b"category-uncategorized", b"category-news")
+    with pytest.raises(Excluded, match="outside opinion"):
+        extract(site, page, origin="sitemap")
+
+
+def test_migrated_phoenix_op_ed_needs_permalink_and_archival_note():
+    site = SITES["swarthmore"]
+    page = article("swarthmore", author="A. Lee")
+    page.body = page.body.replace(b"Editorial: ", b"")
+    original = page.url
+    page.url = original.replace("garden/", "garden-op-ed/")
+    with pytest.raises(ParseError, match="classification unverified"):
+        extract(site, page, origin="sitemap")
+    page.body = page.body.replace(
+        CONTENT.encode(),
+        b"<p>Editor's note: This article was initially published in The Daily Gazette, a newspaper. More about the DG.</p>"
+        + CONTENT.encode(),
+        1,
+    )
+    result = extract(site, page, origin="sitemap")
+    assert result["genre"] == "op_ed" and result["source_matches"]
+    assert "archive_note_and_permalink" in result["review_flags"]
+    page.url = original
+    with pytest.raises(ParseError, match="classification unverified"):
+        extract(site, page, origin="sitemap")
+
+
 def test_uncategorized_correction_is_not_the_original_editorial():
     page = article("ucsantacruz")
     page.body = page.body.replace(b"Editorial:", b"Correction: Editorial Opinion,")

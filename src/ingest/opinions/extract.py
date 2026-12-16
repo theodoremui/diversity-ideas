@@ -43,7 +43,7 @@ OPINION = re.compile(
     r"\b(?:opini[oó]ns?|editorials?|guest[ -](?:columns?|room|essays?|contributions?|submissions?|viewpoints?)|open letters?|letter[s]? (?:to|from)|op[ -]?eds?|columns?|viewpoints?|commentary|rebuttals?|perspectives?|submissions?)\b",
     re.IGNORECASE,
 )
-# Some migrated City on a Hill Press articles have no category at all.
+# Some migrated City on a Hill Press and Phoenix articles have no category.
 # Check the actual publisher heading a second time on the article page.
 LETTER_HEADING = re.compile(
     r"^(?:(?:an? )?(?:letters? (?:to|from) the editors?\b|open letter\b)|letters?(?=\s*:))",
@@ -658,6 +658,8 @@ NOTICE_PATTERNS = {
     "upenn": r"Editorials represent the majority view of members of The Daily Pennsylvanian Editorial Board.{0,360}letters@thedp\.com\.?$",
     "swarthmore": (
         r"The opinions expressed in this article are solely the author['’]s and do not reflect"
+        r"|Letters to the editor reflect the views of their writers and not those of the Phoenix staff or Editorial Board\. "
+        r"The Phoenix does not edit letter submissions for content or factual accuracy\.$"
         r"|Editor['’]s note: This article was initially published in The Daily Gazette,.{0,210}about the DG\.$"
     ),
     "ucdavis": (
@@ -898,6 +900,23 @@ def migrated_self_description(site, canonical, soup):
     return ""
 
 
+def migrated_heading(site, title, labels):
+    if site.key == "swarthmore" and not labels:
+        return LETTER_HEADING.match(title) or re.match(
+            r"^(?:Staff )?Editorial(?=\s*:)", title, re.IGNORECASE
+        )
+    if site.key == "ucsantacruz" and all(
+        re.fullmatch(
+            r"primer(?:[\s-]?\d{2,4})?(?:[\s-]op)?|other stories",
+            item,
+            re.IGNORECASE,
+        )
+        for item in labels
+    ):
+        return LETTER_HEADING.match(title)
+    return None
+
+
 def classify(site, soup, info, title, label, origin, flags, canonical):
     keywords = info.get("keywords") or []
     if isinstance(keywords, str):
@@ -946,19 +965,7 @@ def classify(site, soup, info, title, label, origin, flags, canonical):
             r"^Correction\s*:", title, re.IGNORECASE
         ):
             raise Excluded("correction notice")
-        heading = LETTER_HEADING.match(title)
-        if (
-            site.key == "ucsantacruz"
-            and heading
-            and all(
-                re.fullmatch(
-                    r"primer(?:[\s-]?\d{2,4})?(?:[\s-]op)?|other stories",
-                    item,
-                    re.IGNORECASE,
-                )
-                for item in labels
-            )
-        ):
+        if heading := migrated_heading(site, title, labels):
             targeted = [heading.group()]
             labels.extend(targeted)
             flags.append("classified_by_headline")
@@ -979,6 +986,18 @@ def classify(site, soup, info, title, label, origin, flags, canonical):
             flags.append("letter_salutation_and_permalink")
         elif labels:
             raise Excluded("publisher section outside opinion")
+        elif (
+            site.key == "swarthmore"
+            and re.search(r"-op-ed/?$", canonical, re.IGNORECASE)
+            and re.match(
+                r"Editor['’]s note: This article was initially published in The Daily Gazette\b",
+                text(soup.select_one(".entry-content p")),
+                re.IGNORECASE,
+            )
+        ):
+            targeted = ["Op-Ed"]
+            labels.extend(targeted)
+            flags.append("archive_note_and_permalink")
         elif description := migrated_self_description(site, canonical, soup):
             targeted = [description]
             labels.extend(targeted)
