@@ -429,6 +429,29 @@ def test_migrated_phoenix_op_ed_needs_permalink_and_archival_note():
         extract(site, page, origin="sitemap")
 
 
+def test_only_repair_reversible_runs_in_verified_gazette_reprints():
+    site = SITES["swarthmore"]
+    note = (
+        "<p>Editor's note: This article was initially published in The Daily "
+        "Gazette, an earlier publication. Learn more about the DG.</p>"
+    )
+    raw = "The cafÃ© has Â½ of its usual seats. TheyÃ¢€™ll reopen soon. A château."
+    correct = "The café has ½ of its usual seats. They’ll reopen soon. A château."
+    content = f"<p>{raw}</p><p>{END}</p>"
+    page = article("swarthmore", contents=note + content)
+    result = extract(site, page)
+    assert result["paragraphs"] == [correct, END] and result["source_matches"]
+    assert "repaired_encoding" in result["review_flags"]
+    assert "encoding" not in result["review_flags"]
+    ordinary = extract(site, article("swarthmore", contents=content))
+    assert ordinary["paragraphs"][0] == raw
+    damaged = extract(
+        site, article("swarthmore", contents=note + content.replace("Â½", "Â "))
+    )
+    assert "encoding" in damaged["review_flags"]
+    assert "Â " in damaged["body"]
+
+
 def test_uncategorized_correction_is_not_the_original_editorial():
     page = article("ucsantacruz")
     page.body = page.body.replace(b"Editorial:", b"Correction: Editorial Opinion,")
@@ -1153,6 +1176,86 @@ def test_guardian_letter_signature_and_submissions_policy_are_separate():
     assert out["paragraphs"][-2:] == ["—Robin Test", "Campus gardener"]
     assert out["publisher_notes"] == ["▶ " + notice] and out["source_matches"]
     assert "author_in_signature" in out["review_flags"]
+
+
+def test_guardian_keeps_mixed_inline_runs_drop_caps_and_contributors():
+    html = (
+        "<p>First view</p><div><span>T<span>he garden is growing."
+        f"<p>{START}</p><p>— Sam Doe</p><p>Staff Writer</p>"
+        "<div><div><i>Second view</i><p></p><span>I<span> disagree."
+        f"<p>{END}</p><p>— Alex Lee Senior Staff Writer</p></span></span>"
+        "</div></div></span></span></div>"
+    )
+    out = extract(SITES["ucsd"], article("ucsd", contents=html, author=""))
+    assert out["source_matches"]
+    assert out["paragraphs"] == [
+        "First view",
+        "The garden is growing.",
+        START,
+        "— Sam Doe",
+        "Staff Writer",
+        "Second view",
+        "I disagree.",
+        END,
+        "— Alex Lee Senior Staff Writer",
+    ]
+    assert out["authors"] == ["Sam Doe", "Alex Lee"] and not out["byline"]
+    assert "author_in_signature" in out["review_flags"]
+
+
+def test_guardian_credit_and_contact_are_separate_from_prose():
+    site = SITES["ucsd"]
+    credit = "By Alex Lee • Staff Writer"
+    notice = "Readers can contact Alex Lee at [email protected]."
+    html = CONTENT + f"<p>{notice}</p>"
+    for headline in ("", f"<p>{credit}</p>"):
+        out = extract(site, article("ucsd", contents=headline + html, author=""))
+        assert out["byline"] == (credit if headline else None)
+        assert out["authors"] == ["Alex Lee"]
+        assert out["paragraphs"] == [START, END]
+        assert out["publisher_notes"] == [notice]
+    ordinary = extract(
+        site,
+        article(
+            "ucsd",
+            contents="<p>By planting more trees, we can help.</p>" + CONTENT,
+            author="",
+        ),
+    )
+    assert not ordinary["authors"] and ordinary["body"].startswith("By planting")
+
+
+def test_only_unique_standalone_riverside_argument_headings_survive():
+    quote = "Can we really say we support the garden if we refuse to help?"
+
+    def pull(line, cite=""):
+        return f'<figure class="wp-block-pullquote"><blockquote><h2>{line}</h2>{cite}</blockquote></figure>'
+
+    html = (
+        f"<p>{START}</p>"
+        + pull(START)
+        + pull(quote)
+        + pull(
+            "A distinct quotation attributed to a guest at the event.",
+            "<cite>Sam Doe</cite>",
+        )
+        + f"<p>{END}</p>"
+    )
+    out = extract(SITES["ucr"], article("ucr", contents=html))
+    assert out["source_matches"] and out["paragraphs"] == [START, quote, END]
+    assert "unique_pullquote" in out["review_flags"]
+
+
+def test_migrated_swarthmore_heading_is_part_of_the_body():
+    html = (
+        f'<p>{START}</p><h1 class="wp-block-heading">Opening remarks</h1><p>{END}</p>'
+    )
+    out = extract(SITES["swarthmore"], article("swarthmore", contents=html))
+    assert out["source_matches"] and out["paragraphs"] == [
+        START,
+        "Opening remarks",
+        END,
+    ]
 
 
 def test_cornell_multimedia_requires_video_credits_and_no_article():

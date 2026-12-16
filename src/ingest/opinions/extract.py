@@ -426,6 +426,35 @@ def bylines(site, soup, info):
     return byline, individual_authors(names)
 
 
+GUARDIAN_NAME = r"[A-Z][\w.’'-]+(?: [\w.’'-]+){1,4}?"
+GUARDIAN_ROLE = (
+    r"(?:(?:Senior |Associate )?(?:Staff|Contributing) [Ww]riter"
+    r"|(?:Associate |Senior )?(?:Opinion |News |Features |Sports )?Editor"
+    r"|Editor[- ]in[- ]Chief|Editorial Assistant)"
+)
+GUARDIAN_CONTACT = rf"Readers can contact ({GUARDIAN_NAME}) at \[email protected\]\.?"
+
+
+def guardian_signatures(paragraphs, title):
+    """Preserve the signatures in place so each column keeps its own credit."""
+    names = []
+    for i, line in enumerate(paragraphs):
+        if len(line) > 100:
+            continue
+        if i and re.fullmatch(GUARDIAN_ROLE, line):
+            name = paragraphs[i - 1].lstrip("—–- ")
+            if re.fullmatch(GUARDIAN_NAME, name):
+                names.append(name)
+        elif match := re.fullmatch(
+            rf"(?:[—–-]\s*({GUARDIAN_NAME}) |({GUARDIAN_NAME}) // ){GUARDIAN_ROLE}",
+            line,
+        ):
+            names.append(match[1] or match[2])
+    if len(names) >= 2 or re.match(r"Quick\s*Takes\b", title, re.IGNORECASE):
+        return unique(names)
+    return []
+
+
 def aggie_opening(nodes, description, flags):
     """Verify an opening paragraph migrated into a headshot's caption.
 
@@ -579,6 +608,25 @@ def source_check(source, paragraphs):
     return bool(paragraphs)
 
 
+# The migrated Gazette occasionally contains UTF-8 decoded as Windows-1252
+# inside otherwise correct sentences. Limit repairs to reversible byte runs.
+# Some apostrophes went through two rounds of decoding.
+GAZETTE_BYTES = re.compile(r"Ã[\u00a1-\u00bf]|Â[¡¼½¾]|â€[¢˜™]|[ËÊ][ˆŠ\x90]")
+
+
+def gazette_text(line):
+    def decode(match):
+        original = match[0]
+        encoding = "latin1" if "\x90" in original else "cp1252"
+        try:
+            decoded = original.encode(encoding).decode("utf-8")
+        except UnicodeError:
+            return original
+        return decoded if decoded.isprintable() else original
+
+    return GAZETTE_BYTES.sub(decode, GAZETTE_BYTES.sub(decode, line))
+
+
 def check_written_format(site, labels, paragraphs):
     """Exclude publisher-identified artwork and video credits, not transcripts."""
     if len(paragraphs) == 1 and re.match(
@@ -682,6 +730,7 @@ NOTICE_PATTERNS = {
     "ucsd": (
         r"Editor['’]s note: The following is a satirical article"
         r"|(?:▶\s*)?The Guardian welcomes letters from its readers\. All letters must"
+        rf"|{GUARDIAN_CONTACT}$"
     ),
     "uoregon": (
         r"Editor['’]s note: The Daily Emerald welcomes guest viewpoints or letters to the editor"
@@ -731,12 +780,27 @@ def separate_notices(site, paragraphs):
 
 def wrap_inline_runs(node, site):
     """Keep text on either side of a nested block in document order."""
-    selector = "li:has(> ol), li:has(> ul), li:has(> p)"
-    if site.key in {"swarthmore", "ucr"}:
+    items = list(node.select("li:has(> ol), li:has(> ul), li:has(> p)"))
+    if site.key in {"swarthmore", "ucr", "ucsd"}:
         # Unstyled containers in migrated articles mix text, links, and P nodes.
         bare = "div:not([class]):not([id])"
-        selector += f", :scope > {bare}, :scope > {bare} > {bare}"
-    for item in node.select(selector):
+        top = node.select(f":scope > {bare}")
+        if site.key == "ucsd":
+            # Guardian imports nest whole paragraphs inside typography spans.
+            # Flatten only formatting around blocks. This keeps drop capitals
+            # attached to the opening word even with several layers of spans.
+            for container in top:
+                for tag in container.find_all(["span", "i", "em", "strong", "b"]):
+                    if tag.find(["p", "div", "blockquote"]):
+                        tag.unwrap()
+        # Follow consecutive anonymous DIVs only, without descending into
+        # unrelated widgets. Some issue features have a DIV per contributor.
+        stack = list(top)
+        while stack:
+            container = stack.pop()
+            items.append(container)
+            stack.extend(container.select(f":scope > {bare}"))
+    for item in items:
         wrapper = None
         for child in list(item.children):
             if child.name in {
@@ -797,6 +861,27 @@ def photo_diary(node, title):
     return True
 
 
+def unique_pullquotes(node):
+    """Keep standalone Highlander argument text omitted from the surrounding prose."""
+    kept = False
+    for figure in node.select(":scope > figure.wp-block-pullquote"):
+        heading = figure.select_one(":scope > blockquote > h2")
+        quote = text(heading)
+        if (
+            not heading
+            or len(quote.split()) < 10
+            or text(figure) != quote
+            or figure.select_one("cite, figcaption, img, iframe")
+        ):
+            continue
+        normalized = re.sub(r"\W+", "", quote.casefold())
+        surrounding = re.sub(r"\W+", "", text(node).casefold())
+        if normalized and surrounding.count(normalized) == 1:
+            figure.replace_with(heading)
+            kept = True
+    return kept
+
+
 def paragraphs_from(nodes, site, title=""):
     chunks = []
     for node in nodes:
@@ -830,6 +915,8 @@ def paragraphs_from(nodes, site, title=""):
         candidates = BLOCKS
         if site.key == "ucsd":
             candidates += ", :scope > address"
+        if site.key == "swarthmore":
+            candidates += ", :scope > h1.wp-block-heading"
         if site.key in {"ucsantacruz", "ucsb"}:
             candidates += ', :scope > div:is(:not([class]), [class=""]):not([id])'
         blocks = [b for b in node.select(candidates) if not b.select_one(BLOCKS)]
@@ -1067,6 +1154,40 @@ def build_record(
 ):
     if not title:
         raise ParseError("missing headline")
+    if (
+        site.key == "ucsd"
+        and not byline
+        and not authors
+        and source_matches
+        and paragraphs
+    ):
+        credit = re.fullmatch(rf"By ({GUARDIAN_NAME}) • {GUARDIAN_ROLE}", paragraphs[0])
+        if credit:
+            byline, authors, paragraphs = paragraphs[0], [credit[1]], paragraphs[1:]
+            flags.append("byline_in_body")
+        elif names := guardian_signatures(paragraphs, title):
+            authors = names
+            flags.append("author_in_signature")
+        else:
+            for note in publisher_notes:
+                if match := re.fullmatch(GUARDIAN_CONTACT, note):
+                    authors = [match[1]]
+                    flags.append("author_in_publisher_note")
+                    break
+    if (
+        site.key == "swarthmore"
+        and source_matches
+        and method.startswith("html:")
+        and any(
+            "initially published in The Daily Gazette" in p for p in publisher_notes
+        )
+    ):
+        corrected = [gazette_text(p) for p in paragraphs]
+        if corrected != paragraphs:
+            flags.append("repaired_encoding")
+            paragraphs = corrected
+        if any(re.search(r"Ä‚|Â |Ã[\u00a0-\u00bf]|[\x80-\x9f]", p) for p in paragraphs):
+            flags.append("encoding")
     body = "\n\n".join(paragraphs)
     words = len(body.split())
     if words < 5 or len(body) < 30 or clean(body) == clean(title):
@@ -1353,6 +1474,8 @@ def extract(
     source = "".join(clean(source).split())
     if site.key == "swarthmore" and any(photo_diary(node, title) for node in nodes):
         flags.append("diary_in_captions")
+    if site.key == "ucr" and any(unique_pullquotes(node) for node in nodes):
+        flags.append("unique_pullquote")
     if site.key == "ucsd" and not names and len(nodes) == 1:
         first = text(nodes[0].select_one(":scope > p"))
         sig = nodes[0].select_one(":scope > address > strong")
