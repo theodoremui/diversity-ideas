@@ -200,6 +200,27 @@ def test_no_silent_loss_from_changed_search_pages(old, new):
         sun_archive(SITE, page, MONTH, 1)
 
 
+@pytest.mark.parametrize("last,matched", [(21, True), (19, False)])
+def test_archive_count_includes_excluded_stories_but_never_the_next_link(
+    tmp_path, last, matched
+):
+    with Store(tmp_path) as s:
+        seed(s, SITE, 2012, 2012)
+        first = search("".join(card(i, heading="Local news") for i in range(1, 21)), 21)
+        second = search(card(last), 21, 2)
+        for page in (first, second):
+            row = s.lookup(SITE.key, page.url)
+            assert process_page(s, SITE, row, page, 2010, 2026) == "done"
+        note = s.db.execute(
+            "SELECT detail FROM notes WHERE category='pagination' AND url=?",
+            (second.url,),
+        ).fetchone()
+        if matched:
+            assert not note
+        else:
+            assert "20 distinct archive article addresses" in note[0]
+
+
 def test_search_retains_exclusions_and_rechecks_unclassified_cards(tmp_path):
     page = search(
         card(1)

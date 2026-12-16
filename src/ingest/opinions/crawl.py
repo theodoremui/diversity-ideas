@@ -358,6 +358,17 @@ def supply_card_date(store, site, a, url):
     return changed
 
 
+def search_article_count(db, school, series):
+    """Count search cards across pages, including excluded stories but no pagers."""
+    return db.execute(
+        """SELECT count(DISTINCT d.url) FROM urls u
+           JOIN discoveries d ON d.school=u.school AND d.parent=u.url AND d.section=?
+           JOIN urls a ON a.school=d.school AND a.url=d.url AND a.kind='article'
+           WHERE u.school=? AND u.kind='sun_archive' AND u.series=?""",
+        (sun.SEARCH_LABEL, school, series),
+    ).fetchone()[0]
+
+
 def process_page(store, site, row, page, start, end, *, since="", retrieved=None):
     retrieved = retrieved or stamp()
     with store.change() as db:
@@ -587,15 +598,17 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
         if result.terminal == "no pagination evidence" or result.next_exclusion:
             store.note(site.key, "pagination", row["url"], result.terminal)
         if result.expected is not None and not result.next_url:
-            distinct = db.execute(
-                """SELECT count(DISTINCT d.url) FROM urls u JOIN discoveries d
-                    ON d.school=u.school AND d.parent=u.url AND d.section=?
-                    WHERE u.school=? AND u.kind=? AND u.series=?""",
-                (sun.SEARCH_LABEL, site.key, row["kind"], row["series"]),
-            ).fetchone()[0]
+            distinct = search_article_count(db, site.key, row["series"])
             if distinct != result.expected:
-                result.terminal += f" Only {distinct} distinct archive addresses."
+                result.terminal += (
+                    f" Found {distinct} distinct archive article addresses."
+                )
                 store.note(site.key, "pagination", row["url"], result.terminal)
+            else:
+                db.execute(
+                    "DELETE FROM notes WHERE school=? AND category='pagination' AND url=? AND detail LIKE 'Archive total %'",
+                    (site.key, row["url"]),
+                )
         candidates = sum(link.exclusion != sun.NO_EVIDENCE for link in result.links)
         db.execute(
             "UPDATE urls SET status='done',reason=?,fingerprint=? WHERE id=?",
