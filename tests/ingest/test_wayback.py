@@ -152,6 +152,14 @@ def test_named_guest_in_archived_editor_note(db):
     assert a["publisher_notes"] == [note] and note not in a["body"]
 
 
+def test_editorial_board_credit_on_matched_community_page(db):
+    title = "Vote for more buses"
+    process(db, index(title))
+    assert process(db, article(title, "Editorial Board")) == "accepted"
+    a = record(db)
+    assert a["genre"] == "editorial" and a["author_type"] == "editorial_board"
+
+
 def test_explicit_guest_label_and_printed_credit(db):
     process(
         db,
@@ -314,7 +322,17 @@ def test_replay_observes_both_robots_and_uses_one_budget(db, block):
 
 
 @pytest.mark.parametrize("overlap", [True, False])
-def test_migrated_records_need_matching_text_not_merely_a_shared_slug(db, overlap):
+@pytest.mark.parametrize(
+    ("headline", "writer"),
+    [
+        (TITLE, "Emerald"),
+        ("Lee: Staying late", "Jo Lee"),
+        ("Editorial: Evening buses", "Editorial Board"),
+    ],
+)
+def test_migrated_records_need_matching_text_not_merely_a_shared_slug(
+    db, overlap, headline, writer
+):
     from src.ingest.opinions.extract import build_record
     from src.ingest.opinions.store import digest, stamp
 
@@ -332,7 +350,7 @@ def test_migrated_records_need_matching_text_not_merely_a_shared_slug(db, overla
         original=current,
         canonical=current,
         final=current,
-        title=TITLE,
+        title=headline,
         subtitle=None,
         byline="Daily Emerald",
         authors=[],
@@ -354,8 +372,8 @@ def test_migrated_records_need_matching_text_not_merely_a_shared_slug(db, overla
     with db.change():
         db.enqueue(SITE, current)
         db.save_article(a, current)
-    process(db, index())
-    outcome = process(db, article())
+    process(db, index(headline))
+    outcome = process(db, article(headline, writer))
     after = record(db)
     if overlap:
         assert outcome == "duplicate"
@@ -367,6 +385,15 @@ def test_migrated_records_need_matching_text_not_merely_a_shared_slug(db, overla
             and data["archived_source"] == CAP
         )
         assert "conflicting_dates" in after["review_flags"]
+        assert after["byline"] == "Daily Emerald"
+        if writer != "Emerald":
+            assert after["authors"] == [writer]
+            assert after["genre"] == ("column" if writer == "Jo Lee" else "editorial")
+            assert "author_in_archived_byline" in after["review_flags"]
+            with pytest.raises(ValueError, match="contributor"):
+                integrity({**after, "authors": ["Other Writer"]})
+        else:
+            assert not after["authors"]
         data["archive_dateline"] = "Thursday, Jan. 23"
         with pytest.raises(ValueError):
             integrity({**after, "date_evidence": json.dumps(data)})
@@ -374,6 +401,47 @@ def test_migrated_records_need_matching_text_not_merely_a_shared_slug(db, overla
         assert outcome == "accepted"
         assert db.article(a["article_id"])["published"] == "2013-01-23"
         assert after["canonical_url"] == URL
+
+
+@pytest.mark.parametrize("account", ["Emerald Submissions", "Letters to the Editor"])
+def test_credited_students_in_earlier_mailbag_letters(db, account):
+    title = "Mailbag: Commuting"
+    letters = BASE + PUBLISHER + "/section/opinion/letters-to-the-editor/"
+    process(db, replace(index(title, "Letters to the Editor"), url=letters))
+    end = """<p>We hope that buses can stay. <em>— Jo Lee, student</em></p>
+        <p><strong>A second view</strong></p>
+        <p>Include evening trains as well. <em>— Pat Wu, undergraduate student</em></p>"""
+    process(db, article(title, account, end=end))
+    a = record(db)
+    assert a["authors"] == ["Jo Lee", "Pat Wu"] and a["author_type"] == "student"
+    assert a["byline"] == account
+
+
+def test_archived_signers_in_separate_role_blocks():
+    names = ["Rosa Bell", "Mia West"]
+    paragraphs = [
+        "Please join us.",
+        "Rosa Bell",
+        "Council Chair",
+        "Former Officer",
+        "Mia West",
+        "Club President",
+    ]
+    assert wayback.signed_names(paragraphs, names) == names
+    assert wayback.signed_names(paragraphs[:-1], names) == []
+    assert wayback.signed_names(paragraphs, names[::-1]) == []
+    assert wayback.signed_names([*paragraphs, "This is ordinary prose."], names) == []
+
+
+def test_earlier_credit_never_overrides_a_known_writer_or_names_a_desk():
+    a = {"authors": ["Nina Bell"], "byline": "Daily Emerald", "genre": "opinion"}
+    assert not wayback.archived_credit(
+        a, "Posted by Jo Lee on Friday, May 3 at 6:30 pm."
+    )
+    for name in ["News Desk", "Freelance", "Editorial Staff", "Emerald Submissions"]:
+        assert not wayback.archived_credit(
+            {**a, "authors": []}, f"Posted by {name} on Friday, May 3 at 6:30 pm."
+        )
 
 
 def test_archived_no_follow_link_can_be_reached_on_another_listing(db):

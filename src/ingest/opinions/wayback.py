@@ -21,6 +21,7 @@ from .extract import (
     build_record,
     clean,
     individual_authors,
+    merge_sections,
     paragraphs_from,
     source_check,
     text,
@@ -41,7 +42,15 @@ SUBJECT = re.compile(
 )
 ARTICLE = re.compile(r"/201[234]/\d{2}/\d{2}/[a-zA-Z0-9_-]+/?")
 LIST = re.compile(r"/section/opinion/(?:letters-to-the-editor/)?(?:page/\d+/)?")
-GENERIC = {"Emerald", "Daily Emerald", "Emerald Staff", "Emerald Media"}
+GENERIC = {
+    "Emerald",
+    "Daily Emerald",
+    "Emerald Staff",
+    "Emerald Media",
+    "Emerald Submissions",
+    "Letters to the Editor",
+    "Freelance",
+}
 GUEST_CREDIT = re.compile(
     rf"^(?:Editor['’]s [Nn]ote: )?This guest viewpoint is authored by "
     rf"(?:(freshman|sophomore|junior|senior) )?({PRINTED_NAME}), "
@@ -336,6 +345,37 @@ def signed_names(paragraphs, emphasized):
                 return []
             names.append(name)
         return names
+    # A second layout bolds only the signers' names. Each one must start
+    # a separate block followed by one or more printed roles.
+    if len(emphasized) >= 2 and all(
+        re.fullmatch(PRINTED_NAME, name)
+        and not emerald.POSITION.search(name)
+        and paragraphs.count(name) == 1
+        for name in emphasized
+    ):
+        positions = [paragraphs.index(name) for name in emphasized]
+        if (
+            positions == sorted(set(positions))
+            and positions[0] > 0
+            and paragraphs[positions[0] - 1].endswith((".", "!", "?"))
+            and all(
+                2 <= j - i <= 6
+                and re.search(
+                    r"\b(?:Leader|President|Senate|Advocate|Editor|Chair)\b",
+                    paragraphs[i + 1],
+                )
+                and all(
+                    len(p.split()) <= 15 and not p.endswith((".", "!", "?"))
+                    for p in paragraphs[i + 1 : j]
+                )
+                for i, j in zip(
+                    positions, positions[1:] + [len(paragraphs)], strict=True
+                )
+            )
+        ):
+            return list(emphasized)
+        # An incomplete roster does not establish a sole author.
+        return []
     last = paragraphs[-1]
     if last.startswith("— "):
         office = (
@@ -382,7 +422,14 @@ def signed_names(paragraphs, emphasized):
 
 def community_format(section, title, byline, paragraphs, flags):
     """A mixed index can contain institutional positions and credited guest essays."""
-    if section != "Community" or byline not in GENERIC or len(paragraphs) < 2:
+    if section == "Community" and byline == "Editorial Board" and paragraphs:
+        flags.append("signed_by_editorial_board")
+        return "Editorials"
+    if (
+        section != "Community"
+        or byline not in {"Emerald", "Daily Emerald"}
+        or len(paragraphs) < 2
+    ):
         return ""
     if GUEST_CREDIT.match(paragraphs[-1]):
         flags.append("guest_submission")
@@ -426,6 +473,31 @@ def credits(byline, paragraphs, flags, *, letter=False, emphasized=()):
                 r"ASUO student senator\b", notes[0][person.end() :], re.IGNORECASE
             ):
                 flags.append("student_in_publisher_note")
+    if letter and not names and paragraphs and emphasized:
+        lines = [t for t in emphasized if t.startswith("— ")]
+        students = [
+            re.fullmatch(
+                rf"— ({PRINTED_NAME}), (?:undergraduate )?student(?: and [a-z ]{{3,32}})?",
+                t,
+            )
+            for t in lines
+        ]
+        if (
+            lines
+            and all(students)
+            and paragraphs[-1].endswith(lines[-1])
+            and all(
+                not emerald.POSITION.search(m[1])
+                and any(
+                    p.endswith(t)
+                    and p.removesuffix(t).rstrip().endswith((".", "!", "?"))
+                    for p in paragraphs
+                )
+                for m, t in zip(students, lines, strict=True)
+            )
+        ):
+            names = list(dict.fromkeys(m[1] for m in students))
+            flags.extend(["student_signatures", "author_in_signature"])
     if not names and len(paragraphs) > 1:
         names, evidence = emerald.letter_signatures(paragraphs, PRINTED_NAME)
         flags.extend(evidence)
@@ -451,6 +523,38 @@ def credits(byline, paragraphs, flags, *, letter=False, emphasized=()):
         if names == [paragraphs[-2]] and paragraphs[-1] == "Student":
             flags.append("student_signatures")
     return names, notes
+
+
+def archived_credit(record, dateline):
+    """Retain an earlier contributor credit when migration left a house account."""
+    if (
+        record.get("byline") not in GENERIC
+        or (record["authors"] and record["authors"] != [record["byline"]])
+        or record["genre"] not in {"editorial", "opinion", "column"}
+    ):
+        return ""
+    match = re.match(rf"^Posted by ({PRINTED_NAME}) on \w+day,", dateline)
+    if not match or match[1] in GENERIC:
+        return ""
+    name = match[1]
+    if name == "Editorial Board":
+        return name
+    if emerald.POSITION.search(name) or re.search(
+        r"\b(?:Emerald|Freelance|News|Submissions|Board|Sports|Press|Media|Desk)\b",
+        name,
+    ):
+        return ""
+    return name
+
+
+def signed_heading(title, byline):
+    return (
+        ":" in title
+        and byline not in GENERIC
+        and len(byline.split()) >= 2
+        and title.partition(":")[0].casefold().replace("’", "'")
+        == byline.split()[-1].casefold().replace("’", "'")
+    )
 
 
 def migrated_copy(store, site, row, title, evidence, paragraphs, page, retrieved):
@@ -513,7 +617,18 @@ def migrated_copy(store, site, row, title, evidence, paragraphs, page, retrieved
         original["dateline"] = other["published"] = day.isoformat()
         other["date_source"] = "dateline"
         flags.update(["conflicting_dates", "archived_dateline"])
+    if name := archived_credit(other, evidence["archive_dateline"]):
+        other["authors"] = [name]
+        flags.add("author_in_archived_byline")
+        if name == "Editorial Board":
+            flags.add("signed_by_editorial_board")
+            other["subsection"] = other["subsection"] or "Editorials"
+        elif signed_heading(title, name) and other["genre"] == "opinion":
+            flags.add("signed_column")
+            other["subsection"] = other["subsection"] or "Columns"
     other["review_flags"] = sorted(flags)
+    if "author_in_archived_byline" in flags:
+        merge_sections(site, other, [])
     other["extraction_status"] = "review"
     other["date_evidence"] = json.dumps(original, sort_keys=True, ensure_ascii=False)
     store.save_article(other, url)
@@ -537,6 +652,10 @@ def check_dates(article, evidence):
     capture = evidence.get("archived_source") if migrated else article["source_archive"]
     when, original, _ = unpack_url(capture or "")
     day = original_day(evidence.get("archive_dateline", ""), original, when)
+    if "author_in_archived_byline" in flags:
+        name = archived_credit({**article, "authors": []}, day["archive_dateline"])
+        if not migrated or not name or article["authors"] != [name]:
+            raise ValueError("archived contributor evidence mismatch")
     if (
         day["dateline"] != article["published"]
         or evidence.get("capture") != day["capture"]
@@ -596,15 +715,7 @@ def save(store, site, row, page, retrieved):
         labels.append(section)
         flags.append("archive_card_match")
     explicit = SUBJECT.match(title)
-    signed = (
-        section == "Community"
-        and ":" in title
-        and byline
-        and byline not in GENERIC
-        and len(byline.split()) >= 2
-        and title.partition(":")[0].casefold().replace("’", "'")
-        == byline.split()[-1].casefold().replace("’", "'")
-    )
+    signed = section == "Community" and signed_heading(title, byline)
     body = article.select(".entry-content")
     if len(body) != 1:
         raise ParseError("missing archived article body")
@@ -642,6 +753,7 @@ def save(store, site, row, page, retrieved):
         and byline == "Emerald"
         and title.startswith("Letter:")
         and len(paragraphs) >= 3
+        and len(emphasized) < 2
         and paragraphs[-2].endswith((".", "!", "?"))
         and len(paragraphs[-2].split()) >= 4
         and len(paragraphs[-1].split()) == 2

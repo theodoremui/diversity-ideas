@@ -212,6 +212,10 @@ permalink. When a newer edition has moved, a matching title and slug,
 a date within one day and at least 85% shared five-word sequences in both
 versions link the old URL to one article. Any conflicting migrated date
 stays in the evidence alongside the verified earlier edition and a review flag.
+If migration left only a house account, the credited name printed with the
+archived dateline can supply the author. The original line is retained in
+`date_evidence`, and `author_in_archived_byline` marks that source. This
+rule leaves named authors and the current byline intact.
 These selected captures leave gaps. Automated checks for empty months begin in
 November 2014, when regular coverage resumes. The generic Archives category
 alone cannot establish a post's subject.
