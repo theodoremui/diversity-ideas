@@ -404,6 +404,9 @@ def archive_queries(site):
         # In these issues even roundtables with signed opinion editors are
         # filed under News. The migration left titles without a section prefix.
         queries["2010 migration"] = {"before": "2010-09-01T00:00:00"}
+        # The later migration also left full issues under the default category.
+        # Identical publication clocks make date-based pagination unreliable.
+        queries["uncategorized"] = {"categories": 1, "orderby": "id", "order": "desc"}
     if site.key == "uoregon":
         # The old archives and Uncategorized tags can be the only remaining
         # categories, even on explicit editorial board statements.
@@ -506,7 +509,7 @@ def archive_query(site, page, series, index):
         ):
             raise ParseError("changed archive search schema")
         url = site.url(row["link"])
-        if params.get("orderby") == "id":
+        if site.key == "uoregon" and params.get("orderby") == "id":
             prefix = urlsplit(url).path.split("/")[1]
             if not re.fullmatch("[1-9][0-9]{2,18}", prefix):
                 raise ParseError("unrecognized archive post ID")
@@ -525,6 +528,8 @@ def archive_query(site, page, series, index):
             raise ParseError("inconsistent archive search results")
         seen.add(url)
         categories = row["categories"]
+        if site.key == "ucsd" and category and category not in categories:
+            raise ParseError("wrong Guardian archive category")
         sections = [
             site.api_categories[c] for c in categories if c in site.api_categories
         ]

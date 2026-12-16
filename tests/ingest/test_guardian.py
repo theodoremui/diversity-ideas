@@ -182,3 +182,92 @@ def test_index_has_bounded_paging_and_rejects_repetition(tmp_path, monkeypatch):
         assert submit(s, SITE, index([other], number=2, pages=2, total=2)) == "done"
         assert not s.lookup(SITE.key, guardian.url(SITE, 3))
         check_frontier(s)
+
+
+def unclassified(store, main, entry):
+    with store.change():
+        store.enqueue(SITE, main.url, section="Archive search", priority=14)
+        guardian.seed_openings(store, SITE, 2010)
+    source = guardian.url(SITE, 1, guardian.UNCATEGORIZED)
+    page = replace(index([entry]), url=source)
+    assert submit(store, SITE, page) == "done"
+    return page
+
+
+def test_migrated_letter_needs_both_the_intro_and_signed_html(tmp_path):
+    main = main_page(CONTENT + "<p>— Mo Lee</p><p>Junior, Garden College</p>")
+    main.body = main.body.replace(
+        b"Editorial: Support the garden", b"Funding for gardens"
+    )
+    opening = "Dear Editor, " + LEAD
+    with Store(tmp_path) as s:
+        page = unclassified(s, main, post(opening, categories=[1]))
+        assert not s.lookup("ucsd", main.url)["article_id"]
+    with Store(tmp_path) as s:
+        assert submit(s, SITE, main) == "accepted"
+        a = s.article(s.lookup("ucsd", main.url)["article_id"])
+        assert a["section"] == "Uncategorized" and a["genre"] == "letter"
+        assert a["authors"] == ["Mo Lee"] and a["author_type"] == "student"
+        assert a["paragraphs"][:3] == [opening, START, END]
+        assert a["source_archive"] == page.url and a["source_hash"] == digest(main.body)
+        assert "publisher_excerpt_lead" in a["review_flags"]
+        detail = s.db.execute(
+            "SELECT detail FROM notes WHERE category=?", (guardian.LETTER,)
+        ).fetchone()[0]
+        assert json.loads(detail)["sha256"] == digest(page.body)
+        integrity(a)
+        check_frontier(s)
+
+
+@pytest.mark.parametrize("problem", ["clock", "signature", "overlap"])
+def test_migrated_letter_uncorroborated_intro_cannot_create_an_article(
+    tmp_path, problem
+):
+    signature = "" if problem == "signature" else "<p>— Mo Lee</p>"
+    main = main_page(CONTENT + signature)
+    opening = "Dear Editor, " + (START if problem == "overlap" else LEAD)
+    entry = post(opening, categories=[1])
+    if problem == "clock":
+        entry["modified_gmt"] = "2014-01-01T00:00:00"
+    with Store(tmp_path) as s:
+        unclassified(s, main, entry)
+        with pytest.raises(ParseError, match="revision|signature|overlapping"):
+            submit(s, SITE, main)
+        assert not s.lookup("ucsd", main.url)["article_id"]
+
+
+def test_uncategorized_intro_index_has_a_strict_boundary_and_order(tmp_path):
+    with Store(tmp_path) as s:
+        main = main_page()
+        with s.change():
+            guardian.seed_openings(s, SITE, 2014)
+        source = guardian.url(SITE, 1, guardian.UNCATEGORIZED)
+        assert not s.lookup("ucsd", source)
+        with s.change():
+            guardian.seed_openings(s, SITE, 2013)
+        entry = post(categories=[1])
+        for bad in [
+            [post()],
+            [
+                post(
+                    categories=[1],
+                    date="2013-07-01T00:00:00",
+                    link=SITE.url("/2013/07/01/story/"),
+                )
+            ],
+            [entry, post(id=41, categories=[1], link=SITE.url("/2012/04/17/reply/"))],
+        ]:
+            with pytest.raises(ParseError, match="unverified"):
+                submit(s, SITE, replace(index(bad), url=source))
+        page = unclassified(
+            s,
+            main,
+            post(
+                "A reporter read the words Dear Editor, followed by a response.",
+                categories=[1],
+            ),
+        )
+        assert page.url == source and s.lookup("ucsd", main.url)["priority"] == 14
+        assert not s.db.execute(
+            "select * from notes where category=?", (guardian.LETTER,)
+        ).fetchone()

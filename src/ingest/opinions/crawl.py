@@ -158,6 +158,7 @@ def seed(store, site, start, end, incremental=False):
     with store.change():
         if site.access == "inventory":
             return
+        guardian.seed_openings(store, site, start)
         for idx, (path, section) in enumerate(site.sections.items()):
             first = path
             if site.key == "upenn" and path == "/section/opinion-columns":
@@ -493,7 +494,7 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
                        AND url=?""",
                     (site.key, row["url"]),
                 ).fetchone()
-            a = extract(
+            a = guardian.letter(store, site, row, page, retrieved) or extract(
                 site,
                 page,
                 original=row["url"],

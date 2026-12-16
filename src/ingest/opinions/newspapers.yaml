@@ -378,8 +378,35 @@ papers:
       8091: Letters to the Editor
     # News and Uncategorized contain many signed letters after a migration.
     archive_search:
-      post_title: [Letter to the Editor, Guest Commentary, Guest Column, "Opinion:", "Editorial:", Open Letter]
-      post_content: [Dear Editor, To the Editor, To the Editors, Guardian Editorial Board, my column, opinion editor]
+      post_title:
+        - Letter to the Editor
+        - Guest Commentary
+        - Guest Column
+        - "Opinion:"
+        - "Editorial:"
+        - Open Letter
+        - Quick Takes
+        - QuickTakes
+        - Letter
+        - Editorial
+        - "Op-Ed:"
+        - Response to
+      post_content:
+        - Dear Editor
+        - To the Editor
+        - To the Editors
+        - Guardian Editorial Board
+        - my column
+        - opinion editor
+        - guest submission
+        - in the editorial
+        - your editorial
+        - Dear Guardian
+        - To the Guardian
+        - submitted by
+        - guest writer
+        - signed by
+        - "Editor’s Note: This"
   uoregon:
     archive: https://oregonnews.uoregon.edu/lccn/2004260239/
     sitemap: /wp-sitemap.xml

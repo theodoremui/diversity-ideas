@@ -119,6 +119,93 @@ def test_signed_roundtable_requires_an_opinion_editor():
         recover(sample("ucsd", body.replace("Opinion Editor", "News Editor")))
 
 
+def test_guardian_quick_takes_credits_stay_with_each_response():
+    body = (
+        "<div>"
+        + CONTENT
+        + "<p>–— Ali Lane, Staff Writer</p>"
+        + CONTENT
+        + "<p>— KIM FINCH C<span>opy</span> Editor</p>"
+        + CONTENT
+        + "<p>Mo Lee Contributing Writer</p>"
+        + CONTENT
+        + "<p>— Arlo Cole Staff</p><p>Writer Next headline</p>"
+        + CONTENT
+        + "<p>— Mel Young</p></div>"
+    )
+    a = recover(
+        sample("ucsd", body, title="Quick Takes: Gardens", author="Guardian Staff")
+    )
+    assert a["byline"] == "Guardian Staff"
+    assert a["authors"] == ["Ali Lane", "KIM FINCH", "Mo Lee", "Arlo Cole", "Mel Young"]
+    assert a["section"] == "News" and a["subsection"] == "Quick Takes"
+    assert "— KIM FINCH Copy Editor" in a["paragraphs"]
+    assert "signed_opinion_roundtable" in a["review_flags"]
+    with pytest.raises(Excluded):
+        recover(
+            sample("ucsd", CONTENT + "<p>— Ali Lane</p>", title="Quick Takes: Gardens")
+        )
+    with pytest.raises(Excluded):
+        recover(sample("ucsd", body, section="Sports", title="Quick Takes: Gardens"))
+
+
+@pytest.mark.parametrize(
+    "credit,name,role",
+    [
+        ("Kim Finch, a fourth-year student at the university", "Kim Finch", "student"),
+        ("third-year Mo Lee, a candidate for president", "Mo Lee", "student"),
+        ("Raj Rao, a Ph.D. candidate at the university", "Raj Rao", "student"),
+        ("Tara Ortiz, a former lecturer", "Tara Ortiz", "guest"),
+        ("members of a student organization", None, "guest"),
+    ],
+)
+def test_guardian_guest_submission_uses_only_explicit_credit(credit, name, role):
+    note = f"Editor’s note: This piece is a guest submission from {credit}."
+    a = recover(sample("ucsd", f"<p>{note}</p>" + CONTENT, "Uncategorized"))
+    assert a["publisher_notes"] == [note] and note not in a["body"]
+    assert a["section"] == "Uncategorized" and a["genre"] == "guest_essay"
+    assert a["authors"] == ([name] if name else [])
+    assert not a["byline"] and a["author_type"] == role
+
+
+def test_guardian_guest_keeps_named_byline_and_open_letter():
+    note = "This article is a guest submission from an organization."
+    a = recover(
+        sample(
+            "ucsd",
+            f"<p>{note}</p>" + CONTENT,
+            "Opinion",
+            "Open Letter to the Council",
+            "Alex Jones",
+        )
+    )
+    assert a["genre"] == "open_letter" and a["author_type"] == "guest"
+    assert a["authors"] == ["Alex Jones"]
+    with pytest.raises(Excluded):
+        recover(sample("ucsd", "<p>We discussed a guest submission.</p>" + CONTENT))
+
+
+def test_guardian_signed_letters_without_a_salutation():
+    bio = "<p>—Lee Smith</p><p>Alumnus ‘08</p>"
+    with pytest.raises(Excluded):
+        recover(sample("ucsd", CONTENT + bio))
+    a = recover(
+        sample("ucsd", "<p>In the editorial you state otherwise.</p>" + CONTENT + bio)
+    )
+    assert a["genre"] == "letter" and a["authors"] == ["Lee Smith"]
+    assert a["author_type"] == "unknown"
+    a = recover(
+        sample(
+            "ucsd",
+            CONTENT + "<p>– Tara Gale Muir College, senior</p>",
+            title="Letter to Editor: Garden access",
+            author="Guardian Staff",
+        )
+    )
+    assert a["genre"] == "letter" and a["authors"] == ["Tara Gale"]
+    assert a["author_type"] == "student" and a["byline"] == "Guardian Staff"
+
+
 def test_phoenix_voices_requires_published_letter_heading():
     for title, valid in [
         ("An Open Letter to Our Community", True),
@@ -472,6 +559,36 @@ def test_emerald_archive_metadata_on_numeric_paths():
     page.body = page.body.replace(b"2019-", b"2009-")
     with pytest.raises(ParseError, match="inconsistent"):
         archive_query(site, page, series, 1)
+
+
+def test_guardian_uncategorized_index_checks_dates_desk_and_total():
+    site = SITES["ucsd"]
+    series = "uncategorized"
+    url = archive_query_url(site, series)
+    assert "categories=1&orderby=id&order=desc" in url
+    post = {
+        "link": site.url("/2012/03/07/one-post/"),
+        "categories": [1],
+        "date": "2012-03-07T14:00:00",
+        "modified_gmt": "2020-09-01T13:00:00",
+    }
+
+    def parse(row):
+        page = Page(
+            url,
+            200,
+            json.dumps([row]).encode(),
+            {"x-wp-total": "1", "x-wp-totalpages": "1"},
+        )
+        return archive_query(site, page, series, 1)
+
+    result = parse(post)
+    assert result.expected == 1 and result.links[0].section == "Archive search"
+    assert parse(post | {"categories": [8, 1]}).links[0].section == "Opinion"
+    with pytest.raises(ParseError, match="wrong Guardian"):
+        parse(post | {"categories": [8]})
+    with pytest.raises(ParseError, match="inconsistent"):
+        parse(post | {"date": "2012-02-07T14:00:00"})
 
 
 def test_emerald_catchall_index_includes_only_unassigned_or_labeled_leads(tmp_path):

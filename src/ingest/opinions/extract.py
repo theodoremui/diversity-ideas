@@ -4,6 +4,7 @@ import html
 import itertools
 import json
 import re
+from copy import copy
 from datetime import date, datetime, timedelta
 from difflib import SequenceMatcher
 from hashlib import sha256
@@ -326,6 +327,8 @@ def genre(title, subsection, byline, notices=()):
         return "editorial"
     if re.search(r"\bcolumnist\b", byline, re.IGNORECASE):
         return "column"
+    if any(GUARDIAN_GUEST.match(note) for note in notices):
+        return "guest_essay"
     return "opinion"
 
 
@@ -345,7 +348,7 @@ STUDENT_BIO = re.compile(
 def author_type(
     byline, subtitle, authors, paragraphs, kind, published="", notices=(), flags=()
 ):
-    if "student_signatures" in flags:
+    if "student_signatures" in flags or "student_in_publisher_note" in flags:
         return "student"
     if "signed_by_editorial_board" in flags or (
         "Staff Editorial" in notices and byline == "The Phoenix"
@@ -383,6 +386,7 @@ def author_type(
             re.IGNORECASE,
         )
         or kind == "guest_essay"
+        or "guest_submission" in flags
     ):
         return "guest"
     if re.search(
@@ -491,10 +495,15 @@ def bylines(site, soup, info):
 GUARDIAN_NAME = r"[A-Z][\w.’'-]+(?: [\w.’'-]+){1,4}?"
 GUARDIAN_ROLE = (
     r"(?:(?:Senior |Associate )?(?:Staff|Contributing) [Ww]riter"
-    r"|(?:Associate |Senior )?(?:Managing |Opinion |News |Features |Sports )?Editor"
+    r"|(?:Associate |Senior )?(?:Managing |Opinion |News |Features |Sports |Copy )?Editor"
     r"|Editor[- ]in[- ]Chief|Editorial Assistant)"
 )
 GUARDIAN_CONTACT = rf"Readers can contact ({GUARDIAN_NAME}) at \[email protected\]\.?"
+GUARDIAN_QUICK = re.compile(r"^Quick\s*Takes\b", re.IGNORECASE)
+GUARDIAN_GUEST = re.compile(
+    r"^(?:Editor[’']s note: )?This(?: piece| article)? is a guest submission\b",
+    re.IGNORECASE,
+)
 FACULTY_INVITATION = r"Faculty members may sign this statement here, using their names or position titles\."
 
 
@@ -518,21 +527,83 @@ def faculty_signatures(paragraphs):
 def guardian_signatures(paragraphs, title):
     """Preserve the signatures in place so each column keeps its own credit."""
     names = []
+    quick = GUARDIAN_QUICK.match(title)
     for i, line in enumerate(paragraphs):
         if len(line) > 100:
             continue
+        line = line.lstrip("\u00ad")
+        if (
+            quick
+            and line.endswith((" Staff", " Contributing"))
+            and i + 1 < len(paragraphs)
+            and re.match(r"^Writer\b", paragraphs[i + 1])
+        ):
+            line += " Writer"
         if i and re.fullmatch(GUARDIAN_ROLE, line):
-            name = paragraphs[i - 1].lstrip("—–- ")
+            name = paragraphs[i - 1].lstrip("\u00ad—–- ").rstrip(",")
             if re.fullmatch(GUARDIAN_NAME, name):
                 names.append(name)
-        elif match := re.fullmatch(
-            rf"(?:[—–-]\s*({GUARDIAN_NAME}) |({GUARDIAN_NAME}) // ){GUARDIAN_ROLE}",
+            continue
+        match = re.fullmatch(
+            rf"(?:[—–-]+\s*({GUARDIAN_NAME}),? |({GUARDIAN_NAME}) // ){GUARDIAN_ROLE}",
             line,
-        ):
+        )
+        if quick and not match:
+            match = re.fullmatch(
+                rf"(?:({PRINTED_NAME}?),? {GUARDIAN_ROLE}|[—–-]+\s*({PRINTED_NAME}))",
+                line,
+            )
+        if match:
             names.append(match[1] or match[2])
-    if len(names) >= 2 or re.match(r"Quick\s*Takes\b", title, re.IGNORECASE):
+    if len(names) >= 2 or quick:
         return unique(names)
     return []
+
+
+def guardian_guest_credit(note):
+    """Match a credited individual, leaving collective and mixed credits intact."""
+    header = GUARDIAN_GUEST.match(note)
+    if not header:
+        return "", False
+    m = re.match(
+        rf" from (?:({STUDY_YEAR}) )?({PRINTED_NAME}?)(?=, | and UCSD scholars\.|$)",
+        note[header.end() :],
+    )
+    if not m:
+        return "", False
+    bio = note[header.end() + m.end() :]
+    student = bool(
+        m[1]
+        or re.match(
+            rf", an? (?:current )?(?:{STUDY_YEAR} student|Ph\.?D\.? (?:student|candidate))\b",
+            bio,
+            re.IGNORECASE,
+        )
+    )
+    return m[2], student
+
+
+def guardian_editorial_reply(paragraphs, title):
+    """Require both an address to the editors and a printed signature."""
+    if len(paragraphs) < 2:
+        return [], False
+    if re.match(r"^Letters? to Editor\b", title, re.IGNORECASE):
+        match = re.fullmatch(
+            rf"[—–-]\s*({PRINTED_NAME}?) (?:[\w’'-]+ ){{1,3}}College, (?:freshman|sophomore|junior|senior)",
+            paragraphs[-1],
+        )
+        if match:
+            return [match[1]], True
+    if (
+        any(
+            re.search(r"\bin the editorial you state\b", p, re.IGNORECASE)
+            for p in paragraphs[:3]
+        )
+        and re.fullmatch(r"Alumn(?:us|a) [‘’']\d{2}", paragraphs[-1])
+        and (match := re.fullmatch(rf"[—–-]\s*({PRINTED_NAME})", paragraphs[-2]))
+    ):
+        return [match[1]], False
+    return [], False
 
 
 def guardian_credits(paragraphs, title):
@@ -625,21 +696,29 @@ def guardian_archive_genre(site, soup, title, labels):
     node = next((n for sel in site.body if (n := soup.select_one(sel))), None)
     if not node:
         return None
-    paragraphs = [
-        p for t in node.select(":scope > p, :scope > address") if (p := text(t))
-    ]
+    # These migrated articles may wrap the whole feature in a single div
+    # and split a name or role across inline tags. Preserve the original DOM.
+    paragraphs = paragraphs_from([copy(node)], site, title)
     if not paragraphs:
         return None
+    if GUARDIAN_GUEST.match(paragraphs[0]):
+        return "Guest Submission", "guest_submission"
+    if guardian_editorial_reply(paragraphs, title)[0]:
+        return "Letter to the Editor", "signed_letter_outside_opinion_index"
     if GUARDIAN_GREETING.match(paragraphs[0]):
         if guardian_letter_authors(paragraphs)[0] or any(
             re.match(r"^[—–-]\s*\S", p.lstrip("\u00ad")) for p in paragraphs[-4:]
         ):
             return "Letter to the Editor", "signed_letter_outside_opinion_index"
         raise ParseError("letter salutation without confirmed signature")
-    if len(guardian_signatures(paragraphs, title)) >= 2 and any(
-        re.fullmatch(r"(?:Associate |Senior )?Opinion Editor", p) for p in paragraphs
-    ):
-        return "Debate", "signed_opinion_roundtable"
+    if len(guardian_signatures(paragraphs, title)) >= 2:
+        if GUARDIAN_QUICK.match(title):
+            return "Quick Takes", "signed_opinion_roundtable"
+        if any(
+            re.fullmatch(r"(?:Associate |Senior )?Opinion Editor", p)
+            for p in paragraphs
+        ):
+            return "Debate", "signed_opinion_roundtable"
     if re.fullmatch(
         r"[—–-]?\s*(?:The )?(?:UCSD )?Guardian Editorial Board",
         paragraphs[-1],
@@ -2273,12 +2352,42 @@ def build_record(
     ):
         authors = signed
         flags.append("author_in_signature")
+    if site.key == "ucsd" and source_matches and paragraphs:
+        if (
+            len(paragraphs) > 1
+            and GUARDIAN_GUEST.match(paragraphs[0])
+            and len(paragraphs[0]) <= 600
+        ):
+            note = paragraphs[0]
+            flags.append("guest_submission")
+            name, student = guardian_guest_credit(note)
+            if name and (not byline or byline in {"Guest Writer", "Guardian Staff"}):
+                authors = [name]
+                flags.append("author_in_publisher_note")
+                if student:
+                    flags.append("student_in_publisher_note")
+            # Keep unlabeled multi-sentence introductions in the article if
+            # there is no clear boundary between the credit and guest prose.
+            if re.match(r"^Editor[’']s note:", note, re.IGNORECASE) or not re.search(
+                r"[.!?] [A-Z]", note
+            ):
+                publisher_notes = [note, *publisher_notes]
+                paragraphs = paragraphs[1:]
+        if GUARDIAN_QUICK.match(title):
+            names = guardian_signatures(paragraphs, title)
+            if len(names) >= 2 and (
+                byline == "Guardian Staff" or set(authors) < set(names)
+            ):
+                authors = names
+                flags.append("author_in_signature")
     if (
         site.key == "ucsd"
         and source_matches
         and (not byline or byline == "Guardian Staff")
     ):
         signers, students = guardian_letter_authors(paragraphs)
+        if not signers:
+            signers, students = guardian_editorial_reply(paragraphs, title)
         if signers:
             authors = signers
             flags.append("author_in_signature")
