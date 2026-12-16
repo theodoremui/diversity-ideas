@@ -410,6 +410,16 @@ def bylines(site, soup, info):
                 timestamp.extract()
             actual = re.split(r"\s*[•·]\s*", text(published))[0]
             byline = actual.replace(" ,", ",") or byline
+        else:
+            # Older SNO templates place the role next to the linked name.
+            # Keep it in the printed credit, separate from the list of authors.
+            printed = [
+                text(node).replace(" ,", ",")
+                for node in soup.select(".storybyline:has(.sno-byline-title)")
+                if any(text(a) in names for a in node.select("a.creditline"))
+            ]
+            if printed and all(any(name in p for p in printed) for name in names):
+                byline = ", ".join(unique(printed))
     if site.layout == "snworks" and names:
         byline = "By " + byline
     return byline, individual_authors(names)
@@ -1218,6 +1228,7 @@ def extract(
     cartoon = re.search(r"\bcartoonist\b", byline, re.IGNORECASE) and (
         any(n.select_one("figure img") for n in nodes)
         or soup.select_one(".sno-story-wrap img.feature-image")
+        or (site.layout == "sno" and any(n.select_one("img[src]") for n in nodes))
     )
     interactive = re.match(
         r"^(?:DATA|INTERACTIVE)\s*[|:]", title, re.IGNORECASE

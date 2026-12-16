@@ -1016,3 +1016,26 @@ def test_emerald_editorial_cartoon_title_needs_illustration_and_no_prose():
     with pytest.raises(ParseError):
         parse("<p></p>")
     assert parse(image + CONTENT)["paragraphs"] == [START, END]
+
+
+def test_printed_role_and_standalone_illustration_on_legacy_sno():
+    key = "utaustin"
+    header = """<span class="storybyline">
+    <a class="creditline" href="/staff_name/a-test/">A Test</a><span class="sno-byline-title">, Editorial Cartoonist</span></span>"""
+    page = article(key, contents='<p><img src="/artwork.jpeg"></p>')
+
+    def legacy(p):
+        p.body = p.body.replace(b"<body>", b"<body>" + header.encode())
+        return p
+
+    with pytest.raises(Excluded, match="credited cartoon"):
+        extract(SITES[key], legacy(page))
+    out = extract(
+        SITES[key],
+        legacy(article(key, contents=CONTENT + '<p><img src="/art.jpeg"></p>')),
+    )
+    assert out["byline"] == "A Test, Editorial Cartoonist"
+    assert out["authors"] == ["A Test"] and out["paragraphs"] == [START, END]
+    page.body = page.body.replace(b"Editorial Cartoonist", b"Guest Columnist")
+    with pytest.raises(ParseError, match="missing or truncated"):
+        extract(SITES[key], page)
