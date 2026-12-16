@@ -109,6 +109,43 @@ def test_all_layouts(school):
         assert "Copyright" in out["rights_notice"]
 
 
+@pytest.mark.parametrize(
+    ("school", "contents"),
+    [
+        (
+            "cornell",
+            f"""Students <em>voted</em> on the garden proposal after a long public hearing.
+            <div class="row">Nearby story</div><div align="right">Photo credit</div>
+            <div><p>We need more space.</p>Consider <a href="/green">this park</a>.
+            <br><br>{END}</div><div class="newsletter">Subscribe</div>""",
+        ),
+        (
+            "utaustin",
+            f"""<blockquote style="margin:0"><div style="color:black">
+            <div style="line-height:20pt">{START}</div>
+            <div style="line-height:20pt" class="sidebar">Local advertisements</div>
+            <div style="line-height:20pt">We need more space.<p>Consider this park.</p>
+            {END}</div></div></blockquote>""",
+        ),
+        (
+            "uoregon",
+            f"""<p>{START}</p><div class="entrybody">We need more space.<br><br>
+            Consider <span>this park</span>.<br><br>{END}</div>""",
+        ),
+    ],
+)
+def test_preserve_prose_between_mixed_blocks(school, contents):
+    out = extract(SITES[school], article(school, contents=contents))
+    assert out["paragraphs"] == [
+        START,
+        "We need more space.",
+        "Consider this park.",
+        END,
+    ]
+    assert out["source_matches"]
+    assert "possible_omission" not in out["review_flags"]
+
+
 @pytest.mark.parametrize("school", sorted(SITES))
 def test_missing_body(school):
     with pytest.raises(ParseError):

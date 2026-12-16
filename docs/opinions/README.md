@@ -205,7 +205,13 @@ newsroom letter and an explicit invitation to contribute to the next
 installment of an established opinion series.
 
 Some Oregon pages use a second article container after the opening paragraph.
-The collector joins these parts in order. A trailing line containing only a
+Cornell imports can interleave paragraphs with untagged prose and inline links.
+Some Texas manuscripts mix paragraph tags with styled blocks inside a quotation.
+The collector joins these parts in document order. When restoring omitted
+passages from saved pages, we checked the source hash and confirmed that each
+previously extracted paragraph still appeared in sequence.
+
+On Oregon pages a trailing line containing only a
 masked contact address moves to publisher notes. A number of 2011 attachment
 links now resolve to unrelated baseball photographs from 2022 or 2024.
 Those pages remain unresolved unless the publisher identifies the work as

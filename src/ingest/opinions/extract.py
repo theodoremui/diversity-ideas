@@ -1715,6 +1715,22 @@ def separate_notices(site, paragraphs):
 def wrap_inline_runs(node, site):
     """Keep text on either side of a nested block in document order."""
     items = list(node.select("li:has(> ol), li:has(> ul), li:has(> p)"))
+    if site.key == "cornell" and "article-content" in node.get("class", ()):
+        # Older Sun imports have blank-line prose and inline links between
+        # conventional paragraphs. Include only the article container and
+        # its anonymous text blocks, leaving adjacent widgets out.
+        items.append(node)
+        items.extend(
+            child for child in node.find_all("div", recursive=False) if not child.attrs
+        )
+    if site.key == "utaustin":
+        # A pasted manuscript in a blockquote can have one styled DIV per
+        # paragraph followed by a DIV containing the remaining P elements.
+        items.extend(
+            node.select(
+                ':scope > blockquote[style] > div[style] > div[style*="line-height"]:not([class]):not([id])'
+            )
+        )
     if site.key in {"swarthmore", "ucr", "ucsd", "uoregon"}:
         # Unstyled containers in migrated articles mix text, links, and P nodes.
         bare = "div:not([class]):not([id])"
@@ -1729,7 +1745,9 @@ def wrap_inline_runs(node, site):
             items.extend(node.select(":scope > div.gmail_default"))
             # Archived letters can continue in an inner WordPress body
             # after an opening P, with each remaining paragraph split by BR.
-            items.extend(node.select(":scope > div.entry-content"))
+            items.extend(
+                node.select(":scope > div.entry-content, :scope > div.entrybody")
+            )
         top = node.select(f":scope > {bare}")
         if site.key == "ucsd":
             # Guardian imports nest whole paragraphs inside typography spans.
