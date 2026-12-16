@@ -2030,7 +2030,9 @@ def emerald_letter_credit(paragraphs):
         return paragraphs[-2]
 
 
-def emerald_archive_genre(site, soup, title, byline, labels, canonical):
+def emerald_archive_genre(
+    site, soup, title, byline, labels, canonical, *, uncategorized=False
+):
     """Use a printed format and the author's own words on migrated Emerald pages."""
     desks = {t.casefold() for t in labels}
     if "ethos" in desks or "/ethos/" in canonical or byline.casefold() == "ethos":
@@ -2059,6 +2061,15 @@ def emerald_archive_genre(site, soup, title, byline, labels, canonical):
     if not body:
         return None
     named = byline and byline.casefold() not in {"daily emerald", "guest"}
+    if uncategorized and not desks and named and re.fullmatch(PRINTED_NAME, byline):
+        lines = paragraphs_from([copy(node)], site, title)
+        if (
+            len(lines) >= 3
+            and title.startswith(byline.split()[-1] + ": ")
+            and lines[0].startswith("Opinion: ")
+            and EMERALD_DIVIDER.fullmatch(lines[1])
+        ):
+            return "Opinion", "opinion_in_deck"
     if (
         named
         and re.match(r"^Letter from the Editor\b", title, re.IGNORECASE)
@@ -2277,6 +2288,7 @@ def classify(site, soup, info, title, label, origin, flags, canonical, byline):
         )
     if site.layout == "snworks":
         labels.extend(clean(x) for x in keywords if isinstance(x, str))
+    uncategorized = any(x.casefold() == "uncategorized" for x in labels)
     labels = unique(
         x
         for x in labels
@@ -2370,7 +2382,13 @@ def classify(site, soup, info, title, label, origin, flags, canonical, byline):
     if not targeted and origin in {"legacy", "sitemap"}:
         if site.key == "uoregon":
             if inference := emerald_archive_genre(
-                site, soup, title, byline, labels, canonical
+                site,
+                soup,
+                title,
+                byline,
+                labels,
+                canonical,
+                uncategorized=uncategorized,
             ):
                 sub, flag = inference
                 flags.append(flag)

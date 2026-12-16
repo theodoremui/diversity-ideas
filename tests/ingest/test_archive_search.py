@@ -621,6 +621,31 @@ def test_emerald_archive_series_need_their_distinctive_structure():
         read("Other: Spring planting", closing)
 
 
+def test_emerald_opinion_deck_needs_a_matching_author_and_divider():
+    def piece(heading, separator, writer="Jo Example", desk="Uncategorized"):
+        return sample(
+            "uoregon",
+            f"<p>{heading}</p><p>{separator}</p>" + CONTENT,
+            desk,
+            "Example: The campus garden",
+            writer,
+        )
+
+    deck = "Opinion: We need a garden."
+    row = recover(piece(deck, "———-"), "uoregon")
+    assert row["section"] == "Uncategorized" and row["subsection"] == "Opinion"
+    assert row["subtitle"] == deck and "opinion_in_deck" in row["review_flags"]
+    assert len(row["paragraphs"]) == 2
+    for page in (
+        piece("Opinion pieces come from many sources.", "———-"),
+        piece(deck, "another line"),
+        piece(deck, "———-", "Jo Someone"),
+        piece(deck, "———-", desk="Sports"),
+    ):
+        with pytest.raises(Excluded):
+            recover(page, "uoregon")
+
+
 def test_emerald_standalone_letter_label_requires_a_matching_url_and_prose():
     page = sample("uoregon", CONTENT * 6, "archives", "Letter:", "Daily Emerald")
     with pytest.raises(Excluded):
