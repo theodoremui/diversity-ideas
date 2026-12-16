@@ -170,6 +170,50 @@ def test_nested_json_displayed_date_and_author():
     assert out["paragraphs"] == [START, END]
 
 
+def test_aggie_signers_need_complete_credits_for_a_single_piece():
+    def read(*lines, heading="Letter to the Editor", author=""):
+        contents = CONTENT + "".join(f"<p>{line}</p>" for line in lines)
+        page = article("ucdavis", contents=contents, author=author)
+        page.body = page.body.replace(b"Editorial:", heading.encode() + b":")
+        return extract(SITES["ucdavis"], page)
+
+    block = [
+        "Ari Test",
+        "Entomology graduate student",
+        "Jo Lee",
+        "Third-year math major",
+    ]
+    group = read(*block)
+    assert not group["byline"] and group["authors"] == ["Ari Test", "Jo Lee"]
+    assert group["author_type"] == "student" and group["paragraphs"][-4:] == block
+    assert {"author_in_signature", "missing_byline"} <= set(group["review_flags"])
+    mixed = read("Ari Test, Professor of History", "Jo Lee, Third-year math major")
+    assert mixed["authors"] == group["authors"] and mixed["author_type"] == "unknown"
+    assert "mixed_author_roles" in mixed["review_flags"]
+    assert read("Ari Test", "UC Davis Class of 1998")["author_type"] == "unknown"
+    assert (
+        read("Jo Lee is a UC Davis sophomore history major.", heading="Guest Opinion")[
+            "author_type"
+        ]
+        == "student"
+    )
+    assert (
+        read("Jo Lee is a former student assistant.", heading="Guest Opinion")[
+            "author_type"
+        ]
+        != "student"
+    )
+    assert read(*block, author="Sam Writer")["authors"] == ["Sam Writer"]
+    assert not read(*block, heading="Letters to the Editor")["authors"]
+    assert not read(*block[:-1])["authors"]
+    assert not read("Shields Library Assistant", "UC Davis Class of 1989")["authors"]
+    assert not read("Ari Test", "The president should reconsider.")["authors"]
+    assert not read("Ari Test", "and 12 others")["authors"]
+    assert not read("Ari Test", "Director of Communications", heading="Editorial")[
+        "authors"
+    ]
+
+
 def test_aggie_contributors_in_contacts_and_biographies():
     site = SITES["ucdavis"]
 
