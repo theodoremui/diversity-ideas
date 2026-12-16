@@ -101,8 +101,9 @@ def credit_only(title, paragraphs, names, labels):
             r"(?:freshman|sophomore|junior|senior) from "
             r"[\w’' -]{2,60}(?:, (?:[\w’' -]+|(?:[A-Z]\.){1,3}[A-Z]))?"
             r"(?:\.?, studying [\w ]{2,60})?\."
-            r"(?: (?:His|Her|Their) email(?: address)? is [\w.+'-]+@\s*[\w.-]+\.\w+\.?)?",
+            r"(?: (?:His|Her|Their) email(?: address)?(?: is|:)? [\w.+'-]+@\s*[\w.-]+\.\w+\.?)?",
             paragraphs[0],
+            re.IGNORECASE,
         )
     )
 

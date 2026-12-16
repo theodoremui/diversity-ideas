@@ -3415,9 +3415,12 @@ def extract(
             del wrapper.parent["aria-hidden"]
             flags.append("matched_publisher_description_and_count")
     medium = media_evidence(site, soup, nodes, labels, title)
-    penn_figure = (
-        site.key == "upenn"
-        and soup.select_one("article.full-article figure img[src]") is not None
+    penn_inline = site.key == "upenn" and any(
+        n.select_one(":scope > p > img[src]") for n in nodes
+    )
+    penn_figure = site.key == "upenn" and (
+        penn_inline
+        or soup.select_one("article.full-article figure img[src]") is not None
     )
     caption = None
     if site.key == "uoregon":
@@ -3533,7 +3536,10 @@ def extract(
         )
     ):
         raise Excluded("publisher-identified cartoon without article prose")
-    if penn_figure and penn.credit_only(title, paragraphs, names, labels):
+    credit = paragraphs
+    if penn_inline and not paragraphs and names and "@" in meta(soup, "og:description"):
+        credit = [meta(soup, "og:description")]
+    if penn_figure and penn.credit_only(title, credit, names, labels):
         raise Excluded("illustration with contributor credit only")
     # On some migrated pieces the only signed commentary sits beneath the image.
     reviewed = bool(caption and reviewed_caption_hash == digest(text(caption)))

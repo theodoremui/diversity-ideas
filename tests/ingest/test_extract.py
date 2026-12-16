@@ -2420,6 +2420,32 @@ def test_penn_plain_artist_credits_need_a_matching_name_and_picture(tag):
         assert "JO LEE" in record["body"]
 
 
+def test_penn_inline_art_with_only_an_artist_description():
+    image = '<p><img src="/illustration.jpg"></p>'
+    description = "Jo Lee is a College Freshman from Grove, N.J. Her email address jo@example.org."
+
+    def render(contents, author="Jo Lee", desc=description):
+        page = article(
+            "upenn",
+            contents=contents,
+            author=author,
+            head=f'<meta property="og:description" content="{desc}">',
+        )
+        page.body = page.body.replace(
+            b"Editorial: Support the garden", b"Jo Lee | A fork in the path"
+        )
+        return extract(SITES["upenn"], page)
+
+    for contents in [image, image + f"<p>{description}</p>"]:
+        with pytest.raises(Excluded, match="contributor credit"):
+            render(contents)
+    with pytest.raises(ParseError):
+        render(image, author="Kim Brown")
+    with pytest.raises(ParseError):
+        render(image, desc="An incomplete article was here.")
+    assert render(image + CONTENT)["paragraphs"] == [START, END]
+
+
 def test_penn_video_needs_episode_summary_or_only_related_links():
     player = '<div class="embed"><iframe src="https://www.youtube.com/embed/test"></iframe></div>'
     title = "Locust Talk with Jo Lee (Episode 3)"
