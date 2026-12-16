@@ -102,6 +102,56 @@ def test_original_date_and_credits_survive_separate_capture(db):
     assert db.lookup(SITE.key, URL)["status"] == "accepted"
 
 
+@pytest.mark.parametrize(
+    ("title", "first", "role"),
+    [
+        ("Our Stance: Keep the bus", "We support the longer route.", "unknown"),
+        (
+            "ASUO Elections: The Emerald’s endorsement for president",
+            "The Emerald endorses the transit advocate.",
+            "unknown",
+        ),
+        (
+            "ASUO Elections: The Emerald’s ballot measure recommendations",
+            "The Emerald editorial board has met to review the options.",
+            "editorial_board",
+        ),
+    ],
+)
+def test_mixed_index_requires_institutional_heading_and_position(
+    db, title, first, role
+):
+    page = article(title)
+    page.body = page.body.replace(
+        b"Many of us take the bus home from campus at night.", first.encode()
+    )
+    with pytest.raises(Excluded):
+        process(db, page)
+    process(db, index(title))
+    with pytest.raises(Excluded):
+        process(db, article(title))
+    other = replace(page, body=page.body.replace(b">Emerald</a>", b">Jo Smith</a>"))
+    with pytest.raises(Excluded):
+        process(db, other)
+    assert process(db, page) == "accepted"
+    a = record(db)
+    assert a["genre"] == "editorial" and a["section"] == "Community"
+    assert a["author_type"] == role and "institutional_position" in a["review_flags"]
+
+
+def test_named_guest_in_archived_editor_note(db):
+    title = "Late buses matter"
+    note = "Editor’s Note: This guest viewpoint is authored by freshman Jay Yu, a commuter."
+    process(db, index(title))
+    with pytest.raises(Excluded):
+        process(db, article(title, end="<p>Send a guest viewpoint to the Emerald.</p>"))
+    assert process(db, article(title, end=f"<p>{note}</p>")) == "accepted"
+    a = record(db)
+    assert a["authors"] == ["Jay Yu"] and a["author_type"] == "student"
+    assert a["byline"] == "Emerald" and a["genre"] == "guest_essay"
+    assert a["publisher_notes"] == [note] and note not in a["body"]
+
+
 def test_explicit_guest_label_and_printed_credit(db):
     process(
         db,

@@ -43,6 +43,10 @@ SUBJECT = re.compile(
 ARTICLE = re.compile(r"/201[234]/\d{2}/\d{2}/[a-zA-Z0-9_-]+/?")
 LIST = re.compile(r"/section/opinion/(?:letters-to-the-editor/)?(?:page/\d+/)?")
 GENERIC = {"Emerald", "Daily Emerald", "Emerald Staff", "Emerald Media"}
+GUEST_CREDIT = re.compile(
+    rf"^(?:Editor['’]s [Nn]ote: )?This guest viewpoint is authored by "
+    rf"(?:(freshman|sophomore|junior|senior) )?({PRINTED_NAME}), "
+)
 
 
 def unpack_url(url):
@@ -377,23 +381,49 @@ def signed_names(paragraphs, emphasized):
     return []
 
 
+def community_format(section, title, byline, paragraphs, flags):
+    """A mixed index can contain institutional positions and credited guest essays."""
+    if section != "Community" or byline not in GENERIC or len(paragraphs) < 2:
+        return ""
+    if GUEST_CREDIT.match(paragraphs[-1]):
+        flags.append("guest_submission")
+        return "Guest Viewpoint"
+    position = title.startswith("Our Stance: ") and any(
+        re.search(r"\b[Ww]e\b", p) for p in paragraphs
+    )
+    election = re.match(
+        r"ASUO Elections: The Emerald['’]s (endorsement for |ballot measure recommendations\b)",
+        title,
+    )
+    board = re.search(r"\b[Tt]he Emerald editorial board has met\b", paragraphs[0])
+    if position or (
+        election and (board or paragraphs[0].startswith("The Emerald endorses "))
+    ):
+        flags.append("institutional_position")
+        if board:
+            flags.append("signed_by_editorial_board")
+        return "Editorials"
+    return ""
+
+
 def credits(byline, paragraphs, flags, *, letter=False, emphasized=()):
     names = individual_authors([byline]) if byline and byline not in GENERIC else []
     notes = []
-    if len(paragraphs) > 1 and re.match(
-        r"^(?:Editor['’]s [Nn]ote:\s*If you would like to submit a letter|"
-        r"This guest viewpoint is authored by |Correction: )",
-        paragraphs[-1],
-        re.IGNORECASE,
+    if len(paragraphs) > 1 and (
+        GUEST_CREDIT.match(paragraphs[-1])
+        or re.match(
+            r"^(?:Editor['’]s [Nn]ote:\s*If you would like to submit a letter|"
+            r"This guest viewpoint is authored by |Correction: )",
+            paragraphs[-1],
+            re.IGNORECASE,
+        )
     ):
         notes.append(paragraphs.pop())
-        person = re.match(
-            rf"^This guest viewpoint is authored by ({PRINTED_NAME}), ", notes[0]
-        )
+        person = GUEST_CREDIT.match(notes[0])
         if person and not names:
             flags.append("author_in_publisher_note")
-            names = [person[1]]
-            if re.match(
+            names = [person[2]]
+            if person[1] or re.match(
                 r"ASUO student senator\b", notes[0][person.end() :], re.IGNORECASE
             ):
                 flags.append("student_in_publisher_note")
@@ -579,7 +609,8 @@ def save(store, site, row, page, retrieved):
         )
         if alias:
             return alias
-    if section not in {LETTERS, "Opinion"} and not (explicit or signed):
+    subtype = community_format(section, title, byline, paragraphs, flags)
+    if section not in {LETTERS, "Opinion"} and not (explicit or signed or subtype):
         raise Excluded("no independent opinion label on archived story")
     if not paragraphs:
         raise ParseError("missing archived article body")
@@ -625,7 +656,7 @@ def save(store, site, row, page, retrieved):
         authors=authors,
         paragraphs=paragraphs,
         section=section or labels[0],
-        subsection="Columns" if signed else "",
+        subsection="Columns" if signed else subtype,
         labels=list(dict.fromkeys(labels)),
         evidence=evidence,
         flags=flags,

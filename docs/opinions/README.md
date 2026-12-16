@@ -195,7 +195,11 @@ The contemporary site sometimes labeled the opinion URL “Community” and
 mixed other desks into those pages. A Community card alone cannot establish
 opinion status. The collector checks for an explicit genre, a match under
 Letters or Opinion, or a column with the same post ID, headline and signed
-surname. It compares the visible weekday, month and day to the dated
+surname. On matched Community pages the paper also identifies guest writers
+in explicit credits. An institutional position requires an Emerald byline,
+an “Our Stance” or election recommendation heading and corresponding
+language in the article. The author type remains unknown unless the source
+identifies the board. The collector compares the visible weekday, month and day to the dated
 permalink. When a newer edition has moved, a matching title and slug,
 a date within one day and at least 85% shared five-word sequences in both
 versions link the old URL to one article. Any conflicting migrated date
