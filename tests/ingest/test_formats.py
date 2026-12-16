@@ -313,3 +313,23 @@ def test_copy_note_rules_confined_to_the_emerald_migration(key, year):
     assert (
         "@@example@@" in a["body"] and "copy_desk_annotations" not in a["review_flags"]
     )
+
+
+def test_dartmouth_cartoon_correction_requires_matching_title_and_no_column():
+    correction = [
+        "Correction Appended (May 3, 2018):",
+        (
+            'The print version of "The Garden" included an incorrect title and byline. '
+            "The online version has been updated to reflect the correct title and cartoonist."
+        ),
+    ]
+
+    def reason(title, body, label="cartoon-of-the-day"):
+        return media_only("dartmouth", title, [label], "", body, [])
+
+    assert (
+        reason("The Garden", correction) == "cartoon correction without article prose"
+    )
+    assert not reason("Other", correction)
+    assert not reason("The Garden", correction + ["The mayor should build our garden."])
+    assert not reason("The Garden", correction, "Opinion")

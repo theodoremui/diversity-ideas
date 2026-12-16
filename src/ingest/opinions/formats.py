@@ -53,6 +53,17 @@ def media_only(key, title, labels, medium, paragraphs, notes):
             return "embedded issue without article prose"
         if re.fullmatch(r"\{gallery\}[0-9:]+\{/gallery\}", first):
             return "gallery placeholder without article prose"
+    if key == "dartmouth" and (
+        sections & {"cartoons", "cartoon", "cartoon-of-the-day"}
+        and len(paragraphs) == 2
+        and re.fullmatch(r"Correction Appended \([^)]+\):", first, re.IGNORECASE)
+        and re.fullmatch(
+            rf'The print version of ["“]{re.escape(title)}["”] included an incorrect title and byline\. '
+            r"The online version has been updated to reflect the correct title and cartoonist\.",
+            paragraphs[1],
+        )
+    ):
+        return "cartoon correction without article prose"
     if key == "dartmouth" and single:
         if (
             "cartoon" in sections
