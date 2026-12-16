@@ -924,6 +924,17 @@ def check_written_format(site, labels, paragraphs):
         re.IGNORECASE,
     ):
         raise Excluded("publisher withdrawal notice without article")
+    if (
+        site.key == "dartmouth"
+        and len(paragraphs) == 1
+        and "cartoon" in {label.casefold() for label in labels}
+        and re.fullmatch(
+            r"This cartoon is featured in the \d{4} [\w -]{1,70} special issue\.",
+            paragraphs[0],
+            re.IGNORECASE,
+        )
+    ):
+        raise Excluded("special issue cartoon notice without prose")
     if site.key == "ucdavis" and paragraphs:
         cartoon = r"(?:\S+@\S+\s+)?(?:Disclaimer:\s*)?\(?This cartoon is humor\b"
         labelled = any(re.match(cartoon, p, re.IGNORECASE) for p in paragraphs)
@@ -1965,6 +1976,16 @@ def extract(
         n.select_one(".os_widget, [data-opinionstage-embed-url]") for n in nodes
     ):
         interactive = True
+    # paragraphs_from removes figures, including the only image on some
+    # migrated cartoon pages. Record both signals before pruning the tree.
+    tagged_cartoon = (
+        site.layout == "snworks"
+        and any(
+            tag.strip().lower() in {"cartoon", "cartoons", "comic", "comics"}
+            for tag in labels
+        )
+        and soup.select_one("article.full-article img") is not None
+    )
     paragraphs = paragraphs_from(nodes, site, title)
     if opening:
         if not paragraphs or (
@@ -1999,15 +2020,7 @@ def extract(
     cleaned_words = sum(len(n.get_text().split()) for n in nodes)
     if cleaned_words > 40 + 1.15 * sum(len(p.split()) for p in paragraphs):
         flags.append("possible_omission")
-    if (
-        not paragraphs
-        and site.layout == "snworks"
-        and soup.select_one("article.full-article img")
-        and any(
-            tag.strip().lower() in {"cartoon", "cartoons", "comic", "comics"}
-            for tag in labels
-        )
-    ):
+    if not paragraphs and tagged_cartoon:
         raise Excluded("publisher-tagged cartoon without prose")
     if not paragraphs and (cartoon or interactive):
         raise Excluded(

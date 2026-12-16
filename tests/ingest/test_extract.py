@@ -375,6 +375,26 @@ def test_cartoon_without_prose_is_not_a_failed_story():
         extract(SITES["cornell"], page)
 
 
+def test_dartmouth_cartoon_tag_and_embedded_figure_are_checked_before_pruning():
+    site = SITES["dartmouth"]
+    tag = '<meta property="article:section" content="Cartoon">'
+    art = '<p><figure><img src="/panel.png"><figcaption>Lee Smith</figcaption></figure></p>'
+    note = "<p>This cartoon is featured in the 2019 Garden Party special issue.</p>"
+    with pytest.raises(Excluded, match="tagged cartoon"):
+        extract(site, article(site.key, contents=art, head=tag))
+    with pytest.raises(Excluded, match="special issue cartoon"):
+        extract(site, article(site.key, contents=art + note, head=tag))
+    with pytest.raises(ParseError, match="missing"):
+        extract(site, article(site.key, contents=art))
+    with pytest.raises(ParseError, match="missing"):
+        extract(site, article(site.key, contents="", head=tag))
+    out = extract(site, article(site.key, contents=art + CONTENT, head=tag))
+    assert out["paragraphs"] == [START, END]
+    assert extract(site, article(site.key, contents=art + note + CONTENT, head=tag))[
+        "paragraphs"
+    ][-2:] == [START, END]
+
+
 def test_texan_slideshow_body_keeps_section_headings():
     page = article("utaustin")
     content = f'<div class="sno-story-wrap"><div class="segment-content-area-inner"><div class="segment-heading">Section one</div><div class="segment-body"><p>{START}</p></div></div><div class="segment-content-area-inner"><div class="segment-heading">Section two</div><div class="segment-body"><p>{END}</p></div></div></div>'
