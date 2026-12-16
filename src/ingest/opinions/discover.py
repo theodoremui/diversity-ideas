@@ -53,6 +53,26 @@ def nofollow(node):
     return any(word.casefold() == "nofollow" for word in node.get("rel", []))
 
 
+CARD_DATES = {
+    "uoregon": ".catlist-date .time-wrapper",
+    "cornell": "span.dateline",
+    "upenn": ".combo-line > span",
+}
+
+
+def card_date(site, node):
+    """Only a single absolute date on this story's own card is evidence."""
+    if site.key not in CARD_DATES or not (card := node.find_parent("article")):
+        return ""
+    dates = {
+        date
+        for el in card.select(CARD_DATES[site.key])
+        if el.find_parent("article") is card
+        and len(date := parsed_date(text(el), site)) == 10
+    }
+    return dates.pop() if len(dates) == 1 else ""
+
+
 def listing(site: Site, page: Page, series: str, index: int, label: str):
     soup = BeautifulSoup(page.body, "lxml", from_encoding="utf-8")
     if page.forbids("nofollow", soup):
@@ -90,13 +110,7 @@ def listing(site: Site, page: Page, series: str, index: int, label: str):
         if url in seen and (blocked or not seen[url].exclusion):
             continue
         section = label
-        published = ""
-        if site.key == "uoregon" and (container := node.find_parent("article")):
-            # The Emerald keeps numeric post IDs in its URLs, including for
-            # material before 2010. Only use a date from the same story card.
-            date = container.select_one(".catlist-date .time-wrapper")
-            if date:
-                published = parsed_date(text(date), site)
+        published = card_date(site, node)
         if site.layout == "aggie" and node.parent and node.parent.parent:
             section = (
                 text(node.parent.parent.select_one('a[href^="/category/"]')) or label
@@ -421,6 +435,52 @@ def senior_columns(site, page):
     return links
 
 
+def aggie_edition(site, page):
+    """A dated opinion link can be the introduction to an undated issue index."""
+    if site.key != "ucdavis" or not (
+        match := re.search(r"/senior-issue-(\d{4})/?$", urlsplit(page.url).path)
+    ):
+        return ""
+    year = match[1]
+    soup = BeautifulSoup(page.body, "lxml", from_encoding="utf-8")
+    if text(soup.select_one(site.title)) != f"Senior Issue {year}":
+        return ""
+    for a in soup.select("article a[href]"):
+        if (
+            text(a) == f"Read Senior Issue {year}"
+            and (target := site.url(a["href"], page.url))
+            and urlsplit(target).path.rstrip("/") == f"/senior-issue-{year}"
+        ):
+            if nofollow(a) or page.forbids("nofollow", soup):
+                raise ParseError("publisher nofollow directive")
+            return target
+    return ""
+
+
+def aggie_essays(site, page):
+    soup = BeautifulSoup(page.body, "lxml", from_encoding="utf-8")
+    if page.forbids("nofollow", soup):
+        raise ParseError("publisher nofollow directive")
+    year = re.fullmatch(r"/senior-issue-(\d{4})/?", urlsplit(page.url).path)
+    if (
+        site.key != "ucdavis"
+        or not year
+        or text(soup.select_one("main h1"))
+        != f"The California Aggie: Senior Issue {year[1]}"
+    ):
+        raise ParseError("unrecognized special edition")
+    items = [
+        Link(a["href"], "Senior Issue", exclusion=LINK_NOFOLLOW if nofollow(a) else "")
+        for a in soup.select("main h2 a[href]")
+        if (url := site.url(a["href"], page.url))
+        and site.is_article(url)
+        and year_month_day(url)[:4] == year[1]
+    ]
+    if not items:
+        raise ParseError("special edition contains no essays")
+    return Listing(items, terminal="special edition index", inspected=len(items))
+
+
 def discover(site: Site, page: Page, row, start):
     if page.forbids("nofollow"):
         raise ParseError("publisher nofollow directive")
@@ -429,6 +489,8 @@ def discover(site: Site, page: Page, row, start):
         return sitemap(site, page)
     if kind == "issues":
         return crimson_issues(site, page)
+    if kind == "senior_issue":
+        return aggie_essays(site, page)
     if kind == "migrated":
         return migrated_index(site, page, row["series"])
     if kind == "letters":

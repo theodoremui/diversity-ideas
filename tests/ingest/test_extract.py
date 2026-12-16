@@ -842,6 +842,10 @@ def test_nested_lists_preserve_parent_prose_in_reading_order():
         ("dartmouth", '<img alt="Garden cartoon" src="image.jpg">'),
         ("ucsd", '<iframe src="https://www.youtube.com/embed/12345"></iframe>'),
         (
+            "ucsd",
+            '<div class="sno-story-wrap"><img class="feature-image" src="/media/Ed-Cartoon-Artist.jpg"></div>',
+        ),
+        (
             "uoregon",
             '<div class="sno-story-wrap"><div class="sno-story-photo-caption">Editorial cartoon by Artist</div></div>',
         ),

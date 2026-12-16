@@ -1053,6 +1053,11 @@ def media_evidence(site, soup, nodes, labels, title):
         caption = text(soup.select_one(".sno-story-wrap .sno-story-photo-caption"))
         if re.match(r"^(?:Editorial )?Cartoon by\b", caption, re.IGNORECASE):
             return "cartoon"
+    if site.key == "ucsd" and any(
+        re.search(r"/(?:Ed|Editorial)-Cartoon-", img["src"], re.IGNORECASE)
+        for img in soup.select(".sno-story-wrap img.feature-image[src]")
+    ):
+        return "cartoon"
     if site.key in {"ucsd", "swarthmore"} and any(
         node.select_one(
             'iframe[src^="https://www.youtube.com/embed/"], iframe[src^="//www.youtube.com/embed/"]'

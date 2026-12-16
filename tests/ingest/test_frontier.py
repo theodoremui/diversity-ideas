@@ -797,3 +797,107 @@ def test_emerald_dated_story_cards_stop_before_the_historical_range():
     page.body = content.replace(b"catlist-date", b"not-a-date")
     result = discover(site, page, row, 2010)
     assert not result.links[0].published and result.next_url.endswith("/page/3/")
+
+
+@pytest.mark.parametrize("key", ["cornell", "upenn"])
+@pytest.mark.parametrize("first", [True, False])
+def test_story_card_supplies_missing_day_regardless_of_crawl_order(store, key, first):
+    import json
+
+    from src.ingest.opinions.checks import integrity
+
+    site = SITES[key]
+    page = article(key, date_tag="")
+    path = "/section/opinion"
+    url = site.url(path)
+    card = (
+        '<span class="dateline">Tuesday, April 17, 2018</span>'
+        if key == "cornell"
+        else '<div class="combo-line"><span>April 17, 2018</span></div>'
+    )
+    html = f'<article><h3 class="headline"><a href="{page.url}">Item</a></h3>{card}</article>'
+    with store.change():
+        store.enqueue(site, url, kind="listing", series=path)
+        store.enqueue(site, page.url)
+
+    def visit(response):
+        return process_page(
+            store, site, store.lookup(key, response.url), response, 2010, 2026
+        )
+
+    def current():
+        return store.article(store.lookup(key, page.url)["article_id"])
+
+    if first:
+        assert visit(page) == "accepted"
+        assert current()["published"] == "2018-04"
+    assert visit(Page(url, 200, html.encode(), {})) == "done"
+    if not first:
+        assert visit(page) == "accepted"
+    a = current()
+    assert a["published"] == "2018-04-17" and a["date_source"] == "listing"
+    assert "uncertain_date" not in a["review_flags"]
+    assert json.loads(a["date_evidence"])["listing_source"] == url
+    integrity(a)
+
+    other = site.url("/section/columns")
+    with store.change():
+        store.enqueue(site, other, kind="listing", series="/section/columns")
+    visit(Page(other, 200, html.replace("17,", "18,").encode(), {}))
+    a = current()
+    assert a["published"] == "2018-04" and a["date_source"] == "url"
+    assert {"uncertain_date", "conflicting_listing_dates"} <= set(a["review_flags"])
+    integrity(a)
+
+
+def test_listing_card_never_borrows_a_neighbor_or_relative_date():
+    site = SITES["cornell"]
+    path = "/section/opinion"
+    html = b"""<article><h3 class="headline"><a href="/article/2018/04/garden">A</a></h3>
+    <span class="dateline">1 day ago</span>
+    <article><span class="dateline">April 18, 2018</span></article></article>
+    <article><h3 class="headline"><a href="/article/2018/04/park">B</a></h3>
+    <span class="dateline">April 17, 2018</span><span class="dateline">April 20, 2018</span></article>"""
+    result = listing(site, Page(site.url(path), 200, html, {}), path, 1, "Opinion")
+    assert [item.published for item in result.links] == ["", ""]
+
+
+def test_aggie_senior_issue_routes_introduction_to_individual_essays(store):
+    site = SITES["ucdavis"]
+    intro = site.url("/2020/6/9/senior-issue-2020")
+    edition = site.url("/senior-issue-2020/")
+    html = b"""<article><h1>Senior Issue 2020</h1>
+    <a href="/senior-issue-2020/">Read Senior Issue 2020</a></article>"""
+    with store.change():
+        store.enqueue(site, intro)
+    row = store.lookup(site.key, intro)
+    with pytest.raises(ParseError, match="nofollow"):
+        process_page(
+            store,
+            site,
+            row,
+            Page(intro, 200, html.replace(b"<a ", b'<a rel="nofollow" '), {}),
+            2010,
+            2026,
+        )
+    assert (
+        process_page(store, site, row, Page(intro, 200, html, {}), 2010, 2026)
+        == "excluded"
+    )
+    issue = store.lookup(site.key, edition)
+    assert issue["kind"] == "senior_issue"
+    index = b"""<main><h1>The California Aggie: Senior Issue 2020</h1>
+    <h2><a href="/2020/06/09/one/">One</a></h2>
+    <h2><a href="/2020/06/09/two/" rel="nofollow">Two</a></h2>
+    <h2><a href="/2022/06/09/unrelated/">Other</a></h2>
+    </main><footer><h2><a href="/2020/06/09/three/">Footer</a></h2></footer>"""
+    with pytest.raises(ParseError, match="unrecognized"):
+        process_page(
+            store, site, issue, Page(edition, 200, b"<main></main>", {}), 2010, 2026
+        )
+    result = process_page(store, site, issue, Page(edition, 200, index, {}), 2010, 2026)
+    assert result == "done"
+    assert store.lookup(site.key, site.url("/2020/06/09/one/"))["status"] == "queued"
+    assert store.lookup(site.key, site.url("/2020/06/09/two/"))["status"] == "excluded"
+    assert not store.lookup(site.key, site.url("/2022/06/09/unrelated/"))
+    assert not store.lookup(site.key, site.url("/2020/06/09/three/"))

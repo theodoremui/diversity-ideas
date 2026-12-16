@@ -8,13 +8,14 @@ from dataclasses import asdict
 from . import FIRST, LAST, VERSION
 from .discover import (
     MIGRATED_PHRASES,
+    aggie_edition,
     discover,
     letter_index_url,
     migrated_index_url,
     senior_columns,
     texan_opinions,
 )
-from .extract import Excluded, ParseError, extract, merge_sections
+from .extract import Excluded, ParseError, extract, merge_sections, publication
 from .http import Client, FetchError, backoff
 from .months import check_categories, check_month, month_url, seed_month_checks
 from .sites import SITES, api_url, today, year_month_day, years
@@ -245,6 +246,50 @@ def legacy_recovery(store, site, start, end, blocked=""):
             )
 
 
+def supply_card_date(store, site, a, url):
+    """Fill an incomplete SNworks date from an exact, independently dated link."""
+    if site.key not in {"cornell", "upenn"} or (
+        a["date_precision"] == "day" and a["date_source"] != "listing"
+    ):
+        return False
+    rows = store.db.execute(
+        """SELECT published,parent FROM listing_dates
+           WHERE school=? AND url=? AND length(published)=10 ORDER BY parent""",
+        (site.key, url),
+    ).fetchall()
+    if not rows:
+        return False
+    evidence = json.loads(a["date_evidence"])
+    evidence.pop("listing", None)
+    evidence.pop("listing_source", None)
+    flags = [
+        f
+        for f in a["review_flags"]
+        if f not in {"uncertain_date", "url_date", "conflicting_listing_dates"}
+    ]
+    when, parent = rows[0]
+    if (
+        len({row[0] for row in rows}) == 1
+        and when.startswith(evidence.get("url", ""))
+        and when <= today().isoformat()
+    ):
+        evidence.update(listing=when, listing_source=parent)
+    else:
+        flags.append("conflicting_listing_dates")
+    published, source = publication(site, evidence, flags)
+    changes = {
+        "date_evidence": json.dumps(evidence, sort_keys=True, ensure_ascii=False),
+        "published": published,
+        "date_source": source,
+        "date_precision": {4: "year", 7: "month", 10: "day"}[len(published)],
+        "review_flags": sorted(set(flags)),
+        "extraction_status": "review" if flags else "verified",
+    }
+    changed = any(a[k] != v for k, v in changes.items())
+    a.update(changes)
+    return changed
+
+
 def process_page(store, site, row, page, start, end, *, since="", retrieved=None):
     retrieved = retrieved or stamp()
     with store.change() as db:
@@ -273,12 +318,17 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
         if row["kind"] in SUPPLEMENT_KINDS:
             return save_supplement(store, site, row, page, retrieved)
         if row["kind"] == "article":
+            edition = aggie_edition(site, page)
             columns = senior_columns(site, page) or texan_opinions(site, page)
-            if columns:
+            if edition or columns:
                 if row["article_id"]:
                     raise ParseError("article now redirects to a column index")
                 label = "Columns" if site.key == "upenn" else site.section
-                for href in columns:
+                if edition:
+                    store.enqueue(
+                        site, edition, kind="senior_issue", parent=page.url, priority=3
+                    )
+                for href in columns or ():
                     store.enqueue(
                         site, href, section=label, parent=page.url, priority=10
                     )
@@ -296,6 +346,7 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
                 origin=origin,
                 retrieved=retrieved,
             )
+            supply_card_date(store, site, a, row["url"])
             if row["priority"] >= 0 and not start <= int(a["published"][:4]) <= end:
                 raise Excluded("outside requested range")
             labels = db.execute(
@@ -363,16 +414,29 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
                     "INSERT OR REPLACE INTO listing_dates VALUES (?,?,?,?)",
                     (site.key, site.url(link.href, page.url), page.url, link.published),
                 )
+            check_date = (
+                site.key in {"cornell", "upenn"}
+                and link.published
+                and not link.exclusion
+            )
             if (
                 site.access == "full"
                 and row["kind"] in {"listing", "api"}
-                and link.section != site.section
+                and (link.section != site.section or check_date)
             ):
                 prior = store.lookup(site.key, site.url(link.href, page.url))
                 if prior and prior["status"] == "accepted":
                     a = store.article(prior["article_id"])
-                    if link.section not in a["section_labels"]:
+                    changed = check_date and supply_card_date(
+                        store, site, a, prior["url"]
+                    )
+                    if (
+                        link.section != site.section
+                        and link.section not in a["section_labels"]
+                    ):
                         merge_sections(site, a, [link.section])
+                        changed = True
+                    if changed:
                         store.save_article(a, prior["url"])
         if result.next_url:
             if not site.url(result.next_url) or result.next_url in (
