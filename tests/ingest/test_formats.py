@@ -1,0 +1,257 @@
+"""Media introductions are not written columns. Use synthetic text throughout."""
+
+import pytest
+from test_extract import CONTENT, article
+
+from src.ingest.opinions.extract import Excluded, extract
+from src.ingest.opinions.formats import media_only
+from src.ingest.opinions.sites import SITES
+
+
+@pytest.mark.parametrize(
+    "key,medium,labels,title,paragraphs",
+    [
+        (
+            "ucdavis",
+            "illustration",
+            ["Humor"],
+            "Kim Smith Cartoon",
+            ["A flower in a pot"],
+        ),
+        (
+            "ucdavis",
+            "illustration",
+            ["Humor"],
+            "Community Day",
+            ["On the quad (click comic to enlarge)"],
+        ),
+        (
+            "ucdavis",
+            "illustration",
+            ["Humor"],
+            "Welcome bingo",
+            ["Today here is a BINGO card for you to print one out."],
+        ),
+        (
+            "ucdavis",
+            "",
+            [],
+            "The rose",
+            [
+                "Disclaimer: The views and opinions expressed by individual cartoonists do not reflect The California Aggie."
+            ],
+        ),
+        (
+            "ucsd",
+            "",
+            [],
+            "Annual issue",
+            ["[issuu width=222 documentId=ab321-0000 unit=px]"],
+        ),
+        ("ucsd", "", [], "Exhibit", ["{gallery}345:456:111:1:9{/gallery}"]),
+        (
+            "dartmouth",
+            "poll",
+            [],
+            "Students' one-word responses",
+            [
+                "When asked in a recent poll by The Dartmouth to describe campus in one word, people said green."
+            ],
+        ),
+        (
+            "dartmouth",
+            "",
+            ["cartoon"],
+            "Doodles",
+            [
+                "Correction appended (July 1): This cartoon was mistakenly attributed to an editor."
+            ],
+        ),
+        (
+            "swarthmore",
+            "",
+            [],
+            "Questions",
+            [
+                "Video by Student, Interview/Editing by Editor",
+                "Click on a question to show the video response.",
+                "How do you choose a class?",
+            ],
+        ),
+        (
+            "swarthmore",
+            "",
+            [],
+            "Our interview",
+            [
+                "https://vimeo.com/234",
+                "“We have room for more plants.”",
+                "Our host sits down with a gardener.",
+            ],
+        ),
+        (
+            "swarthmore",
+            "",
+            [],
+            "Weekly update",
+            [
+                "http://vimeo.com/444",
+                "They consider the proposals for the garden.",
+                "Video: Jo Doe",
+            ],
+        ),
+        (
+            "uoregon",
+            "",
+            [],
+            "Today's drawing",
+            ["Illustrator Anne Doe pokes fun at the campus bridge."],
+        ),
+        (
+            "uoregon",
+            "audio",
+            ["podcasts"],
+            "Debate",
+            ["The hosts discuss our cafeteria."],
+        ),
+        (
+            "uoregon",
+            "audio",
+            [],
+            "The garden podcast",
+            [
+                "A gardening program.",
+                "From the Emerald Podcast Network.",
+                "A student produced and edited this podcast.",
+            ],
+        ),
+        (
+            "uoregon",
+            "video",
+            ["Video"],
+            "Interviews",
+            ["Our opinion columnist talks to a gardener. Credits @producer @host"],
+        ),
+        (
+            "cornell",
+            "",
+            [],
+            "Show",
+            [
+                "Listen to the podcast.",
+                "Click here to read the column.",
+                "http://www.youtube.com/watch?v=a",
+                "http://www.youtube.com/watch?v=b",
+            ],
+        ),
+        (
+            "cornell",
+            "video",
+            ["Video"],
+            "Debate",
+            [
+                "A debate in a conversation with our editor.",
+                "Filmed by One",
+                "Edited by Two",
+                "Produced by Three",
+            ],
+        ),
+        (
+            "cornell",
+            "video",
+            ["Video", "podcast"],
+            "Interview",
+            [
+                "We sat down with a leader.",
+                "The Sun is committed to providing diverse perspectives.",
+            ],
+        ),
+        (
+            "utaustin",
+            "video",
+            ["Video"],
+            "Film",
+            [
+                "We asked students about the garden.",
+                "Produced by Jamie",
+                "Cover Photo by Alex",
+            ],
+        ),
+    ],
+)
+def test_recognized_formats_keep_transcripts_and_substantial_prose(
+    key, medium, labels, title, paragraphs
+):
+    assert media_only(key, title, labels, medium, paragraphs, [])
+    for more in [
+        ["Transcript:", "Host: Why now?", "Guest: Spring is here."],
+        ["A thoughtful statement about the university. " * 60],
+    ]:
+        assert not media_only(key, title, labels, medium, [*paragraphs, *more], [])
+
+
+def test_show_feature_with_a_written_recommendation_and_board_statement():
+    notes = [
+        "This week's selection from the student radio station WSRN.",
+        "You can also download the mp3.",
+    ]
+    assert media_only(
+        "swarthmore", "Premiere", [], "", ["The new show premieres this week."], notes
+    )
+    assert not media_only(
+        "swarthmore",
+        "Premiere",
+        [],
+        "",
+        [
+            "The show premieres this week.",
+            "We recommend listening because it gives students a new voice.",
+        ],
+        notes,
+    )
+    assert not media_only(
+        "swarthmore",
+        "Videos: A new space",
+        ["Opinion"],
+        "video",
+        [
+            "Our editorial board supports building a student center.",
+            "Jo Hill",
+            "Lee Smith",
+        ],
+        [],
+    )
+
+
+def test_podcast_player_requires_evidence_of_an_introduction():
+    embed = '<iframe src="https://w.soundcloud.com/player/?url=example"></iframe>'
+    intro = "<p>Two editors discuss the newest housing survey.</p>"
+    tag = '<meta property="article:section" content="podcasts">'
+    site = SITES["uoregon"]
+    with pytest.raises(Excluded, match="podcast introduction"):
+        extract(site, article(site.key, contents=embed + intro, head=tag))
+    assert extract(site, article(site.key, contents=intro, head=tag))["word_count"] > 5
+    assert (
+        len(
+            extract(
+                site, article(site.key, contents=embed + intro + CONTENT, head=tag)
+            )["paragraphs"]
+        )
+        == 3
+    )
+
+
+def test_old_cartoon_attachment_with_publisher_prefix():
+    link = (
+        '<a rel="attachment wp-att-24" href="/2011/07/10/story/ode-cartoon-rain/"></a>'
+    )
+    with pytest.raises(Excluded, match="cartoon"):
+        extract(SITES["uoregon"], article("uoregon", contents=link))
+    assert (
+        len(
+            extract(SITES["uoregon"], article("uoregon", contents=link + CONTENT))[
+                "paragraphs"
+            ]
+        )
+        == 2
+    )

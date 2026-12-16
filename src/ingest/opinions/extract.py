@@ -11,6 +11,7 @@ from hashlib import sha256
 from bs4 import BeautifulSoup
 
 from . import FIRST, LAST, sun
+from .formats import media_only
 from .http import Page
 from .sites import Site, today, year_month_day
 from .store import digest, stamp
@@ -2206,6 +2207,12 @@ def penn_art_credits(soup, paragraphs, names, title):
 
 def media_evidence(site, soup, nodes, labels, title):
     """An illustration is only decisive when there is no accompanying prose."""
+    if site.key == "ucdavis" and soup.select_one("article figure img[src]"):
+        return "illustration"
+    if site.key == "dartmouth" and soup.select_one(
+        "article.full-article figure img[alt*='words' i]"
+    ):
+        return "poll"
     if site.key == "ucr":
         images = [i for node in nodes for i in node.select("img[src]")]
         if images and (
@@ -2237,7 +2244,9 @@ def media_evidence(site, soup, nodes, labels, title):
     if site.key == "uoregon":
         if any(
             re.search(
-                r"/(?:comic|cartoon)(?:-\d+)*/?$", site.url(a["href"]), re.IGNORECASE
+                r"/(?:ode-)?(?:comic|cartoon)(?:-[a-z0-9]+)*/?$",
+                site.url(a["href"]),
+                re.IGNORECASE,
             )
             for node in nodes
             if not text(node)
@@ -2270,14 +2279,23 @@ def media_evidence(site, soup, nodes, labels, title):
             for img in images
         ):
             return "cartoon"
-    if site.key in {"ucsd", "swarthmore"} and any(
+    players = [embed["src"] for node in nodes for embed in node.select("iframe[src]")]
+    if site.key == "uoregon" and any(
+        re.match(r"^https?://w\.soundcloud\.com/player/", src) for src in players
+    ):
+        return "audio"
+    if site.key == "utaustin":
+        players.extend(
+            t["src"]
+            for t in soup.select(".sno-story-wrap .newembedcontainer iframe[src]")
+        )
+    if site.key in {"ucsd", "swarthmore", "utaustin", "uoregon", "cornell"} and any(
         re.match(
             r"^(?:https?:)?//(?:www\.youtube\.com/embed/|player\.vimeo\.com/video/)",
-            embed["src"],
+            src,
             re.IGNORECASE,
         )
-        for node in nodes
-        for embed in node.select("iframe[src]")
+        for src in players
     ):
         if site.key == "swarthmore":
             return (
@@ -2535,6 +2553,8 @@ def extract(
     check_written_format(site, labels, paragraphs)
     source_matches = source_check(source, paragraphs)
     paragraphs, notes = separate_notices(site, paragraphs)
+    if reason := media_only(site.key, title, labels, medium, paragraphs, notes):
+        raise Excluded(reason)
     if medium in {"video", "episode"} and (
         not paragraphs
         or (
