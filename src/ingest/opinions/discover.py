@@ -409,18 +409,27 @@ def texan_opinions(site, page):
     return links
 
 
-def senior_columns(site, page):
+def penn_columns(site, page):
     """Some article URLs redirect to a special edition linking individual columns."""
     if site.key != "upenn" or not urlsplit(page.url).path.startswith(
         "/special-edition/"
     ):
         return None
     soup = BeautifulSoup(page.body, "lxml", from_encoding="utf-8")
-    if not re.search(
+    senior = re.search(
         r"\bsenior columns\b",
         text(soup.select_one("h1, .section-title")),
         re.IGNORECASE,
-    ):
+    )
+    columns = any(
+        re.match(
+            r"This landing page\b.{0,460}\binclude (?:new )?Opinion staff and guest columns\.$",
+            text(intro),
+            re.IGNORECASE,
+        )
+        for intro in soup.select(".text-content > article p")
+    )
+    if not (senior or columns):
         return None
     if page.forbids("nofollow", soup):
         raise ParseError("publisher nofollow directive")
@@ -432,7 +441,7 @@ def senior_columns(site, page):
         )
     )
     if not links:
-        raise ParseError("senior column index contains no article links")
+        raise ParseError("column index contains no article links")
     return links
 
 

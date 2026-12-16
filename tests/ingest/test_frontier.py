@@ -936,3 +936,26 @@ def test_caption_review_covers_only_the_reviewed_text_and_credited_writer(store)
     assert {"reviewed_caption", "signed_commentary_in_caption"} <= set(
         a["review_flags"]
     )
+
+
+def test_penn_topic_page_requires_an_explicit_column_index():
+    from src.ingest.opinions.discover import penn_columns
+
+    site = SITES["upenn"]
+    url = site.url("/special-edition/garden")
+    html = b"""<h3 class="section-title">Reflections</h3>
+    <div class="text-content"><article><p>This landing page will include new Opinion staff and guest columns.</p></article>
+    <article><a href="/article/2024/05/first">Column</a></article>
+    <article><a href="/article/2024/05/hidden" rel="nofollow">Hidden</a></article></div>
+    <aside><article><a href="/article/2024/05/other">News</a></article></aside>"""
+    assert penn_columns(site, Page(url, 200, html, {})) == [
+        site.url("/article/2024/05/first")
+    ]
+    assert not penn_columns(
+        site,
+        Page(
+            url, 200, html.replace(b"Opinion staff and guest columns", b"coverage"), {}
+        ),
+    )
+    with pytest.raises(ParseError, match="nofollow"):
+        penn_columns(site, Page(url, 200, html, {"x-robots-tag": "nofollow"}))

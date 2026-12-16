@@ -13,7 +13,7 @@ from .discover import (
     discover,
     letter_index_url,
     migrated_index_url,
-    senior_columns,
+    penn_columns,
     texan_opinions,
 )
 from .extract import Excluded, ParseError, extract, merge_sections, publication
@@ -322,7 +322,7 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
             return save_supplement(store, site, row, page, retrieved)
         if row["kind"] == "article":
             edition = aggie_edition(site, page)
-            columns = senior_columns(site, page) or texan_opinions(site, page)
+            columns = penn_columns(site, page) or texan_opinions(site, page)
             if edition or columns:
                 if row["article_id"]:
                     raise ParseError("article now redirects to a column index")
