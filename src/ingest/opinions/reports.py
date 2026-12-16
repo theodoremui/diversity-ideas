@@ -142,6 +142,7 @@ def coverage_tables(store, groups, as_of, audited=()):
                             "challenge",
                             "restricted",
                             "noarchive",
+                            "nofollow",
                         )
                     )
                 ):

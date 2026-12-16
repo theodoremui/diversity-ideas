@@ -3213,6 +3213,17 @@ def extract(
             break
     if not nodes:
         raise ParseError("article container missing")
+    if (
+        site.key == "upenn"
+        and page.forbids("nofollow", soup)
+        and not any(text(node) for node in nodes)
+        and any(
+            re.match(r"\s*window\.location(?:\.href)?\s*=", script.string or "")
+            for node in nodes
+            for script in node.select("script")
+        )
+    ):
+        raise ParseError("publisher nofollow directive on redirect-only article")
     if site.key == "ucr" and len(nodes) == 1:
         # A migrated rich-text wrapper is hidden from screen readers. Only
         # retain it when the public description and publisher count agree.

@@ -2321,3 +2321,12 @@ def test_emerald_missing_attachment_with_only_a_caption():
         )["paragraphs"][-1]
         == END
     )
+
+
+def test_redirect_only_penn_articles_honor_embedded_nofollow():
+    js = '<script>window.location.href = "https://www.thedp.com/blog/test";</script>'
+    head = '<meta name="robots" content="noindex, nofollow">'
+    with pytest.raises(ParseError, match="publisher nofollow directive"):
+        extract(SITES["upenn"], article("upenn", head=head, contents=js))
+    real = extract(SITES["upenn"], article("upenn", head=head, contents=CONTENT + js))
+    assert START in real["body"] and "window.location" not in real["body"]
