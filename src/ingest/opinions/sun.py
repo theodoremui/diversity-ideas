@@ -224,3 +224,90 @@ def printed_credit(paragraphs):
     if printed := CREDIT.fullmatch(paragraphs[0]):
         return 0, printed[1]
     return None
+
+
+# An uploader credit on the migrated site is sometimes the only public
+# byline. A contributor's own name can still appear in a closing bio.
+DESK_ACCOUNTS = {"Opinion Department", "Guest Author", "The Cornell Daily Sun"}
+CLASS_SUFFIX = r"(?:grad|[ʼʹ‘’′']\d\d)"
+PRONOUNS = r"\((?:he|she|they)/(?:him|her|them)(?:/(?:his|hers|theirs))?\)"
+CLOSING_NAME = re.compile(
+    rf"^(?:Professor |Dr\. )?(.{{3,80}}?)(?: {CLASS_SUFFIX})?(?: {PRONOUNS})? is (?:currently )?(?:an? )?(.+)$"
+)
+APPARENT_GROUP = re.compile(
+    r"\b(?:Association|Club|Office|Community|Union|Faculty|Group|Coalition|Workers|"
+    r"Department|Board|Council|Committee|University|Team|Party|Society|Movement|"
+    r"Editorial|President|Professor|The|Student|Students|Assembly|Anonymous|Organization)\b"
+)
+BIO_CONTACT = re.compile(
+    r"\b(?:can|may) be (?:contacted|reached)|\breach (?:him|her|them) at\b|"
+    r"\b(?:comments|feedback|questions|responses) (?:can|may|should) be sent|"
+    r"\b(?:appears|runs) (?:every|alternate|on|weekly)\b",
+    re.IGNORECASE,
+)
+SERIES_HEADING = re.compile(
+    r"(?:Guest Room|Guest Column|Sex on Thursdays?|Student Assembly Viewpoint|"
+    r"Trustee Viewpoint|Amplify!|Letters? to the Editor)",
+    re.IGNORECASE,
+)
+
+
+def closing_credits(title, paragraphs, name_pattern):
+    """Return names and stated roles. Neither an email nor a surname supplies a name."""
+    if len(paragraphs) < 2:
+        return []
+    if re.match(r"^Letters? to the Editor\b", title, re.IGNORECASE):
+        signatures = []
+        for line in reversed(paragraphs[1:]):
+            match = re.fullmatch(rf"[—–-]?\s*({name_pattern}) {CLASS_SUFFIX}", line)
+            if not match or APPARENT_GROUP.search(match[1]):
+                break
+            signatures.append((match[1], ""))
+        if signatures:
+            return signatures[::-1]
+    heading = re.split(r"\s*[|:—–]\s*", title, maxsplit=1)[0].strip()
+    results = []
+    for line in reversed(paragraphs[1:]):
+        if len(line) > 640 or not (match := CLOSING_NAME.fullmatch(line)):
+            break
+        name, role = match.groups()
+        if (
+            not re.fullmatch(name_pattern, name)
+            or APPARENT_GROUP.search(name)
+            or not any(c.islower() for c in name)
+            or re.match(
+                r"(?i)^(?:student[- ](?:run|led|organized)|organization|nonprofit|"
+                r"group|coalition|association|committee|collective|team)\b",
+                role,
+            )
+            or re.search(
+                r"(?i)\bthe (?:team|group|organization) can be reached\b", role
+            )
+        ):
+            break
+        if (
+            not results
+            and not BIO_CONTACT.search(line)
+            and heading.casefold() != name.split()[-1].casefold()
+        ):
+            return []
+        elif (
+            results
+            and not BIO_CONTACT.search(line)
+            and not re.search(
+                r"\b(?:Cornell|professor|student|senior|junior|sophomore|freshman)\b",
+                role,
+                re.IGNORECASE,
+            )
+        ):
+            break
+        results.append((name, role))
+    if not results:
+        return []
+    # A column heading must identify the author, or name a known series.
+    # Avoid attributing a tribute or a story about someone to its subject.
+    if not SERIES_HEADING.fullmatch(heading) and not any(
+        name.casefold().endswith(" " + heading.casefold()) for name, _ in results
+    ):
+        return []
+    return results[::-1]

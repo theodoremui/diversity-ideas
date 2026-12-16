@@ -49,6 +49,76 @@ def sun_story(title, body, tags=("Uncategorized",)):
     )
 
 
+def credited_page(title, closing, author="Opinion Department"):
+    page = story(
+        title, WORDS + "</p><p>" + "</p><p>".join(closing), ("Opinion",), author=author
+    )
+    return extract(SITE, page, label="Opinion", origin="listing")
+
+
+def test_cornell_desk_account_byline_stays_with_an_explicit_bio():
+    bio = "Jamie Kim ’13 (they/them) is a junior in the College of Arts and Sciences."
+    a = credited_page("KIM | Our next step", [bio])
+    assert "Opinion Department" in a["byline"] and a["authors"] == ["Jamie Kim"]
+    assert a["author_type"] == "student" and "author_in_bio" in a["review_flags"]
+    assert a["paragraphs"][-1] == bio and a["source_matches"]
+    integrity(a)
+
+
+def test_cornell_guest_format_does_not_erase_the_contributors_role():
+    close = "Sam Reed is a freshman in the College of Agriculture. Comments can be sent to the opinion desk."
+    a = credited_page("GUEST ROOM | Campus plans", [close], "Guest Author")
+    assert a["genre"] == "guest_essay" and a["author_type"] == "student"
+    assert a["authors"] == ["Sam Reed"]
+    b = credited_page(
+        "GUEST ROOM | Campus plans", ["Anne Park is a professor in the college.", close]
+    )
+    assert b["authors"] == ["Anne Park", "Sam Reed"]
+    assert b["author_type"] == "unknown" and "mixed_author_roles" in b["review_flags"]
+
+
+def test_cornell_letter_keeps_signed_class_years_without_guessing_enrollment():
+    notes = ["Chris Lee ’10", "Mae Santos ‘15"]
+    a = credited_page("Letter to the Editor: Lighting", notes)
+    assert a["authors"] == ["Chris Lee", "Mae Santos"]
+    assert a["author_type"] == "unknown" and "author_in_signature" in a["review_flags"]
+    assert a["paragraphs"][-2:] == notes
+
+
+@pytest.mark.parametrize(
+    "title,tail",
+    [
+        (
+            "KIM | Our next step",
+            "Lynn Lin is a senior at the college. She can be reached at the office.",
+        ),
+        ("Guest Room | Our next step", "Lynn Lin is correct about the latest news."),
+        (
+            "Guest Room | Our next step",
+            "The Market is a student-run nonprofit. The team can be reached at the shop.",
+        ),
+        (
+            "Guest Room | Our next step",
+            "Campus Café is a student-run nonprofit. It can be reached at the shop.",
+        ),
+        ("KIM | The next step", "Comments can be sent to jamie_kim@example.org."),
+        ("Letter to the Editor: Help", "Graduate Student ’12"),
+    ],
+)
+def test_cornell_bio_requires_a_name_and_independent_context(title, tail):
+    a = credited_page(title, [tail])
+    assert a["authors"] == ["Opinion Department"] and a["author_type"] != "student"
+
+
+def test_cornell_named_byline_takes_precedence_and_alumni_are_not_students():
+    note = "Jamie Kim ’07 is a former student at the University."
+    assert credited_page("KIM | A welcome", [note], "Sam Jackson")["authors"] == [
+        "Sam Jackson"
+    ]
+    a = credited_page("KIM | A welcome", [note])
+    assert a["authors"] == ["Jamie Kim"] and a["author_type"] == "unknown"
+
+
 @pytest.mark.parametrize("credit", ["", "\n \n Original Author: Alex Example"])
 def test_salutation_and_migration_credit_do_not_make_a_letter(credit):
     with pytest.raises(ParseError, match="letter salutation without article text"):

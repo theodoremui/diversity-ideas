@@ -363,6 +363,15 @@ commentary can still be missed. Review flags identify the evidence.
 A named credit in a migrated story is stored separately from the displayed
 publishing account. The archive retains the original section label.
 
+When the byline is a publishing account, the archive looks for a signed
+letter or a closing biography. The biography must identify a contributor
+whose name matches the heading or appears with a contact or publication
+notice in a recognized series. Named bylines take priority. A class year
+alone does not establish enrollment. When the descriptions identify only
+some coauthors as students, the group keeps an unknown author type and
+a `mixed_author_roles` flag. Names are preserved as printed, including
+pseudonyms. The archive does not try to identify people behind them.
+
 Other evidence includes the paper’s own endorsement followed by offices
 and candidates, a signed public editor column and recurring opinion headings
 such as [KVETCH](https://www.cornellsun.com/article/2008/01/kvetch).

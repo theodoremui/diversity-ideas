@@ -352,7 +352,13 @@ STUDENT_BIO = re.compile(
 def author_type(
     byline, subtitle, authors, paragraphs, kind, published="", notices=(), flags=()
 ):
-    if "student_signatures" in flags or "student_in_publisher_note" in flags:
+    if "mixed_author_roles" in flags:
+        return "unknown"
+    if set(flags) & {
+        "student_signatures",
+        "student_in_publisher_note",
+        "student_in_bio",
+    }:
         return "student"
     if "signed_by_editorial_board" in flags or (
         "Staff Editorial" in notices and byline == "The Phoenix"
@@ -424,6 +430,31 @@ def author_type(
             ):
                 return "student"
     return "unknown"
+
+
+def sun_contributors(title, byline, authors, paragraphs, published, flags):
+    """Resolve a desk account only when the newspaper also credits contributors."""
+    if (
+        len(authors) != 1
+        or authors[0] not in sun.DESK_ACCOUNTS
+        or byline not in {authors[0], "By " + authors[0]}
+    ):
+        return authors
+    credits = sun.closing_credits(title, paragraphs, PRINTED_NAME)
+    if not credits:
+        return authors
+    flags.append("author_in_bio" if credits[0][1] else "author_in_signature")
+    students = sum(
+        1
+        for _, role in credits
+        if (m := STUDENT_BIO.match(role))
+        and (not m[1] or (published and m[1] >= published[:4]))
+    )
+    if students == len(credits):
+        flags.append("student_in_bio")
+    elif students:
+        flags.append("mixed_author_roles")
+    return unique(name for name, _ in credits)
 
 
 def individual_authors(names):
@@ -2697,6 +2728,8 @@ def build_record(
         flags.append("possible_syndication")
     if len(paragraphs) > 4 and len(set(paragraphs)) < 0.8 * len(paragraphs):
         flags.append("repeated_paragraphs")
+    if site.key == "cornell" and source_matches:
+        authors = sun_contributors(title, byline, authors, paragraphs, published, flags)
     if (
         site.key == "uoregon"
         and (not authors or authors in (["Emerald Submissions"], ["Guest"]))
