@@ -340,6 +340,11 @@ def author_type(
         or re.match(
             r"Editor['’]s note: The following student-written op-ed,", p, re.IGNORECASE
         )
+        or (
+            (credit := re.fullmatch(EMERALD_NAMED, p))
+            and credit[1] in authors
+            and credit[2] == "a student at the University of Oregon"
+        )
         for p in notices
     ):
         return "student"
@@ -786,11 +791,22 @@ EMERALD_STUDENTS = (
     r"The views expressed below are those of students ([^,]{2,100}), "
     r"and do not necessarily reflect those of the Daily Emerald\.$"
 )
+EMERALD_CONTACT = (
+    r" and not those of Emerald Media Group\."
+    r"(?: It has been edited by the Emerald for grammar and style\."
+    r"| The Emerald has lightly edited this (?:piece|letter) for grammar(?:, clarity)? and style\.)?"
+    r" Send (?:your columns or submissions about our content or campus issues"
+    r"|letters, op-eds or pieces about campus issues or our reporting)"
+    r" to (?:\[email protected\]|\S+@\S+)\.?$"
+)
 EMERALD_SUBMISSION = (
     r"(?:Editor['’]s note: )?This piece reflects the views of the authors?"
-    r"(?:(?:, | from the )([^,]{2,90}),?)? and not those of Emerald Media Group\."
-    r"(?: It has been edited by the Emerald for grammar and style\.)?"
-    r" Send your columns or submissions about our content or campus issues to (?:\[email protected\]|\S+@\S+)\.?$"
+    r"(?:(?:, | from the )([^,]{2,90}),?)?" + EMERALD_CONTACT
+)
+EMERALD_NAMED = (
+    r"(?:Note: Ahead of the \d{4} election, the Emerald reached out to .{1,100} on campus\. )?"
+    r"This piece reflects the views of (?!the authors?\b)([^,]{2,100})"
+    r"(?:, (an? [^,]{2,100}))?," + EMERALD_CONTACT
 )
 EMERALD_DIVIDER = re.compile(r"[—–-]{3,}")
 
@@ -802,6 +818,7 @@ def emerald_authors(notices):
             re.fullmatch(EMERALD_WRITER, p)
             or re.fullmatch(EMERALD_STUDENTS, p)
             or re.fullmatch(EMERALD_SUBMISSION, p)
+            or re.fullmatch(EMERALD_NAMED, p)
         )
         if match and match[1]:
             return individual_authors([clean(match[1])])
@@ -854,7 +871,7 @@ NOTICE_PATTERNS = {
     "uoregon": (
         r"Editor['’]s note: The Daily Emerald welcomes guest viewpoints or letters to the editor"
         r"|Editor['’]s note: The following student-written op-ed, submitted to the Emerald,.{0,320}across college campuses\.$"
-        rf"|{EMERALD_WRITER}|{EMERALD_STUDENTS}|{EMERALD_SUBMISSION}"
+        rf"|{EMERALD_WRITER}|{EMERALD_STUDENTS}|{EMERALD_SUBMISSION}|{EMERALD_NAMED}"
     ),
     "utaustin": (
         r"Editor['’]s note: This column was submitted (?:to the Texan )?by (?:a member|members) of the UT community\.$"
@@ -914,7 +931,7 @@ def separate_notices(site, paragraphs):
 def wrap_inline_runs(node, site):
     """Keep text on either side of a nested block in document order."""
     items = list(node.select("li:has(> ol), li:has(> ul), li:has(> p)"))
-    if site.key in {"swarthmore", "ucr", "ucsd"}:
+    if site.key in {"swarthmore", "ucr", "ucsd", "uoregon"}:
         # Unstyled containers in migrated articles mix text, links, and P nodes.
         bare = "div:not([class]):not([id])"
         top = node.select(f":scope > {bare}")

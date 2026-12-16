@@ -81,6 +81,7 @@ def listing(site: Site, page: Page, series: str, index: int, label: str):
     result = Listing()
     numbers = []
     self_next = explicit_last = False
+    first_controls = {}
     for a in soup.select("a[href], link[rel=next][href]"):
         href = site.url(a["href"], page.url)
         if not href:
@@ -88,6 +89,15 @@ def listing(site: Site, page: Page, series: str, index: int, label: str):
         number = page_number(href, series)
         if number is not None:
             numbers.append(number)
+            if (
+                index == number == 1
+                and site.layout == "snworks"
+                and (bar := a.find_parent(class_="pagination"))
+                and parse_qs(urlsplit(href).query).get("page") == ["1"]
+            ):
+                first_controls.setdefault((id(bar), href), set()).add(
+                    text(a).casefold().strip(" «»‹›")
+                )
             if (
                 site.layout == "snworks"
                 and number == index
@@ -108,12 +118,24 @@ def listing(site: Site, page: Page, series: str, index: int, label: str):
                     raise ParseError("repeated pagination link")
                 self_next = True
     # The publisher sometimes points both Next and Last at the final page.
-    # Its stories are still new. Require an independent last-page indicator,
-    # a way back, and no link beyond the current page.
+    # Single-page sections have nowhere to go back. Only treat these as
+    # complete if the entire pager explicitly points to page one.
+    single_page = any(
+        labels == {"first", "previous", "1", "next", "last"}
+        for labels in first_controls.values()
+    )
     if self_next and not (
-        explicit_last and index > 1 and index - 1 in numbers and max(numbers) == index
+        explicit_last
+        and max(numbers) == index
+        and (single_page or (index > 1 and index - 1 in numbers))
     ):
         raise ParseError("repeated pagination link")
+    if site.key == "upenn":
+        # Penn's leading article grid has a second column of section stories.
+        # It shares a positioning class with the separate news sidebar.
+        for grid in soup.select(".row > .fixed-sidebar.col-md-6.order-lg-first"):
+            if grid.parent.select_one(":scope > .order-lg-2 article"):
+                grid["class"].remove("fixed-sidebar")
     for ignore in soup.select(
         "nav,footer,aside,.fixed-sidebar,.sidebar,.trending-row,.widget,.recommended,.related,.more-like-this"
     ):
@@ -166,7 +188,7 @@ def listing(site: Site, page: Page, series: str, index: int, label: str):
             result.terminal = (
                 "dynamic tag page; checked annual issue indexes separately"
             )
-        elif index > 1 and any(n == index - 1 for n in numbers):
+        elif single_page or (index > 1 and any(n == index - 1 for n in numbers)):
             result.terminal = "last linked page"
         else:
             result.terminal = "no pagination evidence"
@@ -562,11 +584,18 @@ def penn_column_intro(para):
 
 def penn_grid_intro(soup, site, paragraphs):
     if len(paragraphs) == 1:
-        return text(soup.select_one(site.title)).startswith(
-            "Reactions from DP Opinion:"
-        ) and re.search(
-            r"Opinion department.{0,200}updating this page.{0,90}commentary",
-            text(paragraphs[0]),
+        intro = text(paragraphs[0])
+        return (
+            text(soup.select_one(site.title)).startswith("Reactions from DP Opinion:")
+            and re.search(
+                r"Opinion department.{0,200}updating this page.{0,90}commentary",
+                intro,
+                re.IGNORECASE,
+            )
+        ) or re.search(
+            r"The Daily Pennsylvanian to publish several guest columns\b.{0,100}"
+            r"updating this page.{0,120}with new commentary and perspectives\.$",
+            intro,
             re.IGNORECASE,
         )
     # Some grids group the contributions under a series of date ranges.

@@ -1043,6 +1043,32 @@ def test_emerald_deck_needs_a_divider_and_generic_credit_can_be_resolved():
     assert item["paragraphs"] == [subtitle, START, END]
 
 
+def test_emerald_statement_continues_in_line_separated_div():
+    site = SITES["uoregon"]
+    notice = (
+        "This piece reflects the views of Dorian Example, a student at the University of Oregon, "
+        "and not those of Emerald Media Group. The Emerald has lightly edited this piece "
+        "for grammar, clarity and style. Send letters, op-eds or pieces about campus issues "
+        "or our reporting to editor@example.org."
+    )
+    page = article(
+        site.key,
+        author="Dorian Example",
+        contents=f'<p>{notice}</p><p class="gmail_attr">{START}</p>'
+        f'<div dir="ltr">{END}<br>Thank you for your support.</div>'
+        '<div id="ad">Sponsored material</div>',
+    )
+    page.body = page.body.replace(b"Editorial: Support", b"Support")
+    item = extract(site, page)
+    assert item["paragraphs"] == [START, END, "Thank you for your support."]
+    assert item["publisher_notes"] == [notice] and item["author_type"] == "student"
+    assert item["source_matches"]
+    page.body = page.body.replace(
+        b'content="Dorian Example"', b'content="Another Group"'
+    )
+    assert extract(site, page)["author_type"] == "unknown"
+
+
 def test_staff_editorial_label_retains_organizational_credit():
     site = SITES["swarthmore"]
     page = article(

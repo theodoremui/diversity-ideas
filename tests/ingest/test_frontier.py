@@ -1043,6 +1043,12 @@ def test_penn_reaction_grid_is_not_a_separate_article(store):
     )
     page.body = html.replace(b"</p>", b"</p><p>An additional essay.</p>")
     assert not penn_columns(site, page)
+    page.body = html.replace(b"Reactions from DP Opinion:", b"Perspectives on").replace(
+        b"The Opinion department will be updating this page with commentary.",
+        b"Students asked The Daily Pennsylvanian to publish several guest columns. "
+        b"We will be updating this page with new commentary and perspectives.",
+    )
+    assert len(penn_columns(site, page)) == 2
 
 
 def test_penn_dated_landing_page_requires_only_an_intro_and_grid_labels():
@@ -1094,6 +1100,58 @@ def test_penn_topic_page_requires_an_explicit_column_index():
     )
     with pytest.raises(ParseError, match="nofollow"):
         penn_columns(site, Page(url, 200, html, {"x-robots-tag": "nofollow"}))
+
+
+def test_penn_includes_both_leading_columns_and_excludes_the_sidebar():
+    site = SITES["upenn"]
+    series = "/section/opinion"
+    html = b"""<div class="row">
+       <div class="order-lg-2">
+         <article><h2 class="headline"><a href="/article/2022/03/first">First</a></h2></article></div>
+       <div class="fixed-sidebar col-md-6 order-lg-first">
+         <article><h2 class="headline"><a href="/article/2022/03/second">Second</a></h2></article>
+         <article><h2 class="headline"><a href="/article/2022/03/third">Third</a></h2></article></div>
+       <div class="fixed-sidebar">
+         <article><h2 class="headline"><a href="/article/2022/03/news">News</a></h2></article></div>
+    </div>"""
+    page = Page(site.url(series), 200, html, {})
+    result = listing(site, page, series, 1, "Opinion")
+    assert [entry.href.rsplit("/", 1)[1] for entry in result.links] == [
+        "first",
+        "second",
+        "third",
+    ]
+    page.body = html.replace(b"order-lg-2", b"other")
+    assert len(listing(site, page, series, 1, "Opinion").links) == 1
+
+
+def test_penn_single_page_requires_all_controls_to_agree():
+    site = SITES["upenn"]
+    series = "/section/letters-to-the-editor"
+    url = site.url(series)
+    controls = "".join(
+        f'<li><a href="{series}?page=1&amp;per_page=20">{label}</a></li>'
+        for label in ["« First", "‹ Previous", "1", "Next ›", "Last »"]
+    )
+    html = (
+        '<article><h3 class="headline"><a href="/article/2011/03/mail">Letter</a></h3></article>'
+        f'<ul class="pagination">{controls}</ul>'
+    ).encode()
+    result = listing(site, Page(url, 200, html, {}), series, 1, "Letters to the Editor")
+    assert len(result.links) == 1 and not result.next_url
+    assert result.terminal == "last linked page"
+    for invalid in (
+        html.replace(b"First", b"Start"),
+        html.replace(b"Previous", b"Go back"),
+        html.replace(b"Last", b"End"),
+        html.replace(b">1</a>", b">2</a>"),
+        html.replace(b"page=1", b"page=2", 1),
+        html.replace(b"page=1", b"page=1&amp;other=v", 1),
+    ):
+        with pytest.raises(ParseError, match="repeated pagination"):
+            listing(
+                site, Page(url, 200, invalid, {}), series, 1, "Letters to the Editor"
+            )
 
 
 def test_snworks_terminal_next_requires_explicit_last_and_preceding_page(store):
