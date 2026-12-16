@@ -879,7 +879,7 @@ def test_only_signed_emerald_commentary_can_replace_an_empty_body():
         extract(SITES["uoregon"], page)
 
 
-def test_shorter_signed_column_in_caption_needs_author_heading_and_sentences():
+def test_shorter_signed_column_requires_matching_credit_label_and_sentences():
     prose = "Make room for the campus garden this spring. " * 10
     page = article(
         "uoregon",
@@ -891,11 +891,15 @@ def test_shorter_signed_column_in_caption_needs_author_heading_and_sentences():
             + "(A. Author/Emerald)</p></div></div>"
         ),
     )
-    page.body = page.body.replace(b"Editorial:", b"Author:")
+    page.body = page.body.replace(b"Editorial: ", b"")
     out = extract(SITES["uoregon"], page)
     assert out["source_matches"] and 60 <= out["word_count"] < 100
     for body in (
-        page.body.replace(b"Author:", b"Other:"),
+        page.body.replace(b"columns", b"opinion"),
+        page.body.replace(b"(A. Author/", b"(Other Writer/"),
+        page.body.replace(
+            prose.encode(), b"Here is the garden. " * 11 + b"Here we are."
+        ),
         page.body.replace(b"spring.", b"spring"),
         page.body.replace(prose.encode(), b"One short caption."),
     ):

@@ -1025,6 +1025,23 @@ def build_record(
     }
 
 
+def signed_emerald_column(caption, byline, labels):
+    """Measure the commentary without counting words or initials in the credit."""
+    if not byline or not any(t.casefold() == "columns" for t in labels):
+        return False
+    value = text(caption)
+    credit = re.search(
+        rf"\(\s*{re.escape(byline)}\s*/\s*Emerald\s*\)$", value, re.IGNORECASE
+    )
+    if not credit:
+        return False
+    prose = value[: credit.start()].strip()
+    words = len(prose.split())
+    return words >= 100 or (
+        words >= 60 and len(re.findall(r"[.!?][”’\"']?(?=\s|$)", prose)) >= 3
+    )
+
+
 def media_evidence(site, soup, nodes, labels, title):
     """An illustration is only decisive when there is no accompanying prose."""
     if site.key == "ucr":
@@ -1205,24 +1222,7 @@ def extract(
     ):
         raise Excluded("embedded video without written transcript")
     # On some migrated pieces the only signed commentary sits beneath the image.
-    # For shorter captions also require the author's headline prefix and
-    # multiple complete sentences to distinguish them from photo descriptions.
-    caption_text = text(caption)
-    if (
-        caption
-        and not paragraphs
-        and byline
-        and caption_text.casefold().endswith(f"({byline}/Emerald)".casefold())
-        and any(t.casefold() == "columns" for t in labels)
-        and (
-            len(caption_text.split()) >= 100
-            or (
-                len(caption_text.split()) >= 60
-                and title.casefold().startswith(byline.split()[-1].casefold() + ":")
-                and len(re.findall(r"[.!?]\s", caption_text)) >= 3
-            )
-        )
-    ):
+    if caption and not paragraphs and signed_emerald_column(caption, byline, labels):
         source = "".join(clean(caption.get_text()).split())
         selector = ".sno-story-wrap .sno-story-photo-caption"
         nodes = [caption]
