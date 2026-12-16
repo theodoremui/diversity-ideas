@@ -34,13 +34,17 @@ describes how to reproduce them. The research archive and comparison tables are 
   reprints contain accented characters or punctuation decoded twice. Only
   reversible character sequences are corrected. The `repaired_encoding` flag
   marks these records. An `encoding` flag indicates damage that may remain.
+  In Cornell and Riverside articles, a standalone quotation can be part of
+  the argument. The parser keeps qualifying quotes in place if the same text
+  appears only once in the article. The `unique_pullquote` flag identifies them.
 * The baseline contains 60,011 in-range rows across all 16 papers, including eight
   staged Git LFS objects. It has 38,278 dates recorded on the first of the month.
   Old day values serve only as comparison data. Missing rows include changed
   addresses and non-article links. Newly discovered addresses can include migrations.
-  Davis moved dated paths and removed some quotation marks. Twenty legacy
-  addresses were matched to current pages by date and text. Their original
-  addresses and comparison results remain in the private records.
+  Davis moved dated paths and removed some quotation marks. Twenty-one legacy
+  addresses were matched by date and text, including two different letters
+  with the same title and date. The private records preserve original addresses
+  and comparison results. Confirmed matches do not count as new articles.
 * The Aggie's [Humor](https://theaggie.org/category/humor) and
   [Dear Aggie](https://theaggie.org/category/advice-column) indexes supplement
   the main feed. The [2020 Senior Issue](https://theaggie.org/senior-issue-2020)

@@ -1180,6 +1180,9 @@ def wrap_inline_runs(node, site):
             items.extend(
                 node.select(":scope > .vw-row-shortcode > .vw-column-shortcode")
             )
+            # Some migrated drafts mix ordinary P elements with paragraphs
+            # pasted from Gmail. Do not import forwarded conversations.
+            items.extend(node.select(":scope > div.gmail_default"))
         top = node.select(f":scope > {bare}")
         if site.key == "ucsd":
             # Guardian imports nest whole paragraphs inside typography spans.
@@ -1257,23 +1260,28 @@ def photo_diary(node, title):
     return True
 
 
-def unique_pullquotes(node):
-    """Keep standalone Highlander argument text omitted from the surrounding prose."""
+def unique_pullquotes(node, site):
+    """Keep standalone argument text absent from the surrounding prose."""
     kept = False
+    selector = "h2" if site.key == "ucr" else "p"
     for figure in node.select(":scope > figure.wp-block-pullquote"):
-        heading = figure.select_one(":scope > blockquote > h2")
-        quote = text(heading)
+        block = figure.select_one(f":scope > blockquote > {selector}")
+        quote = text(block)
         if (
-            not heading
+            not block
             or len(quote.split()) < 10
             or text(figure) != quote
-            or figure.select_one("cite, figcaption, img, iframe")
+            or figure.has_attr("hidden")
+            or figure.get("aria-hidden") == "true"
+            or figure.select_one(
+                "cite, figcaption, img, iframe, [hidden], [aria-hidden=true]"
+            )
         ):
             continue
         normalized = re.sub(r"\W+", "", quote.casefold())
         surrounding = re.sub(r"\W+", "", text(node).casefold())
         if normalized and surrounding.count(normalized) == 1:
-            figure.replace_with(heading)
+            figure.replace_with(block)
             kept = True
     return kept
 
@@ -1295,6 +1303,8 @@ def paragraphs_from(nodes, site, title=""):
         for remove in node.select(REMOVE):
             remove.decompose()
         if site.key == "uoregon":
+            for mail in node.select(".gmail_quote, .gmail_signature"):
+                mail.decompose()
             for box in node.select(".vw-infobox"):
                 heading = text(box.select_one(".vw-infobox-title"))
                 listing = box.select_one(".vw-infobox-content")
@@ -2053,8 +2063,10 @@ def extract(
     source = "".join(clean(source).split())
     if site.key == "swarthmore" and any(photo_diary(node, title) for node in nodes):
         flags.append("diary_in_captions")
-    if site.key == "ucr" and any(unique_pullquotes(node) for node in nodes):
-        flags.append("unique_pullquote")
+    if site.key in {"ucr", "cornell"}:
+        for node in nodes:
+            if unique_pullquotes(node, site):
+                flags.append("unique_pullquote")
     if site.key == "ucsd" and not names and len(nodes) == 1:
         first = text(nodes[0].select_one(":scope > p"))
         sig = nodes[0].select_one(":scope > address > strong")

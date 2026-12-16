@@ -1671,6 +1671,41 @@ def test_only_unique_standalone_riverside_argument_headings_survive():
     assert "unique_pullquote" in out["review_flags"]
 
 
+def test_cornell_retains_only_standalone_quoted_prose_in_order():
+    line = "The number of open plots has fallen by half in just one year."
+    next_line = "Why should we have to wait even longer?"
+
+    def quote(inside, attrs=""):
+        return f'<figure class="wp-block-pullquote" {attrs}><blockquote><p>{inside}</p></blockquote></figure>'
+
+    html = (
+        f"<p>{START}</p>"
+        + quote(START.upper())
+        + quote(f"<em>{line}</em><br>{next_line}")
+        + quote(
+            "This is a separate invisible hidden paragraph with several different words.",
+            "hidden",
+        )
+        + f"<p>{END}</p>"
+    )
+    out = extract(SITES["cornell"], article("cornell", contents=html))
+    assert out["paragraphs"] == [START, line, next_line, END] and out["source_matches"]
+    assert "unique_pullquote" in out["review_flags"]
+
+
+def test_emerald_migrated_draft_mixes_paragraphs_with_pasted_text():
+    html = (
+        f'<p>{START}</p><div class="gmail_default">New <em>seeds</em>.</div>'
+        '<div class="gmail_default"><span>More beds.</span></div>'
+        '<div class="gmail_default"><div class="gmail_quote"><p>Reply</p></div></div>'
+        '<div class="gmail_signature"><p>Mail signature</p></div>'
+        f"<p>{END}</p>"
+    )
+    out = extract(SITES["uoregon"], article("uoregon", contents=html))
+    assert out["paragraphs"] == [START, "New seeds.", "More beds.", END]
+    assert out["source_matches"]
+
+
 def test_migrated_swarthmore_heading_is_part_of_the_body():
     html = (
         f'<p>{START}</p><h1 class="wp-block-heading">Opening remarks</h1><p>{END}</p>'
