@@ -5,7 +5,7 @@ import json
 from collections import Counter
 from dataclasses import asdict
 
-from . import FIRST, LAST, VERSION, sun
+from . import FIRST, LAST, VERSION, guardian, sun
 from .discover import (
     CARD_DATES,
     MIGRATED_PHRASES,
@@ -394,6 +394,8 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
             return "accepted"
         if row["kind"] == "batch":
             return save_batch(store, site, row, page, retrieved)
+        if row["kind"] == guardian.KIND:
+            return guardian.save(store, site, row, page, retrieved)
         if row["kind"] in SUPPLEMENT_KINDS:
             return save_supplement(store, site, row, page, retrieved)
         if row["kind"] == "dateline":
@@ -713,6 +715,7 @@ async def run_site(
     count = 0
     recovered = pilot
     checked = pilot
+    supplemented = pilot
     recent = []
     totals = Counter()
     while limit is None or count < limit:
@@ -752,6 +755,10 @@ async def run_site(
             if not checked:
                 seed_month_checks(store, site, start, end)
                 checked = True
+                continue
+            if not supplemented:
+                guardian.seed(store, site, start, end)
+                supplemented = True
                 continue
             break
         if not pilot:

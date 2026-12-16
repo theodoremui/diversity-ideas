@@ -148,6 +148,18 @@ letter has an identified student author. A signed exchange with multiple writers
 including an opinion editor, is marked `signed_opinion_roundtable`. Unmarked
 commentary can still be missed.
 
+Before July 2013, some Guardian articles begin with text that survives only
+in the publisher's introductory field. After the main collection, a separate
+check matches the [public post index](https://ucsdguardian.org/wp-json/wp/v2/posts)
+to accepted articles by permalink, opinion category and publication and
+modification times. It ignores truncated previews, repeated text and media.
+It keeps a narrative opening in the body (`publisher_excerpt_lead`), joins a
+split sentence (`publisher_excerpt_split`) or saves a possible summary as
+the subtitle (`publisher_excerpt_deck`). Placement is inferred. All three
+decisions are flagged for review. The HTML hash stays in `source_hash`.
+The post index is recorded in `source_archive` with its response hash and
+the original HTML retrieval time in the introductory text notes.
+
 For Swarthmore, the [Op-Ed](https://swarthmorephoenix.com/category/op-ed/)
 and [Letters](https://swarthmorephoenix.com/category/review-2/letters/)
 categories supplement the main opinion listings. The Voices and Columnists indexes

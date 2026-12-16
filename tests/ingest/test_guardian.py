@@ -1,0 +1,184 @@
+"""Migration checks for Guardian ledes, using synthetic publisher records."""
+
+import json
+from dataclasses import replace
+
+import pytest
+from test_extract import CONTENT, END, START, article
+from test_supplements import submit
+
+from src.ingest.opinions import guardian
+from src.ingest.opinions.checks import check_frontier, integrity
+from src.ingest.opinions.extract import ParseError
+from src.ingest.opinions.http import Page
+from src.ingest.opinions.sites import SITES
+from src.ingest.opinions.store import Store, digest
+
+SITE = SITES["ucsd"]
+LEAD = "I planted a row of flowers outside the student center last year."
+DECK = "A newly funded campus garden has broad support."
+
+
+def main_page(content=CONTENT):
+    p = article(
+        "ucsd",
+        author="",
+        contents=content,
+        date_tag='<meta property="article:published_time" content="2012-04-17T12:00:00-07:00">'
+        '<meta property="article:modified_time" content="2012-04-17T13:00:00-07:00">',
+    )
+    p.url = p.url.replace("2018", "2012")
+    return p
+
+
+def post(content=LEAD, **changes):
+    return {
+        "id": 40,
+        "link": main_page().url,
+        "date": "2012-04-17T12:00:00",
+        "modified_gmt": "2012-04-17T20:00:00",
+        "categories": [8],
+        "excerpt": {"rendered": f"<p>{content}</p>", "protected": False},
+        **changes,
+    }
+
+
+def index(posts, number=1, pages=1, total=None):
+    return Page(
+        guardian.url(SITE, number),
+        200,
+        json.dumps(posts).encode(),
+        {
+            "x-wp-total": str(len(posts) if total is None else total),
+            "x-wp-totalpages": str(pages),
+        },
+    )
+
+
+def test_supplement_after_restart_and_idempotence(tmp_path):
+    main = main_page()
+    with Store(tmp_path) as s:
+        guardian.seed(s, SITE, 2010, 2026)
+        assert not s.lookup(SITE.key, guardian.url(SITE, 1))
+        assert submit(s, SITE, main) == "accepted"
+        guardian.seed(s, SITE, 2010, 2026)
+    with Store(tmp_path) as s:
+        p = index([post("<span>I</span>" + LEAD[1:])])
+        assert submit(s, SITE, p) == "done"
+        row = s.lookup(SITE.key, main.url)
+        a = s.article(row["article_id"])
+        assert a["source_archive"] == p.url and a["source_hash"] == digest(main.body)
+        assert a["paragraphs"] == [LEAD, START, END] and a["source_matches"]
+        assert "publisher_excerpt_lead" in a["review_flags"]
+        assert a["extraction_status"] == "review"
+        assert (
+            digest(p.body)
+            in s.db.execute(
+                "SELECT detail FROM notes WHERE category='introductory text'"
+            ).fetchone()[0]
+        )
+        guardian.seed(s, SITE, 2010, 2026)
+        assert s.lookup(SITE.key, p.url)["status"] == "done"
+        assert submit(s, SITE, p) == "done" and s.article(row["article_id"]) == a
+        integrity(a)
+        check_frontier(s)
+
+
+@pytest.mark.parametrize(
+    "snippet,content,mode",
+    [
+        (DECK, CONTENT, "deck"),
+        (LEAD, CONTENT, "lead"),
+        (
+            "The editor wondered what our students would choose",
+            "<p>when the vote was held on Tuesday.</p>" + CONTENT,
+            "split",
+        ),
+        ("BY ALEX RIVERA</p><p>A.S. Campuswide Senator</p><p>" + LEAD, CONTENT, "lead"),
+        ("A short question for the whole campus?</p><p>" + DECK, CONTENT, "lead"),
+    ],
+)
+def test_placement_and_guest_credits(tmp_path, snippet, content, mode):
+    with Store(tmp_path) as s:
+        main = main_page(content)
+        submit(s, SITE, main)
+        guardian.seed(s, SITE, 2010, 2013)
+        submit(s, SITE, index([post(snippet, modified_gmt="2012-04-17T13:00:00")]))
+        a = s.article(s.lookup(SITE.key, main.url)["article_id"])
+        integrity(a)
+        assert "publisher_excerpt_" + mode in a["review_flags"]
+        assert a["paragraphs"][-2:] == [START, END]
+        if mode == "deck":
+            assert a["subtitle"] == snippet and snippet not in a["body"]
+        if mode == "split":
+            assert a["paragraphs"][0] == snippet + " when the vote was held on Tuesday."
+        if snippet.startswith("BY"):
+            assert a["authors"] == ["ALEX RIVERA"]
+            assert a["paragraphs"][0] == LEAD
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [
+        post(START),
+        post(START + " " + END),
+        post("An image.</p><p>" + START),
+        post(LEAD + " […]"),
+        post(LEAD + "..."),
+        post(LEAD + "<img src='/g.png'>"),
+        post(LEAD + "<script>stop()</script>"),
+        post(modified_gmt="2014-01-01T02:00:00"),
+        post(date="2012-04-17T12:00:30"),
+        post(link=SITE.url("/2012/04/17/other/")),
+    ],
+)
+def test_skip_truncation_overlap_or_wrong_revision(tmp_path, entry):
+    with Store(tmp_path) as s:
+        main = main_page()
+        submit(s, SITE, main)
+        guardian.seed(s, SITE, 2010, 2026)
+        assert submit(s, SITE, index([entry])) == "done"
+        a = s.article(s.lookup(SITE.key, main.url)["article_id"])
+        assert not a["subtitle"] and a["paragraphs"] == [START, END]
+        assert (
+            a["source_archive"] == SITE.base
+            and s.db.execute("SELECT count(*) FROM articles").fetchone()[0] == 1
+        )
+
+
+def test_index_rejects_restrictions_unrelated_data_and_changed_pagination(tmp_path):
+    with pytest.raises(ValueError):
+        guardian.url(replace(SITE, access="metadata"), 1)
+    with Store(tmp_path) as s:
+        submit(s, SITE, main_page())
+        guardian.seed(s, SITE, 2010, 2026)
+        for p in (
+            index([]),
+            index([post()], total=50),
+            index([post(), post()]),
+            index([post(categories=[17])]),
+            index([post(link="https://elsewhere.invalid/")]),
+            index([post(date="2012-04-18T12:00:00")]),
+            index([post(excerpt={"protected": True, "rendered": LEAD})]),
+            index([post(excerpt=None)]),
+            replace(index([post()]), headers={"x-robots-tag": "noarchive"}),
+            replace(index([post()]), headers={"x-robots-tag": "nofollow"}),
+        ):
+            with pytest.raises(ParseError):
+                submit(s, SITE, p)
+        assert s.lookup(SITE.key, guardian.url(SITE, 1))["status"] == "queued"
+
+
+def test_index_has_bounded_paging_and_rejects_repetition(tmp_path, monkeypatch):
+    monkeypatch.setattr(guardian, "PAGE_SIZE", 1)
+    with Store(tmp_path) as s:
+        submit(s, SITE, main_page())
+        guardian.seed(s, SITE, 2010, 2026)
+        assert submit(s, SITE, index([post()], pages=2, total=2)) == "done"
+        assert s.lookup(SITE.key, guardian.url(SITE, 2))["status"] == "queued"
+        with pytest.raises(ParseError, match="repeated"):
+            submit(s, SITE, index([post()], number=2, pages=2, total=2))
+        other = post(id=41, link=SITE.url("/2012/04/17/other/"))
+        assert submit(s, SITE, index([other], number=2, pages=2, total=2)) == "done"
+        assert not s.lookup(SITE.key, guardian.url(SITE, 3))
+        check_frontier(s)
