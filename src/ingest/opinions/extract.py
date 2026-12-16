@@ -606,6 +606,50 @@ def guardian_editorial_reply(paragraphs, title):
     return [], False
 
 
+def guardian_board_position(title, paragraphs):
+    """Require a board credit or both an endorsement heading and board evidence."""
+    if re.match(
+        r"^(?:(?:(?:UCSD|The) )?Guardian )?Editorial Board(?:\s*:| Statement\b|[’']s Resolutions\b)",
+        title,
+        re.IGNORECASE,
+    ):
+        return True
+    return bool(
+        re.match(
+            r"^(?:(?:The )?Guardian[’']s )?(?:\d{4}(?:[-–]\d{2})? )?"
+            r"(?:A\.S\. (?:Council|Election)|San Diego Mayoral) Endorsements?\b",
+            title,
+            re.IGNORECASE,
+        )
+        and any(
+            re.search(r"\bGuardian Editorial Board\b", p, re.IGNORECASE)
+            for p in paragraphs
+        )
+    )
+
+
+def guardian_board_members(paragraphs):
+    """Stop at the end of the board roster, before any additional co-signers."""
+    for index, line in enumerate(paragraphs):
+        if line not in {
+            "The UCSD Guardian Editorial Board:",
+            "UCSD Guardian Editorial Board Members",
+        }:
+            continue
+        members = []
+        for entry in paragraphs[index + 1 :]:
+            match = re.fullmatch(
+                rf"({PRINTED_NAME}(?: and {PRINTED_NAME})?)(?:, | [—–] ){GUARDIAN_ROLE}s?",
+                entry,
+            )
+            if not match:
+                break
+            members.extend(match[1].split(" and "))
+        if len(members) > 1:
+            return unique(members)
+    return []
+
+
 def guardian_credits(paragraphs, title):
     """Read a printed byline and any adjacent position lines before the prose."""
     if len(paragraphs) < 2:
@@ -752,6 +796,8 @@ def guardian_archive_genre(site, soup, title, labels):
     paragraphs = paragraphs_from([copy(node)], site, title)
     if not paragraphs:
         return None
+    if guardian_board_position(title, paragraphs):
+        return "Editorials", "signed_by_editorial_board"
     if GUARDIAN_GUEST.match(paragraphs[0]):
         return "Guest Submission", "guest_submission"
     if guardian_editorial_reply(paragraphs, title)[0]:
@@ -2432,6 +2478,16 @@ def build_record(
         authors = signed
         flags.append("author_in_signature")
     if site.key == "ucsd" and source_matches and paragraphs:
+        if guardian_board_position(title, paragraphs):
+            flags.append("signed_by_editorial_board")
+            if not subsection and section != "Editorials":
+                subsection = "Editorials"
+                labels = unique([*labels, subsection])
+            if (not byline or byline == "Guardian Staff") and (
+                members := guardian_board_members(paragraphs)
+            ):
+                authors = members
+                flags.append("author_in_signature")
         if (
             len(paragraphs) > 1
             and GUARDIAN_GUEST.match(paragraphs[0])

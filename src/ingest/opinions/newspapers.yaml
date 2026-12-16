@@ -391,6 +391,11 @@ papers:
         - Editorial
         - "Op-Ed:"
         - Response to
+        - Endorsement
+        - Endorses
+        - Editorial Board
+        - Election Guide
+        - Voter Guide
       post_content:
         - Dear Editor
         - To the Editor
@@ -407,6 +412,11 @@ papers:
         - guest writer
         - signed by
         - "Editor’s Note: This"
+        - we endorse
+        - this editorial
+        - as a columnist
+        - this column
+        - guest op-ed
   uoregon:
     archive: https://oregonnews.uoregon.edu/lccn/2004260239/
     sitemap: /wp-sitemap.xml

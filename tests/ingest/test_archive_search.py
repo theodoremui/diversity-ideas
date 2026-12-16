@@ -206,6 +206,73 @@ def test_guardian_signed_letters_without_a_salutation():
     assert a["author_type"] == "student" and a["byline"] == "Guardian Staff"
 
 
+@pytest.mark.parametrize(
+    ("heading", "names", "other"),
+    [
+        (
+            "UCSD Guardian Editorial Board Members",
+            ["Kai Hall – Managing Editor", "Jo Lane and Kim Grey – News Editors"],
+            "Additional Signees",
+        ),
+        (
+            "The UCSD Guardian Editorial Board:",
+            [
+                "Kai Hall, Editor in Chief",
+                "Jo Lane, News Editor",
+                "Kim Grey, Features Editor",
+            ],
+            "In concurrence,",
+        ),
+    ],
+)
+def test_guardian_board_roster_ends_before_other_supporters(heading, names, other):
+    body = CONTENT + "".join(
+        f"<p>{p}</p>" for p in [heading, *names, other, "Mo Cole, Sports Editor"]
+    )
+    a = recover(
+        sample(
+            "ucsd",
+            body,
+            "Opinion",
+            "Editorial Board Statement on the garden",
+            "Guardian Staff",
+        )
+    )
+    assert a["authors"] == ["Kai Hall", "Jo Lane", "Kim Grey"]
+    assert a["author_type"] == "editorial_board" and a["byline"] == "Guardian Staff"
+    assert a["genre"] == "editorial" and "Mo Cole, Sports Editor" in a["body"]
+
+
+@pytest.mark.parametrize(
+    "title",
+    [
+        "2011-12 A.S. Council Endorsements",
+        "The Guardian’s 2018 A.S. Election Endorsements",
+    ],
+)
+def test_guardian_endorsements_retain_the_original_desk(title):
+    statement = "<p>The Guardian editorial board interviewed each candidate.</p>"
+    a = recover(
+        sample("ucsd", statement + CONTENT, "Features", title, "Guardian Staff")
+    )
+    assert (a["section"], a["genre"], a["author_type"]) == (
+        "Features",
+        "editorial",
+        "editorial_board",
+    )
+    with pytest.raises(Excluded):
+        recover(sample("ucsd", CONTENT, "Features", title))
+    with pytest.raises(Excluded):
+        recover(
+            sample(
+                "ucsd",
+                statement + CONTENT,
+                "News",
+                "Student groups release endorsements",
+            )
+        )
+
+
 def test_phoenix_voices_requires_published_letter_heading():
     for title, valid in [
         ("An Open Letter to Our Community", True),
