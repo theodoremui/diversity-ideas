@@ -17,6 +17,13 @@ from .http import Page
 from .sites import Site, api_url, year_month_day
 from .store import LINK_NOFOLLOW, digest
 
+PENN_LONG_SECTIONS = {
+    "/section/columns",
+    "/section/opinion-columns",
+    "/section/guest-columns",
+    "/section/staff-editorials",
+}
+
 
 @dataclass(frozen=True)
 class Link:
@@ -241,13 +248,13 @@ def listing(site: Site, page: Page, series: str, index: int, label: str):
         raise ParseError("empty listing or changed article selectors")
     if (
         site.key == "upenn"
-        and series == "/section/opinion-columns"
+        and series in PENN_LONG_SECTIONS
         and result.next_url
         and parse_qs(urlsplit(page.url).query).get("per_page") == ["60"]
     ):
         params = parse_qs(urlsplit(result.next_url).query)
         if len(result.links) != 60 or params.get("per_page") != ["60"]:
-            raise ParseError("opinion columns changed page size")
+            raise ParseError("Penn section changed page size")
     if result.next_exclusion:
         result.terminal = result.next_exclusion
     elif not result.next_url:

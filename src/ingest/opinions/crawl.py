@@ -9,6 +9,7 @@ from . import FIRST, LAST, PILOT_VERSION, dated, guardian, sun
 from .discover import (
     CARD_DATES,
     MIGRATED_PHRASES,
+    PENN_LONG_SECTIONS,
     aggie_edition,
     archive_queries,
     archive_query_url,
@@ -161,10 +162,17 @@ def seed(store, site, start, end, incremental=False):
         guardian.seed_openings(store, site, start)
         for idx, (path, section) in enumerate(site.sections.items()):
             first = path
-            if site.key == "upenn" and path == "/section/opinion-columns":
-                # Same leading 20 stories as the short listing. The larger
-                # publisher pager has 57 pages instead of 171 in the pilot.
+            if site.key == "upenn" and path in PENN_LONG_SECTIONS:
+                # A larger publisher page covers three smaller grids. Start
+                # at one so a resumed queue cannot skip a partial group.
                 first += "?page=1&per_page=60"
+                if not incremental:
+                    store.db.execute(
+                        """UPDATE urls SET status='excluded',reason='superseded listing page size'
+                           WHERE school=? AND kind='listing' AND series=?
+                           AND status='queued' AND attempts=0 AND instr(url,'per_page=20')>0""",
+                        (site.key, path),
+                    )
             store.enqueue(
                 site,
                 site.url(first),

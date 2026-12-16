@@ -184,7 +184,9 @@ category in post ID order. A passing mention of an editor is insufficient.
 The original category stays in `section`. A greeting and sign-off can identify a
 letter. Several letters printed under one headline stay together, with the
 signatures in reading order. The group is classified as students only if every
-letter has an identified student author. A signed exchange with multiple writers
+letter has a signature and all named signers have an explicit student role
+or a qualifying class year. A mixed group retains an unknown author type.
+A signed exchange with multiple writers
 and an opinion editor qualifies as a roundtable. The named Quick Takes series
 also qualifies with at least two signed contributions. Both receive
 `signed_opinion_roundtable` when found outside the opinion index. The account
@@ -237,7 +239,10 @@ Ethos magazine piece does not qualify on that evidence.
 
 Review flags identify a signed letter from the editor that discusses the
 newsroom, an explicit board statement, a signed open letter or a piece
-headed Commentary. The named Blrbs series also has an entry in the Opinion
+headed Commentary. A publisher statement of the board's position or a final
+board signature supports board authorship even if an individual editor appears
+in the byline. An editorial headline alone leaves the author type unknown.
+The named Blrbs series also has an entry in the Opinion
 index. A first-person column under the paper's generic account requires a
 matching surname in the heading and the author's own full name in the text.
 For a signed opinion blog post the writer must identify the Opinion staff
@@ -253,7 +258,11 @@ The collector queries individual months from January 2010 through September
 [Staff Editorials](https://www.thedp.com/section/staff-editorials) and
 [Guest Opinion Columns](https://www.thedp.com/section/guest-opinion-columns)
 indexes. The first 20 Opinion Columns links agreed at both page sizes, and
-the first two 60-story pages contained 120 distinct links. In both searches
+the first two 60-story pages contained 120 distinct links. The first 300
+Columns links, 300 Guest Columns links and 20 Staff Editorials links also
+matched in groups of 20 at both page sizes. Page layout can change the order
+within each group. These four indexes now use the 60-story pager with checks
+for truncation and changes in page size. In both dated searches
 the collector checks the date bounds, result count, page controls and distinct
 addresses in each month. A search with 1,000 results needs narrower dates
 before it can be considered complete. Headlines with a vertical bar occur in

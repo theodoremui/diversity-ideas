@@ -216,15 +216,27 @@ def test_penn_hidden_categories(title, tags, author, kind, role):
     assert (a["genre"], a["author_type"]) == (kind, role)
 
 
-def test_penn_large_section_refuses_truncation_or_page_size_reset(tmp_path):
+@pytest.mark.parametrize(
+    "series",
+    [
+        "/section/opinion-columns",
+        "/section/columns",
+        "/section/guest-columns",
+        "/section/staff-editorials",
+    ],
+)
+def test_penn_large_section_refuses_truncation_or_page_size_reset(tmp_path, series):
     from src.ingest.opinions.discover import listing
 
     site = SITES["upenn"]
-    series = "/section/opinion-columns"
     root = site.url(f"{series}?page=1&per_page=60")
     with Store(tmp_path) as s:
+        previous = site.url(f"{series}?page=2&per_page=20")
+        with s.change():
+            s.enqueue(site, previous, kind="listing", series=series, page=2)
         seed(s, site, 2010, 2026)
-        assert s.lookup(site.key, root)["section"] == "Opinion Columns"
+        assert s.lookup(site.key, root)["section"] == site.sections[series]
+        assert s.lookup(site.key, previous)["reason"] == "superseded listing page size"
     cards = "".join(
         f'<article><h2 class="headline"><a href="/article/2010/01/c-{n}">A</a></h2></article>'
         for n in range(60)
