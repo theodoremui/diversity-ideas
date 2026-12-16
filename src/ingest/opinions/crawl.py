@@ -5,7 +5,7 @@ import json
 from collections import Counter
 from dataclasses import asdict
 
-from . import FIRST, LAST, PILOT_VERSION, dated, guardian, print_sections, sun
+from . import FIRST, LAST, PILOT_VERSION, dated, guardian, print_sections, sun, wayback
 from .discover import (
     CARD_DATES,
     MIGRATED_PHRASES,
@@ -441,6 +441,8 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
                 "UPDATE urls SET status='accepted',reason='' WHERE id=?", (row["id"],)
             )
             return "accepted"
+        if wayback.is_capture(row):
+            return wayback.save(store, site, row, page, retrieved)
         if row["kind"] == "batch":
             return save_batch(store, site, row, page, retrieved)
         if row["kind"] == DATE_BATCH:
@@ -826,7 +828,10 @@ async def step(store, client, site, row, start, end, since=""):
                 raise Excluded("batch superseded by individual article requests")
             for item in items:
                 await client.policy(site, item["url"])
-        page = await client.get(site, row["url"], kind=row["kind"], headers=headers)
+        if wayback.is_capture(row):
+            page = await wayback.retrieve(client, site, row)
+        else:
+            page = await client.get(site, row["url"], kind=row["kind"], headers=headers)
         outcome = process_page(store, site, row, page, start, end, since=since)
         return outcome, ""
     except (FetchError, ParseError, Excluded) as exc:
@@ -834,6 +839,11 @@ async def step(store, client, site, row, start, end, since=""):
         if isinstance(exc, FetchError):
             if exc.retry and (outcome == "queued" or exc.wait or exc.code == 429):
                 client.reserve(site, site.delay, backoff(row["attempts"] + 1, exc.wait))
+                if wayback.is_capture(row):
+                    archive = wayback.host(site, row["series"])
+                    client.reserve(
+                        archive, archive.delay, backoff(row["attempts"] + 1, exc.wait)
+                    )
             if exc.stop and outcome != "queued":
                 return outcome, str(exc)
         return outcome, ""

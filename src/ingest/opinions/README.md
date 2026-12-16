@@ -43,6 +43,18 @@ gap. After verification the article keeps its original ID, publication evidence
 and byline. The complete text source is in `source_archive`, and `metadata/notes.parquet`
 retains the header page hash.
 
+For the Emerald's 2012–2014 site transition, review the public
+[Wayback CDX index](https://archive.org/help/wayback_api.php) and put one
+approved HTTPS replay URL per line in a private text file. For example,
+`https://web.archive.org/web/20130404234301/http://dailyemerald.com/section/opinion/letters-to-the-editor/`.
+After the Oregon pilot, run `uv run python -m src.ingest.opinions queue-web captures.txt`,
+then `uv run python -m src.ingest.opinions resume --school uoregon`.
+Only the historical opinion indexes and dated article paths on this publisher
+are supported. Each article needs independent publication evidence and an
+opinion label or a signed column in a matching index. The queue checks both
+hosts' access directives, preserves the replay citation and uses the original
+publisher URL for identity. A capture timestamp cannot supply a publication day.
+
 When publisher access fails, `recover-legacy --school yale --school ucsb --school ucsantacruz --school swarthmore --school ucdavis` checks
 the original file hashes and separates usable text under `historical/` at the
 next validation. These records have no known retrieval time. They remain

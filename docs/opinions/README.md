@@ -152,8 +152,19 @@ whether it can be reproduced.
 The University of Oregon describes the Emerald's [2012 publishing change](https://news.uoregon.edu/oq/the-oregon--daily--emerald).
 The paper continued online and changed its print schedule. The publisher's
 2013 post index has just 326 entries across desks, including 126 in the Ethos
-magazine path. None carries the configured opinion categories. The collection
-treats the gap as unresolved. Automated checks for empty months begin in
+magazine path. None carries the configured opinion categories. A second check
+uses the [Wayback index](https://archive.org/help/wayback_api.php) and the
+[archived letters desk](https://web.archive.org/web/20130404234301/http://dailyemerald.com/section/opinion/letters-to-the-editor/).
+The contemporary site sometimes labeled the opinion URL “Community” and
+mixed other desks into those pages. A Community card alone cannot establish
+opinion status. The collector checks for an explicit genre, a match under
+Letters or Opinion, or a column with the same post ID, headline and signed
+surname. It compares the visible weekday, month and day to the dated
+permalink. When a newer edition has moved, a matching title and slug,
+a date within one day and at least 85% shared five-word sequences in both
+versions link the old URL to one article. Any conflicting migrated date
+stays in the evidence alongside the verified earlier edition and a review flag.
+These selected captures leave gaps. Automated checks for empty months begin in
 November 2014, when regular coverage resumes. The generic Archives category
 alone cannot establish a post's subject.
 

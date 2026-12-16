@@ -1,0 +1,339 @@
+"""Independent publisher clocks and section labels on permitted web captures."""
+
+import asyncio
+import json
+from dataclasses import replace
+
+import pytest
+
+from src.ingest.opinions import wayback
+from src.ingest.opinions.checks import check_frontier, integrity
+from src.ingest.opinions.crawl import process_page, step
+from src.ingest.opinions.extract import Excluded, ParseError
+from src.ingest.opinions.http import Client, FetchError, Page
+from src.ingest.opinions.sites import SITES
+from src.ingest.opinions.store import Store
+
+SITE = SITES["uoregon"]
+STAMP = "20131212124500"
+BASE = wayback.PREFIX + STAMP + "/"
+PUBLISHER = "http://dailyemerald.com"
+ORIGINAL = PUBLISHER + "/2013/01/24/campus-transit/"
+URL = SITE.url(ORIGINAL)
+CAP = BASE + ORIGINAL
+LIST = BASE + PUBLISHER + "/section/opinion/"
+TITLE = "Letter: Keep buses running"
+
+
+@pytest.fixture
+def db(tmp_path):
+    with Store(tmp_path / "db") as st:
+        yield st
+        check_frontier(st)
+
+
+def document(url, content):
+    return Page(
+        url,
+        200,
+        f'<main id="content">{content}</main>'.encode(),
+        {"memento-datetime": "Thu, 12 Dec 2013 12:45:00 GMT"},
+    )
+
+
+def index(title=TITLE, heading="Community", rel="", id="post-12"):
+    return document(
+        LIST,
+        f"""
+    <header class="archive-header"><h3 class="archive-title">{heading}</h3></header>
+    <article id="{id}"><h2 class="entry-title"><a href="{CAP}" rel="{rel}">{title}</a></h2></article>""",
+    )
+
+
+def article(title=TITLE, by="Emerald", day="Thursday, Jan. 24", end="", id="post-12"):
+    return document(
+        CAP,
+        f"""
+      <meta property="og:url" content="{CAP}">
+      <article id="{id}"><header class="entry-header"><h2 class="entry-title">{title}</h2>
+      <div class="author-box">Posted by <a>{by}</a> on {day} at 9:08 pm.</div></header>
+      <div class="entry-content"><p>Many of us take the bus home from campus at night.</p>
+      <div class="sharedaddy"><p>Copy link</p></div>
+      <p>The last run should leave after the library closes.</p>{end}</div></article>
+      <aside><p>Related stories</p></aside>""",
+    )
+
+
+def process(db, page):
+    url = page.url if "/section/" in page.url else URL
+    if not db.lookup(SITE.key, url):
+        with db.change():
+            wayback.queue(db, SITE, page.url)
+    row = db.lookup(SITE.key, url)
+    return process_page(db, SITE, row, page, 2010, 2026)
+
+
+def record(db):
+    a = db.article(db.lookup(SITE.key, URL)["article_id"])
+    integrity(a)
+    return a
+
+
+def test_original_date_and_credits_survive_separate_capture(db):
+    assert process(db, index()) == "done"
+    assert (
+        process(
+            db, article(end="<p>Sincerely,</p><p>Jay Carter &amp; Sam Whitmore</p>")
+        )
+        == "accepted"
+    )
+    a = record(db)
+    assert a["published"] == "2013-01-24"
+    assert json.loads(a["date_evidence"])["capture"].startswith("2013-12-12")
+    assert a["byline"] == "Emerald"
+    assert a["authors"] == ["Jay Carter", "Sam Whitmore"]
+    assert a["source_archive"] == CAP == a["final_url"]
+    assert a["original_url"] == ORIGINAL and a["canonical_url"] == URL
+    assert a["genre"] == "letter" and a["section"] == "Community"
+    assert len(a["paragraphs"]) == 4 and "Copy link" not in a["body"]
+    assert "archive_card_match" in a["review_flags"]
+    with db.change():
+        wayback.queue(db, SITE, CAP.replace(STAMP, "20131212000000"))
+    assert db.lookup(SITE.key, URL)["status"] == "accepted"
+
+
+def test_explicit_guest_label_and_printed_credit(db):
+    process(
+        db,
+        article(
+            "Guest Viewpoint: Later buses",
+            end="<p>This guest viewpoint is authored by Dana Garcia, campus volunteer.</p>",
+        ),
+    )
+    a = record(db)
+    assert a["genre"] == "guest_essay" and a["authors"] == ["Dana Garcia"]
+    assert a["publisher_notes"] and "authored by" not in a["body"]
+
+
+def test_column_requires_matching_publisher_card_and_signature(db):
+    title = "Carter: A different bus schedule"
+    process(db, index(title))
+    process(db, article(title, "Jay Carter"))
+    assert record(db)["genre"] == "column"
+
+
+@pytest.mark.parametrize(
+    "changes", [{"id": "post-123"}, {"title": "Other story"}, {"by": "Jay Garza"}]
+)
+def test_community_heading_alone_is_insufficient(db, changes):
+    title = "Carter: A different bus schedule"
+    process(db, index(title))
+    with pytest.raises(Excluded):
+        process(db, article(**{"title": title, "by": "Jay Carter", **changes}))
+
+
+def test_index_and_article_may_not_ignore_opt_outs(db):
+    page = index()
+    page.headers["x-archive-orig-x-robots-tag"] = "nofollow"
+    with pytest.raises(FetchError):
+        process(db, page)
+    assert not db.lookup(SITE.key, URL)
+    process(db, index(rel="nofollow"))
+    assert db.lookup(SITE.key, URL)["status"] == "excluded"
+    page = article()
+    page.body = b'<meta name="robots" content="noarchive">' + page.body
+    with pytest.raises(FetchError):
+        process(db, page)
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["Friday, Jan. 24", "Thursday, Jan. 23", "Thursday, Jan. 24, 2012", "Bad date"],
+)
+def test_require_dateline_and_permalink_agreement(db, value):
+    with pytest.raises(ParseError, match="dateline"):
+        process(db, article(day=value))
+
+
+def test_canonical_clock_host_and_section_are_checked(db):
+    p = article()
+    with pytest.raises(ParseError, match="clock"):
+        process(
+            db,
+            replace(p, headers={"memento-datetime": "Fri, 13 Dec 2013 12:45:00 GMT"}),
+        )
+    with pytest.raises(ParseError, match="canonical"):
+        process(db, replace(p, body=p.body.replace(b"transit", b"other")))
+    with pytest.raises(ParseError, match="wrong publisher"):
+        process(db, replace(p, redirects=("https://example.edu/other",)))
+    with pytest.raises(ParseError, match="section"):
+        process(db, index(heading="Arts"))
+
+
+@pytest.mark.parametrize(
+    "capture",
+    [
+        CAP.replace("dailyemerald.com", "other.org"),
+        CAP + "?preview=1",
+        CAP.replace("01/24", "02/30"),
+        CAP.replace(STAMP, "20131312124500"),
+        BASE + PUBLISHER + "/private/",
+        BASE + PUBLISHER + "/section/news/",
+    ],
+)
+def test_restrict_original_targets(capture):
+    with pytest.raises(ParseError):
+        wayback.host(SITE, capture)
+    assert not wayback.host(SITE, CAP).url(capture)
+
+
+def test_no_other_paper_or_access_override(db):
+    for site in (
+        SITES["princeton"],
+        replace(SITE, access="inventory"),
+        replace(SITE, personal=True),
+    ):
+        with pytest.raises(ParseError):
+            wayback.queue(db, site, CAP)
+    assert not wayback.host(SITE, CAP).url(CAP.replace("campus-transit", "unrelated"))
+
+
+@pytest.mark.parametrize("block", ["publisher", "archive", ""])
+def test_replay_observes_both_robots_and_uses_one_budget(db, block):
+    with db.change():
+        wayback.queue(db, SITE, CAP)
+    req = []
+    elapsed = [1000000]
+
+    async def delay(n):
+        elapsed[0] += n
+
+    async def request(url, headers):
+        req.append(url)
+        if url.endswith("/robots.txt"):
+            who = "archive" if "web.archive.org" in url else "publisher"
+            return Page(
+                url,
+                200,
+                (
+                    "User-agent: *\n"
+                    + ("Disallow: /" if block == who else "Crawl-delay: 8")
+                ).encode(),
+                {},
+            )
+        assert url == CAP
+        return article()
+
+    client = Client(db, clock=lambda: elapsed[0], sleep=delay)
+    client.request = request
+    row = db.lookup(SITE.key, URL)
+    outcome, _ = asyncio.run(step(db, client, SITE, row, 2010, 2026))
+    assert req[0] == SITE.base + "/robots.txt"
+    if block:
+        assert outcome == "failed" and CAP not in req
+    else:
+        assert outcome == "accepted"
+        assert req == [
+            SITE.base + "/robots.txt",
+            "https://web.archive.org/robots.txt",
+            CAP,
+        ]
+        assert elapsed[0] >= 1000008
+        assert record(db)["published"] == "2013-01-24"
+
+
+@pytest.mark.parametrize("overlap", [True, False])
+def test_migrated_records_need_matching_text_not_merely_a_shared_slug(db, overlap):
+    from src.ingest.opinions.extract import build_record
+    from src.ingest.opinions.store import digest, stamp
+
+    current = SITE.base + "/777/opinion/campus-transit/"
+    paragraphs = [
+        "Many of us take the bus home from campus at night.",
+        "The last run should leave after the library closes.",
+    ]
+    if not overlap:
+        paragraphs[1] = (
+            "The new route goes to a different town and skips most of our city."
+        )
+    a = build_record(
+        SITE,
+        original=current,
+        canonical=current,
+        final=current,
+        title=TITLE,
+        subtitle=None,
+        byline="Daily Emerald",
+        authors=[],
+        paragraphs=paragraphs,
+        section="Opinion",
+        subsection="",
+        labels=["Opinion"],
+        evidence={
+            "dateline": "January 23, 2013",
+            "datePublished": "2013-01-23T22:00:00+00:00",
+        },
+        flags=[],
+        method="html:sno",
+        archive=SITE.base,
+        retrieved=stamp(),
+        source_hash=digest("publisher"),
+        source_matches=True,
+    )
+    with db.change():
+        db.enqueue(SITE, current)
+        db.save_article(a, current)
+    process(db, index())
+    outcome = process(db, article())
+    after = record(db)
+    if overlap:
+        assert outcome == "duplicate"
+        assert after["canonical_url"] == current and after["published"] == "2013-01-24"
+        data = json.loads(after["date_evidence"])
+        assert data["migrated_day"] == "2013-01-23"
+        assert (
+            data["migrated_dateline"] == "January 23, 2013"
+            and data["archived_source"] == CAP
+        )
+        assert "conflicting_dates" in after["review_flags"]
+        data["archive_dateline"] = "Thursday, Jan. 23"
+        with pytest.raises(ValueError):
+            integrity({**after, "date_evidence": json.dumps(data)})
+    else:
+        assert outcome == "accepted"
+        assert db.article(a["article_id"])["published"] == "2013-01-23"
+        assert after["canonical_url"] == URL
+
+
+def test_archived_no_follow_link_can_be_reached_on_another_listing(db):
+    process(db, index(rel="nofollow"))
+    assert db.lookup(SITE.key, URL)["status"] == "excluded"
+    process(db, index())
+    row = db.lookup(SITE.key, URL)
+    assert row["status"] == "queued" and row["series"] == CAP
+
+
+def test_archive_503_retries_respect_server_wait(db):
+    with db.change():
+        wayback.queue(db, SITE, CAP)
+    now = [1000000.0]
+
+    async def delay(n):
+        now[0] += n
+
+    async def request(url, headers):
+        if url.endswith("/robots.txt"):
+            return Page(url, 404, b"", {})
+        return Page(url, 503, b"Temporary outage", {"retry-after": "243"})
+
+    client = Client(db, clock=lambda: now[0], sleep=delay)
+    client.request = request
+    outcome, _ = asyncio.run(
+        step(db, client, SITE, db.lookup(SITE.key, URL), 2010, 2026)
+    )
+    assert outcome == "queued"
+    until = db.db.execute(
+        "select next_at from budgets where domain='web.archive.org'"
+    ).fetchone()[0]
+    assert until >= now[0] + 243
+    assert db.lookup(SITE.key, URL)["next_at"] >= now[0] + 243

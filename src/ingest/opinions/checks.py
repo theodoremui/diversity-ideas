@@ -7,7 +7,7 @@ from collections import Counter
 from datetime import date
 from zlib import crc32
 
-from . import FIRST, LAST, sun
+from . import FIRST, LAST, sun, wayback
 from .discover import penn_clock
 from .extract import publication
 from .print_sections import validate_placement
@@ -52,6 +52,7 @@ def integrity(a):
     elif not re.fullmatch(r"\d{4}(?:-(?:0[1-9]|1[0-2]))?", d):
         raise ValueError(f"Invalid date {d}")
     evidence = json.loads(a["date_evidence"])
+    wayback.check_dates(a, evidence)
     if "search_clock" in evidence and (
         a["institution"] != "upenn"
         or evidence.get("headline_hash") != digest(a["title"])

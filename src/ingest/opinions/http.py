@@ -141,10 +141,9 @@ class Client:
                         )
                     data.extend(chunk)
                 fields = {k.lower(): v for k, v in resp.headers.items()}
-                if "x-robots-tag" in fields:
-                    fields["x-robots-tag"] = ", ".join(
-                        resp.headers.getall("x-robots-tag")
-                    )
+                for name in ("x-robots-tag", "x-archive-orig-x-robots-tag"):
+                    if name in fields:
+                        fields[name] = ", ".join(resp.headers.getall(name))
                 return Page(url, resp.status, bytes(data), fields)
         except (aiohttp.ClientError, TimeoutError, OSError) as exc:
             raise FetchError(type(exc).__name__, retry=True) from exc

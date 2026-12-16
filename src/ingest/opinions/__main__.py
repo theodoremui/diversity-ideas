@@ -90,6 +90,10 @@ def parser():
         help="import permitted archive clippings or local OCR from a JSON list",
     )
     clips.add_argument("manifest", type=Path)
+    captures = commands.add_parser(
+        "queue-web", help="queue reviewed Daily Emerald Wayback captures for resume"
+    )
+    captures.add_argument("urls", type=Path, help="one HTTPS replay URL per line")
     catalog_cmd = commands.add_parser(
         "catalog", help="index UCSD and UCR issue references from local DPLA metadata"
     )
@@ -145,6 +149,19 @@ def main(argv=None):
                 from .recovery import recover
 
                 recover(store, args.manifest)
+            elif args.action == "queue-web":
+                from .wayback import queue
+
+                site = SITES["uoregon"]
+                if gate(store, site) != "passed":
+                    raise ValueError(
+                        "Run a successful Oregon pilot before queuing captures"
+                    )
+                with store.change():
+                    for line in args.urls.read_text(encoding="utf-8").splitlines():
+                        if line.strip():
+                            queue(store, site, line.strip())
+                print("Run resume --school uoregon to retrieve the queued captures.")
             elif args.action == "catalog":
                 from .catalog import catalog
 

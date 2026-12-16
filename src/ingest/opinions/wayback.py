@@ -1,0 +1,513 @@
+"""Recover the missing Emerald layout from dated public Wayback captures.
+
+The archive and publisher have independent robots policies. Only the reviewed
+opinion indexes and dated article paths from this migration are eligible.
+"""
+
+import json
+import re
+from dataclasses import dataclass, replace
+from datetime import UTC, date, datetime
+from email.utils import parsedate_to_datetime
+from urllib.parse import urlsplit
+
+from bs4 import BeautifulSoup
+
+from . import emerald
+from .extract import (
+    PRINTED_NAME,
+    Excluded,
+    ParseError,
+    build_record,
+    clean,
+    individual_authors,
+    meta,
+    paragraphs_from,
+    source_check,
+    text,
+)
+from .http import FetchError, Page
+from .sites import Site, year_month_day
+from .store import LINK_NOFOLLOW, digest
+
+PREFIX = "https://web.archive.org/web/"
+INDEX = "web_index"
+LETTERS = "Letters to the Editor"
+PAPER = r"https?://(?:www\.)?dailyemerald\.com"
+CAPTURE = re.compile(re.escape(PREFIX) + r"(\d{14})/(" + PAPER + r"(/[^?#\s]*))")
+SUBJECT = re.compile(
+    r"^(?:letters?(?: to (?:the )?editor)?|guest (?:viewpoint|opinion|column)|"
+    r"editorial|open letter|opinion|op-ed)\s*[:|–-]",
+    re.IGNORECASE,
+)
+ARTICLE = re.compile(r"/201[234]/\d{2}/\d{2}/[a-zA-Z0-9_-]+/")
+LIST = re.compile(r"/section/opinion/(?:letters-to-the-editor/)?(?:page/\d+/)?")
+GENERIC = {"Emerald", "Daily Emerald", "Emerald Staff", "Emerald Media"}
+
+
+def unpack_url(url):
+    match = CAPTURE.fullmatch(url)
+    if not match or not (ARTICLE.fullmatch(match[3]) or LIST.fullmatch(match[3])):
+        raise ParseError("unexpected archived publisher or path")
+    try:
+        when = datetime.strptime(match[1], "%Y%m%d%H%M%S").replace(tzinfo=UTC)
+    except ValueError as exc:
+        raise ParseError("invalid capture timestamp") from exc
+    if ARTICLE.fullmatch(match[3]) and len(year_month_day(match[2])) != 10:
+        raise ParseError("invalid article permalink date")
+    return when, match[2], match[3]
+
+
+@dataclass(frozen=True)
+class ReplaySite(Site):
+    target: str = ""
+
+    def url(self, href, parent=""):
+        url = super().url(href, parent)
+        if url == self.base + "/robots.txt":
+            return url
+        try:
+            _, original, _ = unpack_url(url)
+        except ParseError:
+            return ""
+        # A closer snapshot may change the timestamp but not the publisher
+        # host, scheme, permalink or section.
+        return url if original == self.target else ""
+
+
+def host(site, capture):
+    if (
+        site.key != "uoregon"
+        or site.domain != "dailyemerald.com"
+        or site.access != "full"
+        or site.personal
+    ):
+        raise ParseError("web recovery unavailable for this publisher")
+    _, original, _ = unpack_url(capture)
+    return ReplaySite(
+        **{**vars(site), "domain": "web.archive.org", "delay": max(6, site.delay)},
+        target=original,
+    )
+
+
+def is_capture(row):
+    return row["kind"] == INDEX or (row["series"] or "").startswith(PREFIX)
+
+
+def queue(store, site, capture, *, parent="", section="", exclusion=""):
+    remote = host(site, capture)
+    _, original, path = unpack_url(capture)
+    if LIST.fullmatch(path):
+        store.enqueue(
+            remote,
+            capture,
+            kind=INDEX,
+            series=capture,
+            priority=5,
+            parent=parent,
+            section=LETTERS if "/letters-to-the-editor/" in path else "Opinion",
+        )
+    else:
+        store.enqueue(
+            site,
+            original,
+            parent=parent or capture,
+            section=section or "Archive",
+            series=capture,
+            priority=16,
+            exclusion=exclusion,
+        )
+        # An explicit catalogue timestamp is more precise than the time
+        # embedded in navigation links on a page archived on a different day.
+        if not parent:
+            store.db.execute(
+                """UPDATE urls SET series=? WHERE school=? AND url=? AND status='queued'
+                                   AND attempts=0 AND series LIKE ?""",
+                (capture, site.key, site.url(original), PREFIX + "%"),
+            )
+
+
+async def retrieve(client, site, row):
+    remote = host(site, row["series"])
+    original = remote.target
+    if (
+        row["kind"] == INDEX
+        and (row["series"] != row["url"] or not LIST.fullmatch(urlsplit(original).path))
+    ) or (
+        row["kind"] != INDEX
+        and (
+            row["kind"] != "article"
+            or site.url(original) != row["url"]
+            or not ARTICLE.fullmatch(urlsplit(original).path)
+        )
+    ):
+        raise ParseError("capture does not match queued URL")
+    delay = await client.policy(site, original)
+    if delay > remote.delay:
+        remote = replace(remote, delay=delay)
+    return await client.get(remote, row["series"])
+
+
+def document(site, row, page):
+    remote = host(site, row["series"])
+    when, original, path = unpack_url(page.url)
+    if (
+        remote.target != original
+        or page.status != 200
+        or any(not remote.url(url) for url in page.redirects)
+    ):
+        raise ParseError("wrong publisher replay")
+    try:
+        captured = parsedate_to_datetime(page.headers.get("memento-datetime", ""))
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ParseError("missing capture timestamp") from exc
+    if captured != when:
+        raise ParseError("capture clock mismatch")
+    soup = BeautifulSoup(page.body, "lxml", from_encoding="utf-8")
+    directives = Page(
+        original,
+        200,
+        b"",
+        {"x-robots-tag": page.headers.get("x-archive-orig-x-robots-tag", "")},
+    )
+    if any(p.forbids("noarchive", soup) for p in (page, directives)):
+        raise FetchError("archiving prohibited by page directives", code=200)
+    if row["kind"] == INDEX and any(
+        p.forbids("nofollow", soup) for p in (page, directives)
+    ):
+        raise FetchError("index marked nofollow", code=200)
+    return soup, when, original, path
+
+
+def listing(store, site, row, page, soup, path):
+    heading = text(soup.select_one("#content .archive-header .archive-title"))
+    valid = {LETTERS} if "/letters-to-the-editor/" in path else {"Community", "Opinion"}
+    if heading not in valid:
+        raise ParseError("unexpected archived Emerald section")
+    cards = soup.select("#content article")
+    if not cards:
+        raise ParseError("empty archived opinion index")
+    links = {}
+    for article in cards:
+        link = article.select_one(".entry-title a[href]")
+        if (
+            not link
+            or not text(link)
+            or not re.fullmatch(r"post-\d+", article.get("id", ""))
+        ):
+            raise ParseError("incomplete archived article card")
+        href = link["href"]
+        match = CAPTURE.fullmatch(href)
+        if not match:
+            raise ParseError("archived card has no publisher permalink")
+        title = text(link)
+        original = match[2]
+        url = site.url(original)
+        if url in links:
+            raise ParseError("repeated archived article card")
+        excluded = ""
+        if not ARTICLE.fullmatch(match[3]):
+            excluded = "outside reviewed archive layout"
+        elif "nofollow" in link.get("rel", []):
+            excluded = LINK_NOFOLLOW
+        elif re.match(
+            r"^(?:video|photos?|gallery|podcast|cartoon)\s*:", title, re.IGNORECASE
+        ):
+            excluded = "nonwritten format in archive index"
+        links[url] = {
+            "headline": digest(title),
+            "post": article["id"],
+            "excluded": excluded,
+        }
+        if not ARTICLE.fullmatch(match[3]):
+            store.enqueue(
+                site,
+                original,
+                parent=page.url,
+                section=heading,
+                priority=16,
+                exclusion=excluded,
+            )
+        else:
+            queue(
+                store, site, href, parent=page.url, section=heading, exclusion=excluded
+            )
+    store.note(
+        site.key,
+        "archive index",
+        page.url,
+        json.dumps(
+            {"heading": heading, "hash": digest(page.body), "entries": links},
+            sort_keys=True,
+        ),
+    )
+    store.db.execute(
+        "UPDATE urls SET status='done',reason=?,fingerprint=? WHERE id=?",
+        (f"{len(links)} archive cards", digest(json.dumps(sorted(links))), row["id"]),
+    )
+    return "done"
+
+
+def matched_section(store, site, row, article, title):
+    # The publisher's 'Community' heading is also used for general stories.
+    # Confirm the same post and title on the index and on the single page.
+    found = []
+    for (raw,) in store.db.execute(
+        """
+        SELECT n.detail FROM discoveries d JOIN notes n
+        ON n.url=d.parent AND n.school=d.school AND n.category='archive index'
+        WHERE d.school=? AND d.url=?""",
+        (site.key, row["url"]),
+    ):
+        index = json.loads(raw)
+        card = index["entries"].get(row["url"])
+        if (
+            card
+            and not card["excluded"]
+            and card["post"] == article.get("id")
+            and card["headline"] == digest(title)
+        ):
+            found.append(index["heading"])
+    return next((h for h in (LETTERS, "Opinion", "Community") if h in found), "")
+
+
+def original_day(box, original, when):
+    day = year_month_day(original)
+    if len(day) != 10:
+        raise ParseError("missing publication permalink")
+    issued = date.fromisoformat(day)
+    displayed = box if isinstance(box, str) else text(box)
+    match = re.search(
+        r"\bon (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), "
+        r"([A-Z][a-z]{2,8})\.? (\d\d?)(?:, (\d{4}))? at \d{1,2}:\d\d [ap]m\.?$",
+        displayed,
+    )
+    if (
+        not match
+        or issued.strftime("%A") != match[1]
+        or not issued.strftime("%B").startswith(match[2])
+        or issued.day != int(match[3])
+        or (match[4] and str(issued.year) != match[4])
+        or when.date() < issued
+    ):
+        raise ParseError("archived dateline disagrees with permalink or capture")
+    return {
+        "url": day,
+        "dateline": day,
+        "archive_dateline": displayed,
+        "capture": when.isoformat(),
+    }
+
+
+def credits(byline, paragraphs, flags):
+    names = individual_authors([byline]) if byline and byline not in GENERIC else []
+    notes = []
+    if len(paragraphs) > 1 and re.match(
+        r"^(?:Editor['’]s [Nn]ote:\s*If you would like to submit a letter|"
+        r"This guest viewpoint is authored by )",
+        paragraphs[-1],
+        re.IGNORECASE,
+    ):
+        notes.append(paragraphs.pop())
+        person = re.match(
+            rf"^This guest viewpoint is authored by ({PRINTED_NAME}), ", notes[0]
+        )
+        if person and not names:
+            flags.append("author_in_publisher_note")
+            names = [person[1]]
+    if not names and len(paragraphs) > 1:
+        names, evidence = emerald.letter_signatures(paragraphs, PRINTED_NAME)
+        flags.extend(evidence)
+    if not names and len(paragraphs) > 1:
+        last = paragraphs[-1]
+        signers = individual_authors([last])
+        if re.fullmatch(
+            r"(?:Respectfully|Sincerely|In solidarity|Toward Justice and in Solidarity),",
+            paragraphs[-2],
+            re.IGNORECASE,
+        ) and all(
+            re.fullmatch(PRINTED_NAME, n) and not emerald.POSITION.search(n)
+            for n in signers
+        ):
+            names = signers
+            flags.append("author_in_signature")
+    return names, notes
+
+
+def migrated_copy(store, site, row, title, evidence, paragraphs, page, retrieved):
+    """Match a moved article using the heading, slug and nearly identical prose.
+
+    The migrated feed sometimes shifts displayed dates by one day. Keep both
+    sets of evidence. Prefer the contemporary dateline only after verifying
+    the weekday, dated permalink and identity of the full text.
+    """
+    day = date.fromisoformat(evidence["dateline"])
+    slug = urlsplit(row["url"]).path.rstrip("/").split("/")[-1]
+    matches = []
+    for prior in store.db.execute(
+        """
+            SELECT id,url FROM articles WHERE school=? AND year=? AND
+            abs(julianday(published)-julianday(?))<=1""",
+        (site.key, day.year, day.isoformat()),
+    ):
+        if (
+            not site.is_article(prior["url"])
+            or urlsplit(prior["url"]).path.rstrip("/").split("/")[-1] != slug
+        ):
+            continue
+        other = store.article(prior["id"])
+        if title != other["title"] or not other["source_matches"]:
+            continue
+
+        def words(value):
+            return re.findall(r"\w+", value.casefold())
+
+        a, b = words(other["body"]), words(" ".join(paragraphs))
+        if len(a) < 20 or len(b) < 20:
+            continue
+
+        def phrases(seq):
+            return set(zip(*(seq[i:] for i in range(5))))
+
+        left, right = phrases(a), phrases(b)
+        if len(left & right) >= 0.85 * max(len(left), len(right)):
+            matches.append((prior["url"], other))
+    if len(matches) != 1:
+        return ""
+    url, other = matches[0]
+    original = json.loads(other["date_evidence"])
+    if original.get("archived_source") and original["archived_source"] != page.url:
+        raise ParseError("conflicting archive references on migrated article")
+    original.update(
+        archived_source=page.url,
+        archived_hash=digest(page.body),
+        archived_retrieval=retrieved,
+        archive_dateline=evidence["archive_dateline"],
+        capture=evidence["capture"],
+        archived_permalink=evidence["url"],
+    )
+    flags = set(other["review_flags"]) | {"archive_date_check"}
+    if other["published"] != day.isoformat():
+        original["migrated_day"] = other["published"]
+        if "dateline" in original:
+            original["migrated_dateline"] = original["dateline"]
+        original["dateline"] = other["published"] = day.isoformat()
+        other["date_source"] = "dateline"
+        flags.update(["conflicting_dates", "archived_dateline"])
+    other["review_flags"] = sorted(flags)
+    other["extraction_status"] = "review"
+    other["date_evidence"] = json.dumps(original, sort_keys=True, ensure_ascii=False)
+    store.save_article(other, url)
+    return store.save_article(other, row["url"])
+
+
+def check_dates(article, evidence):
+    flags = set(article["review_flags"])
+    migrated = "archive_date_check" in flags
+    recovered = article["extraction_method"] == "html:emerald-archive"
+    if not (
+        migrated or recovered or "web_archive" in flags or "archived_source" in evidence
+    ):
+        return
+    if (
+        article["institution"] != "uoregon"
+        or migrated == recovered
+        or recovered != ("web_archive" in flags)
+    ):
+        raise ValueError("inconsistent archive provenance")
+    capture = evidence.get("archived_source") if migrated else article["source_archive"]
+    when, original, _ = unpack_url(capture or "")
+    day = original_day(evidence.get("archive_dateline", ""), original, when)
+    if (
+        day["dateline"] != article["published"]
+        or evidence.get("capture") != day["capture"]
+        or evidence.get("archived_permalink" if migrated else "url")
+        != article["published"]
+        or (
+            migrated
+            and not re.fullmatch("[0-9a-f]{64}", evidence.get("archived_hash", ""))
+        )
+        or (
+            recovered
+            and (article["original_url"] != original or article["final_url"] != capture)
+        )
+    ):
+        raise ValueError("archived publication evidence mismatch")
+
+
+def save(store, site, row, page, retrieved):
+    soup, when, original, path = document(site, row, page)
+    if row["kind"] == INDEX:
+        return listing(store, site, row, page, soup, path)
+    if (
+        row["kind"] != "article"
+        or site.url(original) != row["url"]
+        or not ARTICLE.fullmatch(path)
+    ):
+        raise ParseError("capture does not match article")
+    if meta(soup, "og:url") not in {original, page.url}:
+        raise ParseError("canonical URL disagrees with capture")
+    articles = soup.select('#content article[id^="post-"]')
+    if len(articles) != 1:
+        raise ParseError("expected one archived article")
+    article = articles[0]
+    title = text(article.select_one(".entry-header .entry-title"))
+    box = article.select_one(".entry-header .author-box")
+    byline = text(box.select_one("a")) if box else ""
+    evidence = original_day(box, original, when)
+    labels = []
+    flags = ["web_archive"]
+    section = matched_section(store, site, row, article, title)
+    if section:
+        labels.append(section)
+        flags.append("archive_card_match")
+    explicit = SUBJECT.match(title)
+    signed = (
+        section == "Community"
+        and ":" in title
+        and byline
+        and byline not in GENERIC
+        and len(byline.split()) >= 2
+        and title.partition(":")[0].casefold() == byline.split()[-1].casefold()
+    )
+    body = article.select(".entry-content")
+    if len(body) != 1:
+        raise ParseError("missing archived article body")
+    source = "".join(clean(body[0].get_text()).split())
+    paragraphs = paragraphs_from(body, site, title)
+    if not source_check(source, paragraphs):
+        raise ParseError("archived paragraph order mismatch")
+    if alias := migrated_copy(
+        store, site, row, title, evidence, paragraphs, page, retrieved
+    ):
+        return alias
+    if section not in {LETTERS, "Opinion"} and not (explicit or signed):
+        raise Excluded("no independent opinion label on archived story")
+    if explicit:
+        labels.append(explicit[0][:-1].strip())
+    if signed:
+        flags.append("signed_column")
+    authors, notes = credits(byline, paragraphs, flags)
+    a = build_record(
+        site,
+        original=original,
+        canonical=row["url"],
+        final=page.url,
+        title=title,
+        subtitle=None,
+        byline=byline,
+        authors=authors,
+        paragraphs=paragraphs,
+        section=section or labels[0],
+        subsection="Columns" if signed else "",
+        labels=list(dict.fromkeys(labels)),
+        evidence=evidence,
+        flags=flags,
+        method="html:emerald-archive",
+        archive=page.url,
+        retrieved=retrieved,
+        source_hash=digest(page.body),
+        source_matches=True,
+        publisher_notes=notes,
+    )
+    return store.save_article(a, row["url"])
