@@ -20,6 +20,7 @@ from .store import digest
 PLACEMENT = "Guardian print placement"
 PROOF = "print_opinion_page"
 TITLE_ONLY = "print_headline_only"
+TEXT_ONLY = "print_text_only"
 CONTINUATION = "print_continuation"
 LATER_WEB_DATE = "print_precedes_web_date"
 
@@ -51,6 +52,10 @@ class Placement:
     continuation_page: int = 0
     continuation_shingles: int = 0
     web_day: str = ""
+    other_page_max: int | None = None
+    continuation_heading: str = ""
+    continuation_top: float = 0
+    continuation_size: float = 0
 
     def verify(self, db, article, desk):
         """A label from print must identify the same piece in the same issue."""
@@ -95,11 +100,47 @@ class Placement:
             or year_month_day(article["canonical_url"]) != published
             or article["published"] != published
             or digest(title) != self.title_sha256
-            or len(title) < 12
             or desk not in {"Uncategorized", "Lifestyle", "News"}
         ):
             raise ParseError("inconsistent Guardian web and print evidence")
-        if self.continuation_page or self.continuation_shingles:
+        if self.other_page_max is not None:
+            # Very short headlines can also occur within other articles.
+            # Require a dominant match to the actual prose across the issue.
+            if not (
+                0 < len(title) < 12
+                and desk == "Uncategorized"
+                and not self.web_day
+                and not self.prominent_title
+                and self.type_size >= 30
+                and max(200, self.web_shingles * 0.60)
+                <= self.matching_shingles
+                <= self.web_shingles
+                and 0 <= self.other_page_max < self.matching_shingles / 3
+            ):
+                raise ParseError("weak Guardian prose-only evidence")
+        elif len(title) < 12:
+            raise ParseError("short Guardian headline needs an issue-wide text check")
+        if self.continuation_heading or self.continuation_size or self.continuation_top:
+            # A split across two adjacent Opinion pages can leave neither
+            # page with a majority. Require substantial independent overlap
+            # on both and a running section heading on the second page.
+            if not (
+                desk == "Uncategorized"
+                and not self.web_day
+                and self.prominent_title
+                and self.type_size >= 30
+                and len(tokens(article["title"])) >= 3
+                and self.continuation_page == self.page + 1
+                and self.continuation_heading == self.heading
+                and 0 <= self.continuation_top < 0.1
+                and 8 <= self.continuation_size <= 180
+                and max(100, self.web_shingles / 3)
+                <= min(self.matching_shingles, self.continuation_shingles)
+                and max(self.matching_shingles, self.continuation_shingles)
+                < self.web_shingles * 0.5
+            ):
+                raise ParseError("weak Guardian facing-page evidence")
+        elif self.continuation_page or self.continuation_shingles:
             # A jump can end in a different desk's pages. Only the opening
             # can establish the section. Require a majority match on the
             # later page by itself, without adding possibly overlapping hits.
@@ -152,6 +193,8 @@ def match_page(
     continuation_page=0,
     continuation_words=(),
     web_day="",
+    other_page_max=None,
+    continuation_header=("", 0, 0),
 ):
     """Compare a heading and seven-word sequences in memory, without storing a scan.
 
@@ -159,7 +202,7 @@ def match_page(
     A title-only match is possible if the HTML is still in the retrieval queue.
     """
     key = "".join(tokens(title))
-    if not key or key not in "".join(words):
+    if not key or (other_page_max is None and key not in "".join(words)):
         return None
     spans = shingles(tokens(body))
     return Placement(
@@ -179,6 +222,8 @@ def match_page(
         continuation_page,
         len(spans & shingles(continuation_words)) if continuation_words else 0,
         web_day,
+        other_page_max,
+        *continuation_header,
     )
 
 
@@ -226,6 +271,8 @@ def from_print(store, site, row, page, retrieved, *, placement=None):
     flags = set(a["review_flags"]) | {PROOF}
     if not placement.web_shingles:
         flags.add(TITLE_ONLY)
+    if placement.other_page_max is not None:
+        flags.add(TEXT_ONLY)
     if placement.continuation_page:
         flags.add(CONTINUATION)
     if placement.web_day:
@@ -257,6 +304,7 @@ def validate_placement(db, article):
         or article["subsection"] != "Opinion"
         or article["source_hash"] != note["web_source_hash"]
         or (TITLE_ONLY in article["review_flags"]) != (proof.web_shingles == 0)
+        or (TEXT_ONLY in article["review_flags"]) != (proof.other_page_max is not None)
         or (CONTINUATION in article["review_flags"]) != bool(proof.continuation_page)
         or (LATER_WEB_DATE in article["review_flags"]) != bool(proof.web_day)
     ):

@@ -361,14 +361,22 @@ These dates do not determine article dates or count toward article totals.
 For the Guardian, compare a newspaper page with its corresponding issue
 when a web label is missing or inconsistent. The comparison looks for an
 Opinion heading in the top tenth of the page and a unique matching headline.
-If prose is available at comparison time, require at least 30 shared
-seven-word sequences and at least half of the distinct web sequences.
+The usual text check requires 30 shared seven-word sequences and at least
+half of the distinct web sequences. For a title under 12 normalized
+characters the headline cannot establish a match. The flag `print_text_only`
+requires the same issue date, an uncategorized page, a large Opinion heading,
+at least 200 sequences and 60% overlap. Every other page in the issue
+must match less than a third as many sequences.
 For an uncategorized article that continues on a later page, the opening
 must have a prominent matching title of at least 20 normalized characters,
 an Opinion heading of at least 30 points, and at least 30 sequences covering
 20% of the web text. The later page must independently match at least half
-of the web sequences. The counts are never added. Both page numbers are
-retained for records flagged `print_continuation`.
+of the web sequences. Two consecutive Opinion pages can split the article
+more evenly. That case requires a prominent matching headline of at least
+three words, the same publication day, the second page's running Opinion
+header, and at least 100 sequences covering one third of the web article on
+each page. The counts are never added. Both page numbers are retained for
+records flagged `print_continuation`.
 The issue and publication dates must agree except for a verified next-day
 web posting. That case requires an uncategorized page, an independently
 dated web address, a prominent title of at least 20 normalized characters,

@@ -274,3 +274,99 @@ def test_print_recognition_does_not_override_desks_or_stale_copies(tmp_path):
         stage(store, page, conflict=True)
         with pytest.raises(ParseError, match="unverified"):
             from_print(store, SITE, row, page, CHECKED)
+
+
+def test_short_title_uses_a_dominant_prose_match_and_no_assumed_headline(tmp_path):
+    from src.ingest.opinions.print_sections import TEXT_ONLY, validate_placement
+
+    title = "Open Late"
+    text = " ".join(f"token{i}" for i in range(360))
+    proof = match_page(
+        issue=ISSUE,
+        document=ISSUE + "/_1.pdf",
+        document_sha256=digest("source"),
+        checked=CHECKED,
+        day=DATE,
+        page=4,
+        heading="opinion",
+        top_fraction=0.05,
+        type_size=44,
+        words=tokens(text)[:270],
+        large_words=[],
+        title=title,
+        body=text,
+        other_page_max=33,
+    )
+    assert proof.matching_shingles == 264 and proof.web_shingles == 354
+    page = web_page("Uncategorized")
+    page.body = page.body.replace(TEXT.encode(), text.encode()).replace(
+        TITLE.encode(), title.encode()
+    )
+    with Store(tmp_path) as store:
+        row = stage(store, page)
+        for ch in (
+            {"other_page_max": None},
+            {"other_page_max": 88},
+            {"matching_shingles": 199},
+            {"prominent_title": True},
+            {"type_size": 12},
+            {"web_day": DATE},
+        ):
+            with pytest.raises(ParseError), store.change():
+                from_print(
+                    store, SITE, row, page, CHECKED, placement=replace(proof, **ch)
+                )
+        with store.change():
+            a = from_print(store, SITE, row, page, CHECKED, placement=proof)
+        validate_placement(store.db, a)
+        assert TEXT_ONLY in a["review_flags"] and a["body"] == text
+        a["review_flags"].remove(TEXT_ONLY)
+        with pytest.raises(ValueError):
+            validate_placement(store.db, a)
+
+
+def test_split_prose_needs_matching_headers_on_adjacent_pages(tmp_path):
+    title = "Our Shared Space"
+    text = " ".join(f"token{i}" for i in range(600))
+    words = tokens(text)
+    proof = match_page(
+        issue=ISSUE,
+        document=ISSUE + "/_1.pdf",
+        document_sha256=digest("source"),
+        checked=CHECKED,
+        day=DATE,
+        page=4,
+        heading="opinion",
+        top_fraction=0.04,
+        type_size=44,
+        words=tokens(title) + words[:240],
+        large_words=tokens(title),
+        title=title,
+        body=text,
+        continuation_page=5,
+        continuation_words=words[320:],
+        continuation_header=("opinion", 0.04, 10),
+    )
+    assert proof.matching_shingles == 234 and proof.continuation_shingles == 274
+    page = web_page("Uncategorized")
+    page.body = page.body.replace(TEXT.encode(), text.encode()).replace(
+        TITLE.encode(), title.encode()
+    )
+    with Store(tmp_path) as store:
+        row = stage(store, page)
+        for ch in (
+            {"continuation_heading": "news"},
+            {"continuation_top": 0.20},
+            {"continuation_size": 6},
+            {"continuation_page": 8},
+            {"prominent_title": False},
+            {"continuation_shingles": 192},
+            {"matching_shingles": 83},
+        ):
+            with pytest.raises(ParseError, match="weak"), store.change():
+                from_print(
+                    store, SITE, row, page, CHECKED, placement=replace(proof, **ch)
+                )
+        with store.change():
+            a = from_print(store, SITE, row, page, CHECKED, placement=proof)
+        assert CONTINUATION in a["review_flags"] and a["body"] == text
