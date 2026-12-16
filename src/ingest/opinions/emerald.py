@@ -1,6 +1,52 @@
-"""Printed credits in Daily Emerald letters published under the house account."""
+"""Printed credits and signed genres in the Daily Emerald."""
 
 import re
+
+
+def signed_opinion(title, byline, authors, name_pattern):
+    """Match the surname rubric in Opinion without guessing a writer."""
+    heading, _, subject = title.partition(": ")
+    return bool(
+        subject
+        and byline
+        and authors == [byline]
+        and re.fullmatch(name_pattern, byline)
+        and not re.search(
+            r"\b(?:Emerald|Guest|News|Board|Team|Opinion|Staff|Editorial|Media|Desk|Submissions)\b",
+            byline,
+        )
+        and heading.casefold().replace("’", "'")
+        == byline.split()[-1].casefold().replace("’", "'")
+    )
+
+
+def student_mailbag(title, paragraphs, name_pattern):
+    """A mailbag may bundle several short letters, each ending with a signature."""
+    if not title.startswith("Mailbag: ") or len(paragraphs) < 2:
+        return []
+    names = []
+    for i, p in enumerate(paragraphs):
+        if "— " not in p:
+            continue
+        prose, _, credit = p.rpartition("— ")
+        match = re.fullmatch(
+            rf"({name_pattern}), (?:undergraduate )?student(?: and [a-z ]{{3,32}})?",
+            credit,
+        )
+        if match and not POSITION.search(match[1]):
+            preceding = prose.strip() if prose else paragraphs[i - 1] if i else ""
+            if (
+                not preceding.endswith((".", "!", "?"))
+                or len(preceding.split()) < 4
+                or re.search(r"— [^—]{2,70}, (?:undergraduate )?student\b", prose)
+            ):
+                return []
+            names.append(match[1])
+        elif not prose or len(credit.split()) < 12 and "," in credit:
+            return []
+        if i == len(paragraphs) - 1 and match and len(set(names)) == len(names):
+            return names
+    return []
 
 
 def weekend_column(title, byline, paragraphs):

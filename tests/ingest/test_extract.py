@@ -2862,3 +2862,51 @@ def test_identify_texan_group_signatures_without_counting_usernames():
         "Mia Park",
     ]
     assert "possible_syndication" in flags
+
+
+def test_emerald_byline_genre_preserves_section_and_later_specific_desk():
+    from src.ingest.opinions.extract import merge_sections
+
+    a = signed_page("uoregon", "O’Neill: A campus garden", [], "Pat O'Neill")
+    assert a["genre"] == "column" and "signed_column" in a["review_flags"]
+    assert a["section"] == "Opinion" and a["subsection"] is None
+    merge_sections(SITES["uoregon"], a, [])
+    assert a["genre"] == "column"
+    merge_sections(SITES["uoregon"], a, ["Letters to the Editor"])
+    assert a["genre"] == "letter"
+    assert a["byline"] == "Pat O'Neill" and a["section"] == "Opinion"
+    assert (
+        signed_page("uoregon", "Lee: A garden", [], "Pat Chang")["genre"] == "opinion"
+    )
+    assert (
+        signed_page("uoregon", "Lee: An open letter", [], "Pat Lee")["genre"]
+        == "open_letter"
+    )
+    assert (
+        signed_page("uoregon", "Emerald: A garden", [], "Daily Emerald")["genre"]
+        == "opinion"
+    )
+
+
+def test_emerald_student_signatures_in_a_migrated_mailbag():
+    lines = [
+        "The neighborhood could use a garden. — Kim Lee, student",
+        "Another view",
+        "I would prefer a sheltered bus stop.",
+        "— Jo Clark, undergraduate student",
+    ]
+    a = signed_page("uoregon", "Mailbag: Our neighborhood", lines, "Daily Emerald")
+    assert a["byline"] == "Daily Emerald"
+    assert a["authors"] == ["Kim Lee", "Jo Clark"] and a["author_type"] == "student"
+    assert a["paragraphs"][-4:] == lines and a["genre"] == "letter"
+    for credited in [
+        lines + ["And one more thing."],
+        ["— Dana Moe, resident", *lines],
+        [*lines[:3], "— Jo Clark"],
+    ]:
+        partial = signed_page(
+            "uoregon", "Mailbag: Our neighborhood", credited, "Daily Emerald"
+        )
+        assert "student_signatures" not in partial["review_flags"]
+    named = signed_page("uoregon", "Mailbag: Our neighborhood", lines, "Other Writer")
+    assert named["authors"] == ["Other Writer"]

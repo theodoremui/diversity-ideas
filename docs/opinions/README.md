@@ -238,6 +238,12 @@ If migration left only a house account, the credited name printed with the
 archived dateline can supply the author. The original line is retained in
 `date_evidence`, and `author_in_archived_byline` marks that source. This
 rule leaves named authors and the current byline intact.
+In the general Opinion section, the standardized genre becomes a column
+when a headline begins with the bylined writer's surname and a colon.
+This requires one named writer. Existing labels such as letters, op-eds
+and satire take precedence. In Mailbag compilations posted by the house
+account, a closing dash followed by a name and explicit student role can
+identify the contributor. Compilations stay together as published.
 The quality table counts an older Emerald timestamp pattern under
 `fixed_import_time`. Both machine-readable publication fields show 22:00 UTC
 on many pages through 2018. The flag alone leaves the date unchanged.

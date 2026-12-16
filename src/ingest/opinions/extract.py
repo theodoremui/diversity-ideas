@@ -1416,6 +1416,39 @@ def named_guest(byline, paragraphs):
     return []
 
 
+def signed_emerald_genre(record):
+    """Refine the standardized genre without changing the newspaper's labels."""
+    if not record.get("source_matches"):
+        return
+    flags = set(record["review_flags"])
+    title, byline, names = record["title"], record["byline"], record["authors"]
+    if (
+        record["genre"] == "opinion"
+        and (record["subsection"] or record["section"]) == "Opinion"
+        and emerald.signed_opinion(title, byline, names, PRINTED_NAME)
+    ):
+        record["genre"] = "column"
+        flags.add("signed_column")
+    elif (
+        record["genre"] in {"opinion", "letter"}
+        and byline == "Daily Emerald"
+        and (
+            signers := emerald.student_mailbag(
+                title, record["paragraphs"], PRINTED_NAME
+            )
+        )
+        and names in ([], [byline], signers)
+    ):
+        record["genre"] = "letter"
+        record["authors"] = signers
+        record["author_type"] = "student"
+        flags.update(["author_in_signature", "student_signatures"])
+    else:
+        return
+    record["review_flags"] = sorted(flags)
+    record["extraction_status"] = "review"
+
+
 def merge_sections(site, record, sections):
     """Use later discovery from a more specific category without another GET."""
     valid_labels = set(site.sections.values()) | set(site.api_categories.values())
@@ -1453,6 +1486,8 @@ def merge_sections(site, record, sections):
         record.get("publisher_notes", ()),
         record["review_flags"],
     )
+    if site.key == "uoregon":
+        signed_emerald_genre(record)
 
 
 def source_check(source, paragraphs):
@@ -3059,7 +3094,7 @@ def build_record(
         if signers:
             authors = signers
             flags.extend(evidence_flags)
-    return {
+    record = {
         "article_id": digest(site.key + "\0" + canonical),
         "institution": site.key,
         "college": site.college,
@@ -3107,6 +3142,9 @@ def build_record(
         "rights_notice": rights or None,
         "duplicate_group": None,
     }
+    if site.key == "uoregon":
+        signed_emerald_genre(record)
+    return record
 
 
 def signed_emerald_column(caption, byline, labels, reviewed=False):
