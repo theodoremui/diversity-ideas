@@ -1190,6 +1190,57 @@ EMERALD_NAMED = (
     r"(?:, (an? [^,]{2,100}))?," + EMERALD_CONTACT
 )
 EMERALD_DIVIDER = re.compile(r"[—–-]{3,}")
+EMERALD_MARK = re.compile(r"@@(?:(?!@@).){1,300}@@")
+EMERALD_EMBED = re.compile(
+    r"\[(?:soundcloud url=[“”\"]https?://api\.soundcloud\.com/tracks/\d+"
+    r"|odephotoshelter id=[“”\"][A-Za-z0-9]+)[”″\"]\]"
+)
+
+
+def emerald_annotations(paragraphs, flags):
+    """Isolate printed copy-desk annotations on the migrated Emerald site.
+
+    Work on source-checked paragraphs. Never pair delimiters across paragraphs
+    or join partial words. Keep the original annotations in publisher notes.
+    """
+    prose, notes = [], []
+    for p in paragraphs:
+        if EMERALD_EMBED.fullmatch(p):
+            notes.append(p)
+            flags.append("embedded_media_code")
+            continue
+        if "@@" not in p:
+            prose.append(p)
+            continue
+        # One link occupies an entire paragraph and lacks its final '@'.
+        if re.fullmatch(r"@@https?://[^\s@]+@", p):
+            notes.append(p)
+            flags.append("copy_desk_annotations")
+            continue
+        marks = list(EMERALD_MARK.finditer(p))
+        remainder = EMERALD_MARK.sub("", p)
+        if (
+            not marks
+            or "@@" in remainder
+            or any(
+                p[m.start() - 1 : m.start()].isalnum()
+                and p[m.end() : m.end() + 1].isalnum()
+                for m in marks
+            )
+        ):
+            flags.append("unresolved_annotation")
+            prose.append(p)
+            continue
+        flags.append("copy_desk_annotations")
+        notes.extend(m[0] for m in marks)
+        # A trailing sequence of source citations can leave only its commas.
+        if len(marks) > 1:
+            remainder = re.sub(r"(?<=[.!?])(?:\s*,){2,}\s*$", "", remainder)
+        if re.search(r" @@.{1,300}?@@[.,;:!?]", p):
+            remainder = re.sub(r" (?=[.,;:!?](?:\s|$))", "", remainder)
+        if line := clean(remainder):
+            prose.append(line)
+    return prose, notes
 
 
 def emerald_authors(notices):
@@ -2105,6 +2156,10 @@ def build_record(
             paragraphs = corrected
         if any(re.search(r"Ä‚|Â |Ã[\u00a0-\u00bf]|[\x80-\x9f]", p) for p in paragraphs):
             flags.append("encoding")
+    published, date_source = publication(site, evidence, flags)
+    if site.key == "uoregon" and source_matches and "2011" <= published < "2015":
+        paragraphs, notes = emerald_annotations(paragraphs, flags)
+        publisher_notes = [*notes, *publisher_notes]
     body = "\n\n".join(paragraphs)
     words = len(body.split())
     if words < 5 or len(body) < 30 or clean(body) == clean(title):
@@ -2115,7 +2170,6 @@ def build_record(
         re.IGNORECASE,
     ):
         raise ParseError("restricted or incomplete body")
-    published, date_source = publication(site, evidence, flags)
     if (
         site.key == "swarthmore"
         and set(flags) & {"addressed_to_community", "reply_and_letter_permalink"}

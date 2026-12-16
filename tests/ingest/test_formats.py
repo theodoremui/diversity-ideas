@@ -255,3 +255,61 @@ def test_old_cartoon_attachment_with_publisher_prefix():
         )
         == 2
     )
+
+
+def test_emerald_copy_notes_and_source_markers_stay_out_of_prose():
+    open_line = "Our campus needs tomatoes @@checked@@. We could plant them here."
+    refs = "@@https://example.org/a@@, @@https://example.org/b@@, @@checked@@"
+    notes = "@@copy note one@@@@copy note two@@"
+    content = (
+        f"<p>{open_line}</p><p>Our neighbors agree. {refs}</p>"
+        f"<p>{notes}</p><p>@@https://example.org/c@</p>"
+        "<p>[soundcloud url=”http://api.soundcloud.com/tracks/123″]</p>"
+        "<p>[odephotoshelter id=”G123”]</p>"
+    )
+    page = article(
+        "uoregon",
+        contents=content,
+        date_tag='<meta property="article:published_time" content="2012-04-17">',
+    )
+    a = extract(SITES["uoregon"], page)
+    assert a["paragraphs"] == [
+        "Our campus needs tomatoes. We could plant them here.",
+        "Our neighbors agree.",
+    ]
+    assert a["source_matches"] and "copy_desk_annotations" in a["review_flags"]
+    assert "embedded_media_code" in a["review_flags"]
+    assert a["publisher_notes"][:4] == ["@@checked@@", *refs.split(", ")]
+    assert len(a["publisher_notes"]) == 9
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "The title @@unclosed at the start.",
+        "The garden@@possible@@ers can come at noon.",
+        "This note ends here @@",
+        "A@@" + ("a" * 301) + "@@ address.",
+    ],
+)
+def test_emerald_unpaired_or_ambiguous_delimiters_preserve_text(line):
+    page = article(
+        "uoregon",
+        contents=f"<p>{line}</p>" + CONTENT,
+        date_tag='<meta property="article:published_time" content="2011-04-17">',
+    )
+    a = extract(SITES["uoregon"], page)
+    assert line in a["paragraphs"] and "unresolved_annotation" in a["review_flags"]
+
+
+@pytest.mark.parametrize("key,year", [("ucsd", 2012), ("uoregon", 2018)])
+def test_copy_note_rules_confined_to_the_emerald_migration(key, year):
+    page = article(
+        key,
+        contents="<p>Handle @@example@@ with care.</p>" + CONTENT,
+        date_tag=f'<meta property="article:published_time" content="{year}-04-17">',
+    )
+    a = extract(SITES[key], page)
+    assert (
+        "@@example@@" in a["body"] and "copy_desk_annotations" not in a["review_flags"]
+    )

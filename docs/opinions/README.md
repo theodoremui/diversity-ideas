@@ -128,6 +128,12 @@ links now resolve to unrelated baseball photographs from 2022 or 2024.
 Those pages remain unresolved unless the publisher identifies the work as
 a cartoon without written commentary.
 
+In 2011–2014 Emerald pages, paired `@@` markers contain copy edits or
+source citations. The marked spans and standalone audio or gallery codes
+are preserved in `publisher_notes` after checking the original paragraphs
+against the source. Ambiguous boundaries remain in the body for review.
+Exclude `publisher_notes` when analyzing authors' prose.
+
 UC San Diego's [Editorials](https://ucsdguardian.org/category/editorials/) and
 [Op-Ed](https://ucsdguardian.org/category/op-ed/) archives contain material
 outside the main Opinion category. The collection also checks the separate
