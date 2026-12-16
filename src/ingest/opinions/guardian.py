@@ -439,7 +439,7 @@ def letter(store, site, row, page, retrieved):
     else:
         combined = combine(site, a, intro, evidence["source"], retrieved)
     paragraphs = combined["paragraphs"]
-    if not guardian_letter_authors(paragraphs)[0] and not any(
+    if not guardian_letter_authors(paragraphs, a["published"])[0] and not any(
         re.match(r"^[—–-]\s*\S", p.lstrip("\u00ad")) for p in a["paragraphs"][-4:]
     ):
         raise ParseError("letter salutation without confirmed signature")

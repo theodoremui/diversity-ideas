@@ -9,7 +9,7 @@ from test_supplements import submit
 
 from src.ingest.opinions import guardian
 from src.ingest.opinions.checks import check_frontier, integrity
-from src.ingest.opinions.extract import ParseError
+from src.ingest.opinions.extract import ParseError, guardian_letter_authors
 from src.ingest.opinions.http import Page
 from src.ingest.opinions.sites import SITES
 from src.ingest.opinions.store import Store, digest
@@ -233,6 +233,34 @@ def test_matching_post_clocks_do_not_overwrite_the_printed_issue_date(tmp_path):
         assert "conflicting_dates" in a["review_flags"]
         assert json.loads(a["date_evidence"])["url"] == "2012-04-17"
         integrity(a)
+
+
+@pytest.mark.parametrize(
+    "ending,student",
+    [
+        (["We can do this. —Mo Lee Sophomore, Garden College"], True),
+        (["Mo Lee", "3rd year UCSD Student"], True),
+        (["Mo Lee", "Revelle College", "Class of 2014", "San Diego, CA"], True),
+        (["—Mo Lee,", "Alumnus, ‘98"], False),
+        (["—Mo Lee, Esq. Alumnus ‘98"], False),
+        (["— Mo Lee (D-San Diego)", "Assembly Majority Leader"], False),
+    ],
+)
+def test_printed_correspondent_credits(ending, student):
+    assert guardian_letter_authors(["Dear Editor,", LEAD, *ending], "2012-04-17") == (
+        ["Mo Lee"],
+        student,
+    )
+
+
+def test_do_not_assume_a_quotation_or_alumni_credit_is_a_current_student():
+    for ending in [
+        ["We can do this. —Mo Lee"],
+        ["Mo Lee", "Revelle College", "Class of 2004", "San Diego, CA"],
+    ]:
+        assert guardian_letter_authors(
+            ["Dear Editor,", LEAD, *ending], "2012-04-17"
+        ) == ([], False)
 
 
 @pytest.mark.parametrize("problem", ["clock", "signature", "overlap"])

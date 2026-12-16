@@ -649,7 +649,7 @@ GUARDIAN_GREETING = re.compile(
 )
 
 
-def guardian_letter_authors(paragraphs):
+def guardian_letter_authors(paragraphs, published=""):
     """Find the signatures of one or more letters printed on the same page."""
     if not paragraphs or not GUARDIAN_GREETING.match(paragraphs[0]):
         return [], False
@@ -663,9 +663,18 @@ def guardian_letter_authors(paragraphs):
             line = "Sincerely, " + line
         match = re.fullmatch(
             rf"(?:[—–-]\s*|(?:Yours sincerely|Sincerely),\s+)({PRINTED_NAME}?)"
-            r"(?:,? ((?:Freshman|Sophomore|Junior|Senior|Graduate student|PhD student)\b.*))?",
+            r"(?:,? ((?:Freshman|Sophomore|Junior|Senior|Graduate student|PhD student)\b.*)"
+            r"|, Esq\. Alumn(?:us|a) [‘’']\d{2}| \([DR]-[A-Z][\w -]+\)|,)?",
             line,
         )
+        if not match and i == len(paragraphs) - 1:
+            # Some letters lost only the break before the final signature.
+            # Require a printed role to avoid treating a quotation as a name.
+            match = re.search(
+                rf"[.!?][”’]?\s+[—–-]\s*({PRINTED_NAME}?),? "
+                r"((?:Freshman|Sophomore|Junior|Senior), [\w’' -]{2,50} College)$",
+                line,
+            )
         if not match:
             continue
         names.append(match[1])
@@ -673,6 +682,22 @@ def guardian_letter_authors(paragraphs):
         if STUDENT_BIO.match(role) or re.match(r"^PhD student\b", role):
             students += 1
     letters = sum(bool(GUARDIAN_GREETING.match(p)) for p in paragraphs)
+    if not names and letters == 1 and len(paragraphs) >= 3:
+        name, role = paragraphs[-2:]
+        if re.fullmatch(PRINTED_NAME, name) and re.fullmatch(
+            rf"(?:{STUDY_YEAR})(?: UCSD Student)?", role, re.IGNORECASE
+        ):
+            return [name], True
+        if (
+            len(paragraphs) >= 5
+            and published
+            and re.fullmatch(PRINTED_NAME, paragraphs[-4])
+            and re.fullmatch(r"[\w’' -]+ College", paragraphs[-3])
+            and (grad := re.fullmatch(r"Class of (\d{4})", paragraphs[-2]))
+            and 0 <= int(grad[1]) - int(published[:4]) <= 5
+            and re.fullmatch(r"[A-Z][\w -]+, [A-Z]{2}", paragraphs[-1])
+        ):
+            return [paragraphs[-4]], True
     return unique(names), bool(names) and students == len(names) == letters
 
 
@@ -2408,12 +2433,13 @@ def build_record(
             ):
                 authors = names
                 flags.append("author_in_signature")
+    published, date_source = publication(site, evidence, flags)
     if (
         site.key == "ucsd"
         and source_matches
-        and (not byline or byline == "Guardian Staff")
+        and (not byline or byline in {"Guardian Staff", "Guest Writer"})
     ):
-        signers, students = guardian_letter_authors(paragraphs)
+        signers, students = guardian_letter_authors(paragraphs, published)
         if not signers:
             signers, students = guardian_editorial_reply(paragraphs, title)
         if signers:
@@ -2460,7 +2486,6 @@ def build_record(
             paragraphs = corrected
         if any(re.search(r"Ä‚|Â |Ã[\u00a0-\u00bf]|[\x80-\x9f]", p) for p in paragraphs):
             flags.append("encoding")
-    published, date_source = publication(site, evidence, flags)
     if site.key == "uoregon" and source_matches and "2011" <= published < "2015":
         paragraphs, notes = emerald_annotations(paragraphs, flags)
         publisher_notes = [*notes, *publisher_notes]
