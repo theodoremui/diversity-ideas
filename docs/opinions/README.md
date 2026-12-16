@@ -58,6 +58,13 @@ describes how to reproduce them. The research archive and comparison tables are 
   confirms 15, including all three. For legacy links the archive also recognizes
   the paper's own dated Senior Issue notice if the year agrees with the URL.
   Separate notes preserve the notice and a flag records this evidence.
+* A section with no pagination controls can be checked against a category
+  record linked by the publisher. The name, identifier, URL and total must
+  match the previously recorded set of distinct article links. This confirms
+  five small listings at Swarthmore, UC San Diego and UT Austin. Two Santa
+  Barbara sections also appear in its broader opinion index. Their category
+  totals remain unconfirmed after an access challenge. Davis's advice page
+  also lacks an independent total.
 * A populated month can still have gaps. A zero requires separate evidence before
   it is marked verified empty. A publisher API confirmation requires a complete
   category index, independent discovery, no conflicting inventory evidence

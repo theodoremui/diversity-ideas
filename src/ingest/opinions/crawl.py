@@ -12,6 +12,7 @@ from .discover import (
     aggie_edition,
     archive_queries,
     archive_query_url,
+    confirm_category_total,
     discover,
     editorial_index_url,
     letter_index_url,
@@ -495,6 +496,8 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
             return "done"
         if row["kind"] == "category_identity":
             return check_news_category(store, site, row, page)
+        if row["kind"] == "category_count":
+            return confirm_category_total(store, site, row, page)
         if row["kind"] == "category_audit":
             return check_categories(store, site, row, page, retrieved)
         result = discover(site, page, row, start)
@@ -599,6 +602,21 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
             )
         if result.terminal == "no pagination evidence" or result.next_exclusion:
             store.note(site.key, "pagination", row["url"], result.terminal)
+        if (
+            result.category_url
+            and row["kind"] == "listing"
+            and result.terminal == "no pagination evidence"
+        ):
+            store.enqueue(
+                site,
+                result.category_url,
+                kind="category_count",
+                series=row["url"],
+                parent=row["url"],
+                section=row["section"],
+                priority=3,
+                refresh=True,
+            )
         if result.expected is not None and not result.next_url:
             distinct = search_article_count(db, site.key, row["series"])
             if distinct != result.expected:

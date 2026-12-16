@@ -298,3 +298,85 @@ def test_by_preposition_is_not_a_credit_in_a_column():
     page = sample("ucsd", "<p>By Late Spring</p>" + CONTENT, "Opinion")
     a = extract(SITES["ucsd"], page)
     assert not a["authors"] and a["paragraphs"][0] == "By Late Spring"
+
+
+def test_single_listing_requires_publisher_count_and_identity(tmp_path):
+    site = SITES["ucsd"]
+    path = "/category/letters-to-the-editor/"
+    index = site.url(path)
+    link = site.url("/2018/04/17/garden/")
+    endpoint = site.url("/wp-json/wp/v2/categories/8091")
+    markup = f'''<head><link rel="alternate" type="application/json" href="{endpoint}"></head>
+    <article><h2><a class="homeheadline" href="{link}">Our garden</a></h2></article>'''
+    with Store(tmp_path) as s:
+        seed(s, site, 2010, 2026)
+        assert (
+            process_page(
+                s,
+                site,
+                s.lookup(site.key, index),
+                Page(index, 200, markup.encode(), {}),
+                2010,
+                2026,
+            )
+            == "done"
+        )
+        job = s.lookup(site.key, endpoint)
+        assert job["status"] == "queued" and job["kind"] == "category_count"
+
+        def submit_count(**changes):
+            data = {
+                "id": 8091,
+                "count": 1,
+                "link": index,
+                "name": "Letters to the Editor",
+                "taxonomy": "category",
+            }
+            data.update(changes)
+            return process_page(
+                s,
+                site,
+                job,
+                Page(endpoint, 200, json.dumps(data).encode(), {}),
+                2010,
+                2026,
+            )
+
+        for bad in (
+            {"count": 2},
+            {"count": True},
+            {"link": site.base},
+            {"name": "Sports"},
+            {"id": 12},
+            {"taxonomy": "tag"},
+        ):
+            with pytest.raises(ParseError):
+                submit_count(**bad)
+        assert s.lookup(site.key, index)["reason"].endswith("no pagination evidence")
+        assert submit_count() == "done"
+        assert s.lookup(site.key, index)["reason"].endswith("matches the listing (1)")
+        assert not s.db.execute(
+            "SELECT 1 FROM notes WHERE category='pagination' AND url=?", (index,)
+        ).fetchone()
+        assert s.lookup(site.key, link)["status"] == "queued"
+
+
+@pytest.mark.parametrize(
+    "rel,url",
+    [
+        ("alternate nofollow", "/wp-json/wp/v2/categories/8"),
+        ("alternate", "/wp-json/wp/v2/posts/8"),
+        ("alternate", "https://other.invalid/wp-json/wp/v2/categories/8"),
+    ],
+)
+def test_uncorroborated_category_endpoints_do_not_resolve_pagination(rel, url):
+    from src.ingest.opinions.discover import listing
+
+    site = SITES["ucsd"]
+    markup = f'''<head><link rel="{rel}" type="application/json" href="{url}"></head>
+    <article><h2><a class="homeheadline" href="/2018/04/17/garden/">Our garden</a></h2></article>'''
+    series = "/category/opinion/"
+    found = listing(
+        site, Page(site.url(series), 200, markup.encode(), {}), series, 1, "Opinion"
+    )
+    assert not found.category_url and found.terminal == "no pagination evidence"

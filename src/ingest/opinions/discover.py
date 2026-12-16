@@ -37,6 +37,7 @@ class Listing:
     inspected: int = 0
     expected: int | None = None
     next_page: int | None = None
+    category_url: str = ""
 
     def fingerprint(self, site, page):
         return digest(
@@ -244,7 +245,85 @@ def listing(site: Site, page: Page, series: str, index: int, label: str):
             result.terminal = "last linked page"
         else:
             result.terminal = "no pagination evidence"
+            if (
+                index == 1
+                and site.access == "full"
+                and site.layout in {"sno", "wordpress"}
+            ):
+                # Only follow the category record the publisher links from
+                # this section. Some publishers disallow query parameters.
+                endpoints = {
+                    site.url(l["href"], page.url)
+                    for l in soup.select(
+                        'link[rel~="alternate"][type="application/json"][href]'
+                    )
+                    if not nofollow(l)
+                }
+                if len(endpoints) == 1:
+                    url = endpoints.pop()
+                    if re.fullmatch(
+                        re.escape(site.base) + r"/wp-json/wp/v2/categories/\d+", url
+                    ):
+                        result.category_url = url
     return result
+
+
+def confirm_category_total(store, site, row, page):
+    """A one-page listing needs independent evidence of its full length."""
+    parent = store.lookup(site.key, row["series"])
+    try:
+        category = json.loads(page.body)
+    except (ValueError, TypeError) as exc:
+        raise ParseError("unreadable category total") from exc
+    if (
+        site.access != "full"
+        or page.forbids("noarchive")
+        or not parent
+        or parent["kind"] != "listing"
+        or parent["page"] != 1
+        or parent["status"] != "done"
+        or not parent["reason"].endswith("no pagination evidence")
+        or page.url != row["url"]
+        or not isinstance(category, dict)
+        or type(category.get("id")) is not int
+        or page.url != site.base + f"/wp-json/wp/v2/categories/{category['id']}"
+        or category.get("taxonomy") != "category"
+        or category.get("link") != parent["url"]
+        or not isinstance(category.get("name"), str)
+        or unescape(category["name"]).casefold() != parent["section"].casefold()
+        or type(category.get("count")) is not int
+        or category["count"] < 1
+    ):
+        raise ParseError("category total does not identify the original section")
+    links = store.db.execute(
+        """SELECT DISTINCT d.url FROM discoveries d JOIN urls u USING(school,url)
+           WHERE d.school=? AND d.parent=? AND u.kind='article' ORDER BY d.url""",
+        (site.key, parent["final_url"] or parent["url"]),
+    ).fetchall()
+    if (
+        len(links) != category["count"]
+        or digest("\n".join(t[0] for t in links)) != parent["fingerprint"]
+    ):
+        raise ParseError("category total disagrees with the current listing")
+    reason = f"publisher category total matches the listing ({len(links)})"
+    store.db.execute(
+        "UPDATE urls SET reason=replace(reason,'no pagination evidence',?) WHERE id=?",
+        (reason, parent["id"]),
+    )
+    store.db.execute(
+        "DELETE FROM notes WHERE school=? AND url=? AND category='pagination' AND detail='no pagination evidence'",
+        (site.key, parent["url"]),
+    )
+    store.note(
+        site.key,
+        "category count",
+        parent["url"],
+        f"{reason}. {page.url} SHA-256 {digest(page.body)}",
+    )
+    store.db.execute(
+        "UPDATE urls SET status='done',reason=? WHERE id=?", (reason, row["id"])
+    )
+    return "done"
 
 
 def wordpress(site, page, index):
