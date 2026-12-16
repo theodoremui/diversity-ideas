@@ -19,6 +19,7 @@ from .store import digest
 PLACEMENT = "Guardian print placement"
 PROOF = "print_opinion_page"
 TITLE_ONLY = "print_headline_only"
+CONTINUATION = "print_continuation"
 
 
 def tokens(value):
@@ -45,6 +46,8 @@ class Placement:
     web_shingles: int
     matching_shingles: int
     prominent_title: bool
+    continuation_page: int = 0
+    continuation_shingles: int = 0
 
     def verify(self, db, article, desk):
         """A label from print must identify the same piece in the same issue."""
@@ -80,7 +83,25 @@ class Placement:
             or desk not in {"Uncategorized", "Lifestyle", "News"}
         ):
             raise ParseError("inconsistent Guardian web and print evidence")
-        if self.web_shingles:
+        if self.continuation_page or self.continuation_shingles:
+            # A jump can end in a different desk's pages. Only the opening
+            # can establish the section. Require a majority match on the
+            # later page by itself, without adding possibly overlapping hits.
+            if not (
+                desk == "Uncategorized"
+                and self.prominent_title
+                and self.type_size >= 30
+                and len(title) >= 20
+                and self.continuation_page > self.page
+                and max(30, self.web_shingles * 0.20)
+                <= self.matching_shingles
+                < self.web_shingles * 0.5
+                and self.web_shingles * 0.5
+                <= self.continuation_shingles
+                <= self.web_shingles
+            ):
+                raise ParseError("weak Guardian print continuation match")
+        elif self.web_shingles:
             if not max(
                 30, self.web_shingles * 0.5
             ) <= self.matching_shingles <= self.web_shingles or (
@@ -112,6 +133,8 @@ def match_page(
     large_words,
     title,
     body="",
+    continuation_page=0,
+    continuation_words=(),
 ):
     """Compare a heading and seven-word sequences in memory, without storing a scan.
 
@@ -136,6 +159,8 @@ def match_page(
         len(spans),
         len(spans & shingles(words)) if spans else 0,
         key in "".join(large_words),
+        continuation_page,
+        len(spans & shingles(continuation_words)) if continuation_words else 0,
     )
 
 
@@ -183,6 +208,8 @@ def from_print(store, site, row, page, retrieved, *, placement=None):
     flags = set(a["review_flags"]) | {PROOF}
     if not placement.web_shingles:
         flags.add(TITLE_ONLY)
+    if placement.continuation_page:
+        flags.add(CONTINUATION)
     a.update(
         section=desk,
         subsection="Opinion",
@@ -210,5 +237,6 @@ def validate_placement(db, article):
         or article["subsection"] != "Opinion"
         or article["source_hash"] != note["web_source_hash"]
         or (TITLE_ONLY in article["review_flags"]) != (proof.web_shingles == 0)
+        or (CONTINUATION in article["review_flags"]) != bool(proof.continuation_page)
     ):
         raise ValueError("Inconsistent print placement evidence")

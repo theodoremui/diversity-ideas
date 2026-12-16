@@ -11,6 +11,7 @@ from src.ingest.opinions.checks import duplicate_index, integrity
 from src.ingest.opinions.crawl import process_page
 from src.ingest.opinions.extract import Excluded, ParseError
 from src.ingest.opinions.print_sections import (
+    CONTINUATION,
     PLACEMENT,
     PROOF,
     TITLE_ONLY,
@@ -157,6 +158,52 @@ def test_shorter_three_word_heading_needs_matching_display_type(tmp_path):
         with store.change():
             a = from_print(store, SITE, row, page, CHECKED, placement=proof)
         assert a["title"] == title and TITLE_ONLY in a["review_flags"]
+
+
+def test_print_jump_needs_an_opinion_opening_and_a_substantial_later_match(tmp_path):
+    text = " ".join(f"word{i}" for i in range(160))
+    words = tokens(text)
+    proof = match_page(
+        issue=ISSUE,
+        document=ISSUE + "/_1.pdf",
+        document_sha256=digest("file"),
+        checked=CHECKED,
+        day=DATE,
+        page=4,
+        heading="opinion",
+        top_fraction=0.03,
+        type_size=52,
+        words=tokens(TITLE) + words[:52],
+        large_words=tokens(TITLE),
+        title=TITLE,
+        body=text,
+        continuation_page=10,
+        continuation_words=words[52:],
+    )
+    assert proof.matching_shingles == 46 and proof.continuation_shingles == 102
+    page = web_page("Uncategorized")
+    page.body = page.body.replace(TEXT.encode(), text.encode())
+    with Store(tmp_path) as store:
+        row = stage(store, page)
+        for change in (
+            {"prominent_title": False},
+            {"continuation_page": 4},
+            {"continuation_shingles": 50},
+            {"matching_shingles": 10},
+            {"continuation_shingles": 155},
+        ):
+            with pytest.raises(ParseError, match="weak"), store.change():
+                from_print(
+                    store, SITE, row, page, CHECKED, placement=replace(proof, **change)
+                )
+        with store.change():
+            a = from_print(store, SITE, row, page, CHECKED, placement=proof)
+        assert a["body"] == text and CONTINUATION in a["review_flags"]
+        assert (
+            process_page(store, SITE, row, page, 2010, 2026, retrieved=CHECKED)
+            == "accepted"
+        )
+        duplicate_index(store)
 
 
 def test_print_recognition_does_not_override_desks_or_stale_copies(tmp_path):

@@ -262,6 +262,21 @@ and the blog. Named signatures can add a second editor to the list of
 authors. The printed byline stays unchanged. The archive retains social
 media prompts and office contact lines in the publisher notes.
 
+For letters under the Daily Emerald account, the entire closing block must
+pair each signer with a printed role or affiliation. A separate endorsement
+list does not establish authorship. Names stay in reading order, with
+`repeated_signature` when a name appears under several roles. A student
+classification requires explicit student roles for all signers.
+
+## Guest pieces and author roles
+
+The genre records the paper's label. For instance, a Guest Opinion responding
+to a letter is a guest essay. A guest essay can also have a student author.
+When biographies supply the evidence, each contributor must have a matching
+student biography for the whole piece to receive the student label. A shared
+surname alone cannot identify a contributor. Missing or mixed evidence leaves
+the role unknown unless the paper supplies another applicable credit.
+
 ## Penn and Dartmouth search checks
 
 The main Penn Opinion listing jumps from September 2011 to June 2009.
@@ -320,6 +335,12 @@ when a web label is missing or inconsistent. The comparison looks for an
 Opinion heading in the top tenth of the page and a unique matching headline.
 If prose is available at comparison time, require at least 30 shared
 seven-word sequences and at least half of the distinct web sequences.
+For an uncategorized article that continues on a later page, the opening
+must have a prominent matching title of at least 20 normalized characters,
+an Opinion heading of at least 30 points, and at least 30 sequences covering
+20% of the web text. The later page must independently match at least half
+of the web sequences. The counts are never added. Both page numbers are
+retained for records flagged `print_continuation`.
 Headline-only matches require a large Opinion heading, four words and
 24 normalized letters or digits. A title that also matches in display type
 of at least 14 points can qualify with three words and 20 letters or digits.
