@@ -268,6 +268,15 @@ list does not establish authorship. Names stay in reading order, with
 `repeated_signature` when a name appears under several roles. A student
 classification requires explicit student roles for all signers.
 
+The Oregon archive also has pieces missing their original desk labels.
+The standalone heading “Letter:” must have a matching letter permalink and
+at least 100 words. “This Week in Thumbs” must contain both of its recurring
+subheadings. Weekend columns require either the printed name and opening
+or the matching surname heading and recurring sign-off. Those patterns
+also appear in the paper's Opinion index. In each case `section` retains
+the original archive label. A desk account stays in the byline when the
+page gives no personal credit.
+
 ## Guest pieces and author roles
 
 The genre records the paper's label. For instance, a Guest Opinion responding

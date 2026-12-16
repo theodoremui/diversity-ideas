@@ -2,6 +2,23 @@
 
 import re
 
+
+def weekend_column(title, byline, paragraphs):
+    """The recurring opening and sign-off also occur in the Opinion index."""
+    if not paragraphs or not title.startswith(("Kirk: ", "Over the weekend: ")):
+        return False
+    if byline == "Emily Kirk":
+        return paragraphs[0].startswith("Over the weekend, I ")
+    if byline != "Daily Emerald" or not title.startswith("Kirk: "):
+        return False
+    return bool(
+        re.search(
+            r"(?:when we find out|we[’']ll see) what happens over the (?:next )?weekend\.$",
+            paragraphs[-1],
+        )
+    )
+
+
 # A title such as "Student Body President" also looks like a capitalized name.
 # Rely on an explicit affiliation and parse the entire closing block.
 POSITION = re.compile(

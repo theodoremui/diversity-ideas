@@ -593,6 +593,46 @@ def test_emerald_named_series_requires_a_reference_to_the_next_installment():
     assert a["genre"] == "column" and "archived_opinion_series" in a["review_flags"]
 
 
+def test_emerald_archive_series_need_their_distinctive_structure():
+    def read(title, body, byline="Daily Emerald", section="archives"):
+        return recover(sample("uoregon", body, section, title, byline), "uoregon")
+
+    thumbs = "This Week in Thumbs: Spring"
+    panels = "<p>Thumbs up</p>" + CONTENT + "<p>THUMBS DOWN</p>" + CONTENT
+    assert read(thumbs, panels)["genre"] == "column"
+    with pytest.raises(Excluded):
+        read(thumbs, "<p>Thumbs up</p>" + CONTENT)
+    with pytest.raises(Excluded):
+        read(thumbs, panels, section="Sports")
+    title = "Kirk: Spring planting"
+    lead = "<p>Over the weekend, I started a garden.</p>" + CONTENT
+    assert read(title, lead, "Emily Kirk")["genre"] == "column"
+    with pytest.raises(Excluded):
+        read(title, lead, "Someone Else")
+    with pytest.raises(Excluded):
+        read(title, lead)
+    closing = (
+        CONTENT + "<p>We can decide when we find out what happens over the weekend.</p>"
+    )
+    a = read(title, closing)
+    assert a["section"] == "archives" and a["authors"] == ["Daily Emerald"]
+    assert "archived_opinion_series" in a["review_flags"]
+    with pytest.raises(Excluded):
+        read("Other: Spring planting", closing)
+
+
+def test_emerald_standalone_letter_label_requires_a_matching_url_and_prose():
+    page = sample("uoregon", CONTENT * 6, "archives", "Letter:", "Daily Emerald")
+    with pytest.raises(Excluded):
+        recover(page, "uoregon")
+    url = SITES["uoregon"].url("/12345/archives/letter-2/")
+    a = recover(replace(page, url=url), "uoregon")
+    assert a["genre"] == "letter" and a["section"] == "archives"
+    stub = sample("uoregon", CONTENT, "archives", "Letter:", "Daily Emerald")
+    with pytest.raises(Excluded):
+        recover(replace(stub, url=url), "uoregon")
+
+
 def test_emerald_migrated_editor_letter_and_two_signers():
     page = sample(
         "uoregon",

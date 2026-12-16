@@ -2077,6 +2077,21 @@ def emerald_archive_genre(site, soup, title, byline, labels, canonical):
         return "Letter from the Editor", "editor_named_in_headline"
     if title.startswith("Take a Minute:") and "the next Take a Minute" in body:
         return "Columns", "archived_opinion_series"
+    if "archives" in desks:
+        if (
+            title == "Letter:"
+            and re.search(r"/archives/letter(?:-\d+)?/?$", canonical)
+            and len(body.split()) >= 100
+        ):
+            return "Letters to the Editor", "classified_by_headline"
+        if title.startswith(("This Week in Thumbs:", "Kirk: ", "Over the weekend: ")):
+            lines = paragraphs_from([copy(node)], site, title)
+            if title.startswith("This Week in Thumbs:"):
+                headings = [p.casefold() for p in lines]
+                if "thumbs up" in headings and "thumbs down" in headings:
+                    return "Columns", "archived_opinion_series"
+            elif emerald.weekend_column(title, byline, lines):
+                return "Columns", "archived_opinion_series"
     if EMERALD_BOARD.fullmatch(text(node.select_one("p > em:first-child"))):
         return "Editorials", "signed_by_editorial_board"
     if "editorial board" in body.casefold():
