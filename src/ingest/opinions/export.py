@@ -26,7 +26,7 @@ from .checks import (
 )
 from .reports import write_reports
 from .sites import CONFIG, CONFIG_HASH, SITES
-from .store import Store, checksum, digest, space, unpack
+from .store import Store, checksum, digest, space, stamp, unpack
 
 S = pa.string()
 I = pa.int64()
@@ -318,6 +318,42 @@ def publish(root, stage, manifest):
     return location
 
 
+def publisher_notices(store):
+    """Expose known use limits on the backup alongside the private data."""
+    notices = {}
+    for key, site in SITES.items():
+        entry = {"collection_mode": site.access}
+        if site.terms:
+            entry["terms"] = site.terms
+        if site.reason:
+            entry["collection_limit"] = site.reason
+        if site.personal:
+            entry["personal_use_only"] = True
+        directives = []
+        for row in store.db.execute(
+            """SELECT host,checked,text FROM robots WHERE host IN (?,?)
+               AND status=200 AND instr(lower(text),'no ai model training on our content')>0
+               ORDER BY host""",
+            (
+                site.domain,
+                site.domain.removeprefix("www.")
+                if site.domain.startswith("www.")
+                else "www." + site.domain,
+            ),
+        ):
+            directives.append(
+                {
+                    "source": f"https://{row['host']}/robots.txt",
+                    "checked": stamp(row["checked"]),
+                    "robots_sha256": digest(row["text"]),
+                }
+            )
+        if directives:
+            entry["no_ai_model_training"] = directives
+        notices[key] = entry
+    return notices
+
+
 def materialize(store, stage):
     check_frontier(store)
     groups, pairs = duplicate_index(store)
@@ -374,6 +410,7 @@ def materialize(store, stage):
         "articles": total,
         "historical_only": fallback,
         "institutions": list(SITES),
+        "publisher_notices": publisher_notices(store),
         "url_counts": counts,
         "tables": {**table_sizes, "duplicates": len(pairs), "audit": reviewed},
         "audit": {

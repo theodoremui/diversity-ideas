@@ -147,6 +147,13 @@ including repeated links in the old files.
 
 ## Access review in December 2026
 
+The article files are private research material. [Cornell](https://www.cornellsun.com/robots.txt),
+[Dartmouth](https://www.thedartmouth.com/robots.txt) and
+[Penn](https://www.thedp.com/robots.txt) expressly prohibit AI model training
+on their content. The snapshot manifest records these notices and the
+applicable collection limits. An unlisted restriction does not grant reuse
+rights. Penn also limits downloads to personal use.
+
 | Paper | Source and finding |
 | --- | --- |
 | Brown | [Publisher terms](https://legacy.browndailyherald.com/page/terms) require permission for automated collection. The [Brown library](https://cds.lib.brown.edu/cds-project/brown-daily-herald-digital-archive) describes selected issues. The repository requested verification. Only the existing inventory was used. |

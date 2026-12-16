@@ -306,3 +306,25 @@ def test_length_comparison_accounts_for_subtitle_and_notices():
     a["body"] = "b" * 5000
     compare_length(a, 2300)
     assert a["review_flags"] == ["longer_than_legacy"]
+
+
+def test_private_manifest_carries_use_notices_without_copying_directives(populated):
+    from src.ingest.opinions.store import digest, stamp
+
+    raw = "User-agent: *\nAllow: /\n# Policy: no AI model training on our content, and other restrictions"
+    host = SITES["cornell"].domain
+    with populated.change() as db:
+        db.execute("INSERT INTO robots VALUES(?,?,200,?,'')", (host, 1234567890, raw))
+    notice = validate(populated)["publisher_notices"]
+    assert notice["cornell"]["no_ai_model_training"] == [
+        {
+            "source": f"https://{host}/robots.txt",
+            "checked": stamp(1234567890),
+            "robots_sha256": digest(raw),
+        }
+    ]
+    assert "no_ai_model_training" not in notice["ucsd"]
+    assert notice["upenn"]["personal_use_only"] is True
+    assert notice["princeton"]["collection_mode"] == "inventory"
+    assert notice["stanford"]["collection_mode"] == "metadata"
+    assert notice["stanford"]["terms"] == SITES["stanford"].terms

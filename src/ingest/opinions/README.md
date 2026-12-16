@@ -4,6 +4,9 @@ Run from the repository root. All private output lives in the ignored directory
 `data/archive/opinions_2010_2026/`. The collector leaves the original Parquets, LFS
 pointers and Experiment 1 in place. It uses direct HTTP, deterministic parsers
 and local tools. No API key, paid service or model is needed.
+Keep the files private. Check `publisher_notices` in the snapshot manifest
+before any reuse. Cornell, Dartmouth and Penn prohibit AI model training.
+Penn limits downloads to personal use.
 
 ```sh
 uv sync --frozen --group dev
