@@ -330,18 +330,30 @@ def test_replay_observes_both_robots_and_uses_one_budget(db, block):
         ("Editorial: Evening buses", "Editorial Board"),
     ],
 )
-def test_migrated_records_need_matching_text_not_merely_a_shared_slug(
-    db, overlap, headline, writer
+@pytest.mark.parametrize("changed_slug", [False, True])
+def test_migrated_records_require_matching_text(
+    db, overlap, headline, writer, changed_slug
 ):
     from src.ingest.opinions.extract import build_record
     from src.ingest.opinions.store import digest, stamp
 
     current = SITE.base + "/777/opinion/campus-transit/"
+    if changed_slug:
+        current = current.replace("campus-transit", "late-buses")
     paragraphs = [
         "Many of us take the bus home from campus at night.",
         "The last run should leave after the library closes.",
     ]
-    if not overlap:
+    end = ""
+    if changed_slug:
+        closing = (
+            "Many students live across town and cannot reach their apartments after "
+            "the library shuts its doors. The city already runs evening service on "
+            "weekends and could extend the trial to the rest of the week."
+        )
+        end = f"<p>{closing}</p>"
+        paragraphs.append(closing if overlap else closing.replace("Many", "Three"))
+    elif not overlap:
         paragraphs[1] = (
             "The new route goes to a different town and skips most of our city."
         )
@@ -373,12 +385,17 @@ def test_migrated_records_need_matching_text_not_merely_a_shared_slug(
         db.enqueue(SITE, current)
         db.save_article(a, current)
     process(db, index(headline))
-    outcome = process(db, article(headline, writer))
+    outcome = process(db, article(headline, writer, end=end))
     after = record(db)
     if overlap:
         assert outcome == "duplicate"
         assert after["canonical_url"] == current and after["published"] == "2013-01-24"
         data = json.loads(after["date_evidence"])
+        if changed_slug:
+            assert "changed_archive_slug" in after["review_flags"]
+            tampered = dict(data, archived_words_hash="0" * 64)
+            with pytest.raises(ValueError, match="word sequence"):
+                integrity({**after, "date_evidence": json.dumps(tampered)})
         assert data["migrated_day"] == "2013-01-23"
         assert (
             data["migrated_dateline"] == "January 23, 2013"
@@ -587,3 +604,89 @@ def test_standalone_signature_requires_publisher_letter_card(db, signature, name
     a = record(db)
     assert a["authors"] == names
     assert ("standalone_letter_signature" in a["review_flags"]) == bool(names)
+
+
+@pytest.mark.parametrize("emphasis", [True, False])
+def test_credited_guest_commentary_keeps_a_separate_student_credit(db, emphasis):
+    page = article("Guest Viewpoint: Evening service")
+    lead = "This guest commentary was submitted by University of Oregon math student Jo Lee."
+    call = "If you have a guest viewpoint on transit, email your submission to Emerald Opinion Editor Tom Chen."
+    opening = f"<p><em>{lead}</em></p>" if emphasis else f"<p>{lead}</p>"
+    page.body = page.body.replace(b"<p>Many", opening.encode() + b"<p>Many").replace(
+        b"closes.</p>", f"closes.</p><p><em>{call}</em></p>".encode()
+    )
+    assert process(db, page) == "accepted"
+    a = record(db)
+    assert a["byline"] == "Emerald"
+    if emphasis:
+        assert a["authors"] == ["Jo Lee"] and a["author_type"] == "student"
+        assert a["publisher_notes"] == [lead, call]
+        assert lead not in a["body"] and call not in a["body"]
+    else:
+        assert not a["authors"] and lead in a["body"] and call in a["body"]
+
+
+def test_submission_requires_matching_heading_role_and_signature():
+    title = "UO Adjunct Instructor Jo Lee on evening transit"
+    paragraphs = [
+        "I write about roads.",
+        "The service is scarce.",
+        "***",
+        "Jo Lee is an adjunct instructor in the English department.",
+    ]
+    credit = "Posted by Emerald Submissions on Friday, May 3 at 6:35 pm."
+    assert wayback.submission_bio(title, paragraphs, credit) == "Jo Lee"
+    assert not wayback.submission_bio(
+        title.replace("Jo Lee", "Jay Lee"), paragraphs, credit
+    )
+    assert not wayback.submission_bio(
+        title, paragraphs, credit.replace("Submissions", "Staff")
+    )
+    assert not wayback.submission_bio(title, paragraphs[1:], credit)
+
+
+def test_verified_category_listing_requires_category_and_post(db):
+    title = "Extending service"
+    page = document(
+        LIST + "column/",
+        f"""<h1 class="page-title">Category Archives: <span>Column</span></h1>
+        <div id="post-12" class="post category-column category-opinion">
+        <h2 class="entry-title"><a href="{CAP}">{title}</a></h2></div>""",
+    )
+    with pytest.raises(ParseError, match="outside requested category"):
+        process(
+            db,
+            replace(
+                page, body=page.body.replace(b"category-opinion", b"category-news")
+            ),
+        )
+    assert process(db, page) == "done"
+    with pytest.raises(Excluded):
+        process(db, article(title, "Kim Lee", id="post-14"))
+    assert process(db, article(title, "Kim Lee")) == "accepted"
+    a = record(db)
+    assert a["section"] == "Column" and a["genre"] == "column"
+    assert a["authors"] == ["Kim Lee"]
+
+
+def test_embedded_navigation_requires_a_complete_related_link_block(db):
+    panel = f"""<div class="well well-small pull-left"><ul class="nav nav-list">
+    <li class="nav-header">Related</li>
+    <li class="infobox-link"><a href="{LIST}" rel="category tag">Opinion</a></li>
+    <li class="infobox-link"><a href="{BASE}{PUBLISHER}/tag/bus/" rel="tag">Transit</a></li>
+    </ul></div>"""
+    p = article(end="<p>Follow Jo Lee on Twitter @example</p>")
+    p.body = p.body.replace(b"<p>Many", panel.encode() + b"<p>Many")
+    with pytest.raises(ParseError, match="unrecognized text"):
+        process(
+            db,
+            replace(
+                p, body=p.body.replace(b"</ul>", b"<li>Actual argument.</li></ul>")
+            ),
+        )
+    assert process(db, p) == "accepted"
+    a = record(db)
+    assert a["paragraphs"][0].startswith("Many of us")
+    assert "Transit" not in a["body"] and "Related" not in a["body"]
+    assert a["publisher_notes"] == ["Follow Jo Lee on Twitter @example"]
+    assert "archived_navigation_removed" in a["review_flags"]

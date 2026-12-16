@@ -214,7 +214,10 @@ uses the [Wayback index](https://archive.org/help/wayback_api.php) and the
 [archived letters desk](https://web.archive.org/web/20130404234301/http://dailyemerald.com/section/opinion/letters-to-the-editor/).
 The contemporary site sometimes labeled the opinion URL “Community” and
 mixed other desks into those pages. A Community card alone cannot establish
-opinion status. The collector checks for an explicit genre, a match under
+opinion status. In the older category layout, the heading, the card's
+Opinion category and the requested subcategory must agree. These pages
+include dedicated indexes for columns, editorials, letters and Shallot.
+In the later layout the collector checks for an explicit genre, a match under
 Letters or Opinion, or a column with the same post ID, headline and signed
 surname. On matched Community pages the paper also identifies guest writers
 in explicit credits. An institutional position requires an Emerald byline,
@@ -223,7 +226,12 @@ language in the article. The author type remains unknown unless the source
 identifies the board. The collector compares the visible weekday, month and day to the dated
 permalink. When a newer edition has moved, a matching title and slug,
 a date within one day and at least 85% shared five-word sequences in both
-versions link the old URL to one article. Any conflicting migrated date
+versions link the old URL to one article. When the slug has changed, the
+same title and publication window must be accompanied by at least 50 words
+matching in full and in order after case and punctuation normalization.
+The archive retains the word sequence hash with the date evidence.
+Category links in an embedded Related panel are removed only when the
+panel contains no additional prose. Any conflicting migrated date
 stays in the evidence alongside the verified earlier edition and a review flag.
 If migration left only a house account, the credited name printed with the
 archived dateline can supply the author. The original line is retained in

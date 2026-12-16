@@ -23,6 +23,7 @@ from .extract import (
     individual_authors,
     merge_sections,
     paragraphs_from,
+    separate_notices,
     source_check,
     text,
 )
@@ -41,7 +42,17 @@ SUBJECT = re.compile(
     re.IGNORECASE,
 )
 ARTICLE = re.compile(r"/201[234]/\d{2}/\d{2}/[a-zA-Z0-9_-]+/?")
-LIST = re.compile(r"/section/opinion/(?:letters-to-the-editor/)?(?:page/\d+/)?")
+DESKS = {
+    "letters-to-the-editor": LETTERS,
+    "column": "Column",
+    "editorial": "Editorial",
+    "shallot": "Shallot",
+    "top-10-opinion": "Top 10",
+    "this-day-in-university-history-opinion": "This Day in University History",
+}
+LIST = re.compile(
+    r"/section/opinion/(?:(?P<desk>" + "|".join(DESKS) + r")/)?(?:page/\d+/)?"
+)
 GENERIC = {
     "Emerald",
     "Daily Emerald",
@@ -54,6 +65,10 @@ GENERIC = {
 GUEST_CREDIT = re.compile(
     rf"^(?:Editor['’]s [Nn]ote: )?This guest viewpoint is authored by "
     rf"(?:(freshman|sophomore|junior|senior) )?({PRINTED_NAME}), "
+)
+STUDENT_COMMENTARY = re.compile(
+    rf"This guest commentary was submitted by University of Oregon "
+    rf"(?:[\w-]+ )?student ({PRINTED_NAME})\."
 )
 
 
@@ -109,7 +124,7 @@ def is_capture(row):
 def queue(store, site, capture, *, parent="", section="", exclusion=""):
     remote = host(site, capture)
     _, original, path = unpack_url(capture)
-    if LIST.fullmatch(path):
+    if index := LIST.fullmatch(path):
         store.enqueue(
             remote,
             capture,
@@ -117,7 +132,7 @@ def queue(store, site, capture, *, parent="", section="", exclusion=""):
             series=capture,
             priority=5,
             parent=parent,
-            section=LETTERS if "/letters-to-the-editor/" in path else "Opinion",
+            section=DESKS.get(index["desk"], "Opinion"),
         )
     else:
         store.enqueue(
@@ -195,15 +210,33 @@ def document(site, row, page):
 
 
 def listing(store, site, row, page, soup, path):
-    heading = text(soup.select_one("#content .archive-header .archive-title"))
-    valid = {LETTERS} if "/letters-to-the-editor/" in path else {"Community", "Opinion"}
+    desk = LIST.fullmatch(path)["desk"]
+    valid = {DESKS[desk]} if desk else {"Community", "Opinion"}
+    legacy = soup.select_one("#content > h1.page-title")
+    if legacy:
+        heading = text(legacy.select_one("span"))
+        if text(legacy) != "Category Archives: " + heading:
+            raise ParseError("unexpected archived category label")
+        cards = soup.select("#content > div.post")
+    else:
+        heading = text(soup.select_one("#content .archive-header .archive-title"))
+        cards = soup.select("#content article")
     if heading not in valid:
         raise ParseError("unexpected archived Emerald section")
-    cards = soup.select("#content article")
     if not cards:
         raise ParseError("empty archived opinion index")
     links = {}
     for article in cards:
+        subjects = []
+        if legacy:
+            categories = {
+                c.removeprefix("category-")
+                for c in article.get("class", [])
+                if c.startswith("category-")
+            }
+            if "opinion" not in categories or (desk and desk not in categories):
+                raise ParseError("archived card outside requested category")
+            subjects = [v for k, v in DESKS.items() if k in categories]
         link = article.select_one(".entry-title a[href]")
         if (
             not link
@@ -233,6 +266,7 @@ def listing(store, site, row, page, soup, path):
             "headline": digest(title),
             "post": article["id"],
             "excluded": excluded,
+            "subjects": subjects,
         }
         if not ARTICLE.fullmatch(match[3]):
             store.enqueue(
@@ -263,7 +297,7 @@ def listing(store, site, row, page, soup, path):
     return "done"
 
 
-def matched_section(store, site, row, article, title):
+def matched_labels(store, site, row, article, title):
     # The publisher's 'Community' heading is also used for general stories.
     # Confirm the same post and title on the index and on the single page.
     found = []
@@ -282,8 +316,12 @@ def matched_section(store, site, row, article, title):
             and card["post"] == article.get("id")
             and card["headline"] == digest(title)
         ):
-            found.append(index["heading"])
-    return next((h for h in (LETTERS, "Opinion", "Community") if h in found), "")
+            found.extend([index["heading"], *card.get("subjects", [])])
+    return [h for h in (*DESKS.values(), "Opinion", "Community") if h in found]
+
+
+def matched_section(store, site, row, article, title):
+    return next(iter(matched_labels(store, site, row, article, title)), "")
 
 
 def original_day(box, original, when):
@@ -455,6 +493,28 @@ def community_format(section, title, byline, paragraphs, flags):
 def credits(byline, paragraphs, flags, *, letter=False, emphasized=()):
     names = individual_authors([byline]) if byline and byline not in GENERIC else []
     notes = []
+    if (
+        not names
+        and len(paragraphs) >= 3
+        and paragraphs[0] in emphasized
+        and (credit := STUDENT_COMMENTARY.fullmatch(paragraphs[0]))
+        and not emerald.POSITION.search(credit[1])
+    ):
+        names = [credit[1]]
+        notes.append(paragraphs.pop(0))
+        flags.extend(
+            [
+                "author_in_publisher_note",
+                "student_in_publisher_note",
+                "guest_submission",
+            ]
+        )
+        if (
+            paragraphs[-1] in emphasized
+            and paragraphs[-1].startswith("If you have a guest viewpoint ")
+            and "email your submission to Emerald Opinion Editor " in paragraphs[-1]
+        ):
+            notes.append(paragraphs.pop())
     if len(paragraphs) > 1 and (
         GUEST_CREDIT.match(paragraphs[-1])
         or re.match(
@@ -465,12 +525,12 @@ def credits(byline, paragraphs, flags, *, letter=False, emphasized=()):
         )
     ):
         notes.append(paragraphs.pop())
-        person = GUEST_CREDIT.match(notes[0])
+        person = GUEST_CREDIT.match(notes[-1])
         if person and not names:
             flags.append("author_in_publisher_note")
             names = [person[2]]
             if person[1] or re.match(
-                r"ASUO student senator\b", notes[0][person.end() :], re.IGNORECASE
+                r"ASUO student senator\b", notes[-1][person.end() :], re.IGNORECASE
             ):
                 flags.append("student_in_publisher_note")
     if letter and not names and paragraphs and emphasized:
@@ -547,6 +607,24 @@ def archived_credit(record, dateline):
     return name
 
 
+def submission_bio(title, paragraphs, dateline):
+    """Check the contributor's name and role under a shared submission account."""
+    heading = re.fullmatch(rf"UO Adjunct Instructor ({PRINTED_NAME}) on .+", title)
+    if (
+        not heading
+        or not dateline.startswith("Posted by Emerald Submissions on ")
+        or len(paragraphs) < 4
+        or paragraphs[-2] != "***"
+        or not any(re.search(r"\bI\b", p) for p in paragraphs[:-2])
+    ):
+        return ""
+    bio = re.match(
+        rf"({PRINTED_NAME})(?:, a former [^,]{{3,80}},)? is an adjunct instructor in ",
+        paragraphs[-1],
+    )
+    return heading[1] if bio and bio[1] == heading[1] else ""
+
+
 def signed_heading(title, byline):
     return (
         ":" in title
@@ -557,12 +635,36 @@ def signed_heading(title, byline):
     )
 
 
+def word_sequence(value):
+    return re.findall(r"\w+", value.casefold())
+
+
+def remove_navigation(body):
+    """A 2012 page template puts a list of category links inside the prose."""
+    panel = body.select_one(":scope > div.well.well-small.pull-left > ul.nav.nav-list")
+    if not panel or text(panel.select_one("li.nav-header")) != "Related":
+        return False
+    links = panel.select("li.infobox-link a[href]")
+    if not links or not all(
+        link.get("href", "").startswith(PREFIX) and "tag" in link.get("rel", [])
+        for link in links
+    ):
+        return False
+    if "".join(panel.stripped_strings) != "Related" + "".join(
+        "".join(a.stripped_strings) for a in links
+    ):
+        raise ParseError("unrecognized text in archived related links")
+    panel.decompose()
+    return True
+
+
 def migrated_copy(store, site, row, title, evidence, paragraphs, page, retrieved):
-    """Match a moved article using the heading, slug and nearly identical prose.
+    """Match a moved article by its heading, publication window and body.
 
     The migrated feed sometimes shifts displayed dates by one day. Keep both
     sets of evidence. Prefer the contemporary dateline only after verifying
-    the weekday, dated permalink and identity of the full text.
+    the weekday, dated permalink and identity of the full text. If migration
+    changed the slug, every word must match in order.
     """
     day = date.fromisoformat(evidence["dateline"])
     slug = urlsplit(row["url"]).path.rstrip("/").split("/")[-1]
@@ -573,20 +675,18 @@ def migrated_copy(store, site, row, title, evidence, paragraphs, page, retrieved
             abs(julianday(published)-julianday(?))<=1""",
         (site.key, day.year, day.isoformat()),
     ):
-        if (
-            not site.is_article(prior["url"])
-            or urlsplit(prior["url"]).path.rstrip("/").split("/")[-1] != slug
-        ):
+        if not site.is_article(prior["url"]):
             continue
         other = store.article(prior["id"])
         if title != other["title"] or not other["source_matches"]:
             continue
 
-        def words(value):
-            return re.findall(r"\w+", value.casefold())
-
-        a, b = words(other["body"]), words(" ".join(paragraphs))
+        a, b = word_sequence(other["body"]), word_sequence(" ".join(paragraphs))
         if len(a) < 20 or len(b) < 20:
+            continue
+        if urlsplit(prior["url"]).path.rstrip("/").split("/")[-1] != slug:
+            if len(a) >= 50 and a == b:
+                matches.append((prior["url"], other, digest(" ".join(b))))
             continue
 
         def phrases(seq):
@@ -594,10 +694,10 @@ def migrated_copy(store, site, row, title, evidence, paragraphs, page, retrieved
 
         left, right = phrases(a), phrases(b)
         if len(left & right) >= 0.85 * max(len(left), len(right)):
-            matches.append((prior["url"], other))
+            matches.append((prior["url"], other, ""))
     if len(matches) != 1:
         return ""
-    url, other = matches[0]
+    url, other, sequence_hash = matches[0]
     original = json.loads(other["date_evidence"])
     if original.get("archived_source") and original["archived_source"] != page.url:
         raise ParseError("conflicting archive references on migrated article")
@@ -610,6 +710,9 @@ def migrated_copy(store, site, row, title, evidence, paragraphs, page, retrieved
         archived_permalink=evidence["url"],
     )
     flags = set(other["review_flags"]) | {"archive_date_check"}
+    if sequence_hash:
+        original["archived_words_hash"] = sequence_hash
+        flags.add("changed_archive_slug")
     if other["published"] != day.isoformat():
         original["migrated_day"] = other["published"]
         if "dateline" in original:
@@ -626,8 +729,18 @@ def migrated_copy(store, site, row, title, evidence, paragraphs, page, retrieved
         elif signed_heading(title, name) and other["genre"] == "opinion":
             flags.add("signed_column")
             other["subsection"] = other["subsection"] or "Columns"
+    elif (
+        other["byline"] in GENERIC
+        and (not other["authors"] or other["authors"] == [other["byline"]])
+        and (name := submission_bio(title, paragraphs, evidence["archive_dateline"]))
+        and name
+        == submission_bio(title, other["paragraphs"], evidence["archive_dateline"])
+    ):
+        other["authors"] = [name]
+        flags.update(["author_in_bio", "archived_submission", "guest_submission"])
+        other["subsection"] = other["subsection"] or "Guest Viewpoint"
     other["review_flags"] = sorted(flags)
-    if "author_in_archived_byline" in flags:
+    if flags & {"author_in_archived_byline", "archived_submission"}:
         merge_sections(site, other, [])
     other["extraction_status"] = "review"
     other["date_evidence"] = json.dumps(original, sort_keys=True, ensure_ascii=False)
@@ -652,10 +765,25 @@ def check_dates(article, evidence):
     capture = evidence.get("archived_source") if migrated else article["source_archive"]
     when, original, _ = unpack_url(capture or "")
     day = original_day(evidence.get("archive_dateline", ""), original, when)
+    if "changed_archive_slug" in flags or "archived_words_hash" in evidence:
+        sequence = word_sequence(article["body"])
+        if (
+            not migrated
+            or "changed_archive_slug" not in flags
+            or len(sequence) < 50
+            or digest(" ".join(sequence)) != evidence.get("archived_words_hash")
+        ):
+            raise ValueError("archived word sequence mismatch")
     if "author_in_archived_byline" in flags:
         name = archived_credit({**article, "authors": []}, day["archive_dateline"])
         if not migrated or not name or article["authors"] != [name]:
             raise ValueError("archived contributor evidence mismatch")
+    if "archived_submission" in flags:
+        name = submission_bio(
+            article["title"], article["paragraphs"], day["archive_dateline"]
+        )
+        if not migrated or not name or article["authors"] != [name]:
+            raise ValueError("archived biography evidence mismatch")
     if (
         day["dateline"] != article["published"]
         or evidence.get("capture") != day["capture"]
@@ -708,17 +836,18 @@ def save(store, site, row, page, retrieved):
     )
     byline = text(box.select_one("a")) if box else ""
     evidence = original_day(box, original, when)
-    labels = []
+    labels = matched_labels(store, site, row, article, title)
     flags = ["web_archive"]
-    section = matched_section(store, site, row, article, title)
+    section = labels[0] if labels else ""
     if section:
-        labels.append(section)
         flags.append("archive_card_match")
     explicit = SUBJECT.match(title)
     signed = section == "Community" and signed_heading(title, byline)
     body = article.select(".entry-content")
     if len(body) != 1:
         raise ParseError("missing archived article body")
+    if remove_navigation(body[0]):
+        flags.append("archived_navigation_removed")
     source = "".join(clean(body[0].get_text()).split())
     emphasized = [text(e) for e in body[0].select("p > em, p > strong") if text(e)]
     paragraphs = paragraphs_from(body, site, title)
@@ -730,7 +859,9 @@ def save(store, site, row, page, retrieved):
         if alias:
             return alias
     subtype = community_format(section, title, byline, paragraphs, flags)
-    if section not in {LETTERS, "Opinion"} and not (explicit or signed or subtype):
+    if section not in {"Opinion", *DESKS.values()} and not (
+        explicit or signed or subtype
+    ):
         raise Excluded("no independent opinion label on archived story")
     if not paragraphs:
         raise ParseError("missing archived article body")
@@ -740,6 +871,7 @@ def save(store, site, row, page, retrieved):
         labels.append(explicit[0][:-1].strip())
     if signed:
         flags.append("signed_column")
+    paragraphs, notices = separate_notices(site, paragraphs)
     authors, notes = credits(
         byline,
         paragraphs,
@@ -786,6 +918,6 @@ def save(store, site, row, page, retrieved):
         retrieved=retrieved,
         source_hash=digest(page.body),
         source_matches=True,
-        publisher_notes=notes,
+        publisher_notes=[*notices, *notes],
     )
     return store.save_article(a, row["url"])
