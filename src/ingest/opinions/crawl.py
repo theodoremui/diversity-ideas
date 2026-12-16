@@ -17,8 +17,15 @@ from .discover import (
     penn_columns,
     texan_opinions,
 )
-from .extract import Excluded, ParseError, extract, merge_sections, publication
-from .http import Client, FetchError, backoff
+from .extract import (
+    Excluded,
+    ImageOnly,
+    ParseError,
+    extract,
+    merge_sections,
+    publication,
+)
+from .http import AGENT, ROBOTS_TTL, Client, FetchError, backoff, rules
 from .months import check_categories, check_month, month_url, seed_month_checks
 from .sites import SITES, api_url, today, year_month_day, years
 from .store import MAX_PAGE, Store, digest, space, stamp
@@ -510,6 +517,18 @@ def problem(store, site, row, exc, now, page=None):
     code = exc.code if network else page.status if page else None
     redirects = exc.redirects if network else page.redirects if page else ()
     error = str(exc)
+    if isinstance(exc, ImageOnly):
+        policy = store.db.execute(
+            "SELECT * FROM robots WHERE host=?", (site.domain,)
+        ).fetchone()
+        if (
+            policy
+            and not policy["error"]
+            and policy["status"] == 200
+            and 0 <= now - policy["checked"] < ROBOTS_TTL
+            and not rules(policy["text"])[0].can_fetch(exc.image, AGENT)
+        ):
+            error = "image text unavailable under publisher robots directives"
     status = (
         "excluded" if isinstance(exc, Excluded) else "queued" if retry else "failed"
     )

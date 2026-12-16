@@ -82,6 +82,12 @@ class ParseError(ValueError):
     """A recoverable failure, distinct from an intentional exclusion."""
 
 
+class ImageOnly(ParseError):
+    def __init__(self, image):
+        self.image = image
+        super().__init__("image-only post without accessible prose")
+
+
 class Excluded(ValueError):
     """Positive evidence the page is out of scope."""
 
@@ -459,6 +465,25 @@ def guardian_signatures(paragraphs, title):
     if len(names) >= 2 or re.match(r"Quick\s*Takes\b", title, re.IGNORECASE):
         return unique(names)
     return []
+
+
+def check_aggie_image(site, soup, title, url):
+    """Some Aggie posts have a headline, image and at most an artist credit."""
+    article = soup.select_one("article")
+    image = site.url(meta(soup, "og:image"), url)
+    if not article or not title or not image.startswith(site.base + "/api/media/"):
+        return
+    copy = text(article)
+    if not copy.startswith(title) or not article.select_one("figure img"):
+        return
+    rest = copy[len(title) :].strip()
+    if rest and not re.fullmatch(r"By [A-Z][\w.’'-]+(?: [A-Z][\w.’'-]+){1,4}", rest):
+        return
+    if re.search(r"\b(?:cartoon|comic)s?\s*:", title, re.IGNORECASE) or re.search(
+        r"[/_-](?:comic|cartoon)s?[-_.]", image, re.IGNORECASE
+    ):
+        raise Excluded("publisher-identified cartoon without article prose")
+    raise ImageOnly(image)
 
 
 def aggie_opening(nodes, description, flags):
@@ -1529,6 +1554,8 @@ def extract(
             raise ParseError("missing publisher rights notice")
     else:
         rights = meta(soup, "copyright")
+    if site.key == "ucdavis":
+        check_aggie_image(site, soup, title, page.url)
     for selector in site.body:
         nodes = soup.select(selector)
         if nodes:

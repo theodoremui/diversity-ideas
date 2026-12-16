@@ -75,6 +75,39 @@ def test_robots_get_per_domain_budget_and_retry(store):
     assert rules("User-agent: *\nRequest-rate: 3/60")[1] >= 20
 
 
+@pytest.mark.parametrize(
+    ("title", "filename", "expected"),
+    [
+        ("A campus story", "panel.png", "failed"),
+        ("A campus story", "campus-comic-7.png", "excluded"),
+        ("Example Cartoon: Summer", "panel.png", "excluded"),
+    ],
+)
+def test_aggie_image_only_records_robots_gap_without_fetching_media(
+    store, title, filename, expected
+):
+    site = SITES["ucdavis"]
+    target = site.url("/2019/4/3/garden")
+    image = site.url("/api/media/file/" + filename)
+    html = f"""<meta property="og:image" content="{image}">
+      <article><h1>{title}</h1><figure><img src="{image}"></figure>
+      <div class="flex flex-col gap-4"><p class="overflow-wrap-anywhere">By Alex Lee</p></div></article>"""
+    with store.change():
+        store.enqueue(site, target, priority=10)
+    client = FakeClient(
+        store,
+        [
+            (200, b"User-agent: *\nDisallow: /api/media/", {}),
+            (200, html.encode(), {}),
+        ],
+    )
+    asyncio.run(run_site(store, client, site, limit=1))
+    row = store.lookup(site.key, target)
+    assert row["status"] == expected
+    assert ("robots" if expected == "failed" else "cartoon") in row["reason"]
+    assert [call[0] for call in client.calls] == [site.base + "/robots.txt", target]
+
+
 def test_server_retry_instructions_persist(store):
     site = SITES["ucsd"]
     url = article("ucsd").url
