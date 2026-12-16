@@ -10,6 +10,7 @@ from bs4 import BeautifulSoup
 from defusedxml import ElementTree
 from defusedxml.common import DefusedXmlException
 
+from . import sun
 from .extract import LETTER_HEADING, Excluded, ParseError, parsed_date, text
 from .http import Page
 from .sites import Site, api_url, year_month_day
@@ -33,6 +34,7 @@ class Listing:
     next_exclusion: str = ""
     terminal: str = ""
     inspected: int = 0
+    expected: int | None = None
 
     def fingerprint(self, site, page):
         return digest(
@@ -715,10 +717,107 @@ def aggie_essays(site, page):
     return Listing(items, terminal="special edition index", inspected=len(items))
 
 
+def sun_archive(site, page, month, index):
+    """Enumerate the dated search before the Sun's section archive resumes.
+
+    The pager sends begin/end instead of the form's ts/te and loses the
+    search. Keep the submitted form and copy only the verified page number.
+    The last page still links to an out-of-range Next page.
+    """
+    if (
+        site.key != "cornell"
+        or page.url != sun.search_url(site, month, index)
+        or month > sun.LAST_MONTH
+    ):
+        raise ParseError("unexpected archive search URL")
+    soup = BeautifulSoup(page.body, "lxml", from_encoding="utf-8")
+    if page.forbids("nofollow", soup):
+        raise ParseError("publisher nofollow directive")
+    panel = soup.select_one("div.search-results")
+    if not panel:
+        raise ParseError("missing archive search results")
+    count = re.match(
+        r"^([\d,]+) items? found for your search\b", text(panel.select_one("p.copy"))
+    )
+    if not count:
+        raise ParseError("archive search lost its result count")
+    total = int(count[1].replace(",", ""))
+    cards = panel.select(":scope > article")
+    if not total and not cards and index == 1:
+        return Listing(terminal="no indexed results")
+    last = (total + 19) // 20
+    active = {text(el) for el in panel.select(".pagination .active")}
+    if (
+        not 1 <= index <= last
+        or active != {str(index)}
+        or len(cards) != min(total - (index - 1) * 20, 20)
+    ):
+        raise ParseError("inconsistent archive search pagination")
+    start, end = sun.search_range(month)
+    result = Listing(inspected=len(cards), expected=total)
+    verified = set()
+    for a in panel.select(".pagination a[href]"):
+        name = text(a).split(" ")[0]
+        if name not in {"Last", "Next"} or (name == "Next" and index == last):
+            continue
+        target = urlsplit(site.url(a["href"], page.url))
+        expected = {
+            "type": ["article"],
+            "order": ["date"],
+            "direction": ["desc"],
+            "begin": [start],
+            "end": [end],
+            "per_page": ["20"],
+            "page": [str(last if name == "Last" else index + 1)],
+        }
+        if (
+            target.path != "/search"
+            or parse_qs(target.query, keep_blank_values=True) != expected
+        ):
+            raise ParseError("archive search changed date scope or page")
+        verified.add(name)
+        if name == "Next":
+            result.next_url = sun.search_url(site, month, index + 1)
+            if nofollow(a):
+                result.next_exclusion = LINK_NOFOLLOW
+    if "Last" not in verified or (index < last and "Next" not in verified):
+        raise ParseError("archive search missing navigation")
+    result.terminal = f"Archive total {total}."
+    if index == last:
+        result.terminal += " Last linked page."
+    seen = set()
+    for card in cards:
+        headline = card.select_one(":scope > h4 > a[href]")
+        href = site.url(headline["href"], page.url) if headline else ""
+        when = parsed_date(text(card.select_one(":scope > .smaller > em")), site)
+        if (
+            not site.is_article(href)
+            or not text(headline)
+            or href in seen
+            or len(when) != 10
+            or not start <= when < end
+        ):
+            raise ParseError("invalid, repeated or misdated archive result")
+        seen.add(href)
+        body = "\n".join(p.get_text() for p in card.select(":scope > p")).strip()
+        # Some search cards have no excerpt, even for complete typed pieces.
+        # In those cases inspect the article itself. Never export listing text.
+        reason = ""
+        if nofollow(headline):
+            reason = LINK_NOFOLLOW
+        elif body and not sun.evidence(text(headline), body):
+            reason = sun.NO_EVIDENCE
+        # Search timestamps can differ from the publication dateline by a day.
+        result.links.append(Link(headline["href"], sun.SEARCH_LABEL, exclusion=reason))
+    return result
+
+
 def discover(site: Site, page: Page, row, start):
     if page.forbids("nofollow"):
         raise ParseError("publisher nofollow directive")
     kind = row["kind"]
+    if kind == "sun_archive":
+        return sun_archive(site, page, row["series"], row["page"])
     if kind == "sitemap":
         return sitemap(site, page)
     if kind == "issues":

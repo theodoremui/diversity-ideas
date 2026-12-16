@@ -75,7 +75,12 @@ papers:
       - /article/2010/10/letter-to-the-editor-to-the-contrary
       - /article/2018/01/truong-letter-to-travelers
       - /article/2026/11/azad-azad-its-okay-to-be-woke-johnny-belisario
-    sections: {/section/opinion: Opinion}
+    sections:
+      /section/opinion: Opinion
+      /section/guest-columns: Guest Columns
+      /section/staff-columns: Staff Columns
+      /section/senior-columns: Senior Columns
+      /section/verbum-ultimums: Verbum Ultimums
   harvard:
     name: The Harvard Crimson
     college: Harvard
@@ -155,6 +160,8 @@ papers:
       /section/columns: Columns
       /section/guest-columns: Guest Columns
       /section/letters-to-the-editor: Letters to the Editor
+      /section/letters: Letters to the Editor
+      /section/senior-farewell-columns: Senior Farewell Columns
   yale:
     name: Yale Daily News
     college: Yale

@@ -5,7 +5,7 @@ import json
 from collections import Counter
 from dataclasses import asdict
 
-from . import FIRST, LAST, VERSION
+from . import FIRST, LAST, VERSION, sun
 from .discover import (
     CARD_DATES,
     MIGRATED_PHRASES,
@@ -194,6 +194,18 @@ def seed(store, site, start, end, incremental=False):
                 priority=2,
                 refresh=incremental,
             )
+        if site.key == "cornell" and site.access == "full":
+            for year in years(start, end):
+                for month in sun.search_periods(year):
+                    store.enqueue(
+                        site,
+                        sun.search_url(site, month),
+                        kind="sun_archive",
+                        series=month,
+                        parent="config",
+                        priority=1,
+                        section=sun.SEARCH_LABEL,
+                    )
         if site.sitemap:
             store.enqueue(
                 site,
@@ -415,7 +427,7 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
             ).fetchone()
         ):
             raise ParseError("repeated listing contents")
-        if since and result.next_url:
+        if since and result.next_url and row["kind"] != "sun_archive":
             dates = [
                 link.published or year_month_day(link.href) for link in result.links
             ]
@@ -435,6 +447,7 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
                 "sitemap": 14,
                 "letters": 14,
                 "migrated": 14,
+                "sun_archive": 14,
                 "editorial_index": 14,
                 "editorial_signature": 14,
             }.get(row["kind"], 10)
@@ -502,10 +515,21 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
             )
         if result.terminal == "no pagination evidence" or result.next_exclusion:
             store.note(site.key, "pagination", row["url"], result.terminal)
+        if result.expected is not None and not result.next_url:
+            distinct = db.execute(
+                """SELECT count(DISTINCT d.url) FROM urls u JOIN discoveries d
+                    ON d.school=u.school AND d.parent=u.url AND d.section=?
+                    WHERE u.school=? AND u.kind=? AND u.series=?""",
+                (sun.SEARCH_LABEL, site.key, row["kind"], row["series"]),
+            ).fetchone()[0]
+            if distinct != result.expected:
+                result.terminal += f" Only {distinct} distinct archive addresses."
+                store.note(site.key, "pagination", row["url"], result.terminal)
+        candidates = sum(link.exclusion != sun.NO_EVIDENCE for link in result.links)
         db.execute(
             "UPDATE urls SET status='done',reason=?,fingerprint=? WHERE id=?",
             (
-                f"{len(result.links)} candidates / {result.inspected} entries. "
+                f"{candidates} candidates / {result.inspected} entries. "
                 + result.terminal,
                 fp,
                 row["id"],
@@ -610,7 +634,15 @@ async def run_site(
     while limit is None or count < limit:
         where = "school=? AND status='queued'" + (" AND priority=-1" if pilot else "")
         row = None
-        if not pilot and count % 4:
+        # Interleave the Sun's older articles with its recent section queue
+        # so migration errors surface before the whole search has finished.
+        if not pilot and site.key == "cornell" and count % 3 == 2:
+            row = store.db.execute(
+                f"""SELECT * FROM urls WHERE {where} AND priority=14
+                    AND next_at<=? ORDER BY id LIMIT 1""",
+                (site.key, client.clock()),
+            ).fetchone()
+        if not pilot and not row and count % (3 if site.key == "cornell" else 4):
             row = store.db.execute(
                 f"""SELECT * FROM urls WHERE {where} AND priority IN (10,11)
                   AND next_at<=? ORDER BY priority,id LIMIT 1""",

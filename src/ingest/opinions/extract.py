@@ -10,7 +10,7 @@ from hashlib import sha256
 
 from bs4 import BeautifulSoup
 
-from . import FIRST, LAST
+from . import FIRST, LAST, sun
 from .http import Page
 from .sites import Site, today, year_month_day
 from .store import digest, stamp
@@ -259,6 +259,8 @@ def genre(title, subsection, byline, notices=()):
         return "satire"
     if subsection.casefold() in {"debates", "debate", "highlander write-off"}:
         return "debate"
+    if subsection.casefold() in {"verbum ultimum", "verbum ultimums"}:
+        return "editorial"
     if re.match(r"^(?:The )?Yale Daily News\b", byline, re.IGNORECASE) and re.match(
         r"^News['’] View\s*:", title, re.IGNORECASE
     ):
@@ -1490,6 +1492,17 @@ def migrated_heading(site, title, labels):
 
 def archived_opinion(site, soup, title, canonical, byline, labels, keywords):
     """An archive account alone cannot establish a story's genre."""
+    if (
+        site.key == "cornell"
+        and not labels
+        and "Uncategorized" in keywords
+        and "2010-01" <= year_month_day(canonical)[:7] <= sun.LAST_MONTH
+    ):
+        body = "\n".join(
+            p.get_text()
+            for p in soup.select("article.full-article .article-content > p")
+        )
+        return sun.evidence(title, body)
     if site.key == "ucdavis" and not labels:
         if NON_TEXT.match(title):
             raise Excluded("non-written format")
@@ -1614,10 +1627,35 @@ def classify(site, soup, info, title, label, origin, flags, canonical, byline):
         for x in labels
         if OPINION.search(x) or x.lower() in {v.lower() for v in site.sections.values()}
     ]
+    # Staff Columns is shared with Arts and Sports. Its presence on a story
+    # from another desk cannot stand in for the paper's Opinion designation.
+    if (
+        site.key == "dartmouth"
+        and label in {"Staff Columns", "Guest Columns", "Senior Columns"}
+        and "opinion" not in {tag.casefold() for tag in labels}
+        and any(
+            tag.casefold() in {"arts", "sports", "news", "mirror"} for tag in labels
+        )
+    ):
+        raise Excluded("publisher section outside opinion")
     if site.key == "ucsb":
         targeted = nexus_sections(site, labels)
         if targeted:
             labels = targeted.copy()
+    if site.key == "cornell" and label == sun.SEARCH_LABEL:
+        if not any(
+            re.fullmatch(r"opinion[s]?", item, re.IGNORECASE) for item in labels
+        ) and any(
+            re.match(
+                r"^(?:arts|sports|news|dining|science|multimedia)\b",
+                item,
+                re.IGNORECASE,
+            )
+            for item in labels
+        ):
+            raise Excluded("publisher section outside opinion")
+        # The search index spans every desk. Its title is never a section.
+        label = ""
     if not targeted and origin in {"legacy", "sitemap"}:
         if site.key == "ucsantacruz" and re.match(
             r"^Correction\s*:", title, re.IGNORECASE
@@ -1634,6 +1672,8 @@ def classify(site, soup, info, title, label, origin, flags, canonical, byline):
             targeted = [subtype]
             labels.extend(targeted)
             flags.append(flag)
+            if site.key == "cornell":
+                labels.insert(0, "Uncategorized")
         elif (
             site.key == "ucsantacruz"
             and not labels
@@ -1651,6 +1691,13 @@ def classify(site, soup, info, title, label, origin, flags, canonical, byline):
             flags.append("letter_salutation_and_permalink")
         elif labels:
             raise Excluded("publisher section outside opinion")
+        elif (
+            site.key == "cornell"
+            and "Uncategorized" in keywords
+            and origin == "sitemap"
+            and not label
+        ):
+            raise Excluded("no opinion evidence on uncategorized article")
         elif (
             site.key == "swarthmore"
             and re.search(r"-op-ed/?$", canonical, re.IGNORECASE)
@@ -1689,6 +1736,8 @@ def classify(site, soup, info, title, label, origin, flags, canonical, byline):
         (x for x in targeted if x.lower() in {"opinion", "opinions", "opinión"}),
         site.section,
     )
+    if site.key == "cornell" and "Uncategorized" in labels:
+        section = "Uncategorized"
     if "board_byline_outside_opinion_index" in flags:
         section = next(
             (x for x in labels if x.casefold() in {"elections", "other stories"}),
@@ -1737,6 +1786,28 @@ def build_record(
 ):
     if not title:
         raise ParseError("missing headline")
+    if (
+        site.key == "cornell"
+        and byline == sun.ARCHIVE_ACCOUNT
+        and source_matches
+        and "Uncategorized" in labels
+    ):
+        if printed := sun.printed_credit(paragraphs):
+            pos, credit = printed
+            publisher_notes = [*publisher_notes, paragraphs[pos]]
+            paragraphs = paragraphs[:-1] if pos == -1 else paragraphs[1:]
+            authors = individual_authors([credit])
+            flags.append("author_in_publisher_note")
+            if sun.BOARD.fullmatch(credit):
+                flags.append("signed_by_editorial_board")
+        elif subsection == "Letters to the Editor" and paragraphs:
+            signed = re.fullmatch(
+                r"[—–-]?\s*([A-Z][\w.’'-]+(?: [A-Z][\w.’'-]+){1,4}) (?:grad|[‘’']\d\d)",
+                paragraphs[-1],
+            )
+            if signed:
+                authors = [signed[1]]
+                flags.append("author_in_signature")
     if site.key == "uoregon" and source_matches:
         if (
             byline == "Guest"

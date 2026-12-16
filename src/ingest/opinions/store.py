@@ -11,7 +11,7 @@ from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
-from . import FIRST, LAST
+from . import FIRST, LAST, sun
 from .sites import Site, today, year_month_day
 
 GIB = 1024**3
@@ -280,11 +280,16 @@ class Store:
             if (
                 prior["status"] == "excluded"
                 and prior["reason"]
-                in {"future publication", "outside requested range", LINK_NOFOLLOW}
+                in {
+                    "future publication",
+                    "outside requested range",
+                    LINK_NOFOLLOW,
+                    sun.NO_EVIDENCE,
+                }
                 and status != "excluded"
             ):
                 changed = True
-                if prior["reason"] == LINK_NOFOLLOW:
+                if prior["reason"] in {LINK_NOFOLLOW, sun.NO_EVIDENCE}:
                     self.db.execute(
                         "UPDATE urls SET priority=?,section=? WHERE id=?",
                         (priority, section, prior["id"]),

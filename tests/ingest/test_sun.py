@@ -1,0 +1,232 @@
+"""Synthetic cases for Cornell's dated search and lost section tags."""
+
+import json
+
+import pytest
+
+from src.ingest.opinions import sun
+from src.ingest.opinions.crawl import process_page, seed
+from src.ingest.opinions.discover import sun_archive
+from src.ingest.opinions.extract import Excluded, ParseError, extract
+from src.ingest.opinions.http import Page
+from src.ingest.opinions.sites import SITES
+from src.ingest.opinions.store import LINK_NOFOLLOW, Store
+
+SITE = SITES["cornell"]
+MONTH = "2012-02"
+WORDS = (
+    "There are good reasons to change the campus plan. I hope we will discuss "
+    "the benefits of better lighting before the vote."
+)
+
+
+def story(
+    title, body, tags=("Uncategorized",), key="cornell", author="The Cornell Daily Sun"
+):
+    site = SITES[key]
+    info = json.dumps(
+        {
+            "@type": "NewsArticle",
+            "headline": title,
+            "articleSection": "homepage",
+            "author": {"name": author},
+            "keywords": tags,
+            "datePublished": "2012-02-23",
+        }
+    )
+    markup = f"""<script type="application/ld+json">{info}</script>
+        <article class="full-article"><h1>{title}</h1>
+          <div class="article-content"><p>{body}</p>
+            <div class="row"><p>Guest Room appears alternate Thursdays this semester.</p></div>
+          </div></article>"""
+    return Page(site.url("/article/2012/02/design"), 200, markup.encode(), {})
+
+
+def sun_story(title, body, tags=("Uncategorized",)):
+    return extract(
+        SITE, story(title, body, tags), label=sun.SEARCH_LABEL, origin="sitemap"
+    )
+
+
+@pytest.mark.parametrize(
+    ("title", "opening", "genre"),
+    [
+        ("Editorial: Paths", "", "editorial"),
+        ("Guest Room | Parking", "", "guest_essay"),
+        ("Letter to the Editor: A new path", "", "letter"),
+        ("An open letter to the administration", "", "open_letter"),
+        ("Another idea", "To the Editor:\n\n", "letter"),
+        ("Op-Ed: Keep the park", "", "op_ed"),
+    ],
+)
+def test_archive_article_needs_its_own_evidence(title, opening, genre):
+    a = sun_story(title, opening + WORDS)
+    assert a["section"] == "Uncategorized" and a["genre"] == genre
+    assert a["section_labels"][0] == "Uncategorized"
+    assert sun.SEARCH_LABEL not in a["section_labels"]
+    assert a["source_matches"] and a["body"].endswith(WORDS)
+    assert a["extraction_status"] == "review"
+
+
+def test_migrated_column_separates_original_credit_from_account_and_prose():
+    ending = "Jo Lee is a senior in the College of Engineering. Bright Ideas appears alternate Fridays this semester."
+    note = "Original Author: Jo Lee"
+    a = sun_story("Why wait?", f"{WORDS}\n \n{ending}\n \n{note}")
+    assert a["authors"] == ["Jo Lee"] and a["byline"] == "By The Cornell Daily Sun"
+    assert a["publisher_notes"] == [note] and a["paragraphs"] == [WORDS, ending]
+    assert a["author_type"] == "student" and "column_schedule" in a["review_flags"]
+    assert a["genre"] == "column"
+    byline = "By JO LEE"
+    b = sun_story(
+        "LEE | A walk through campus",
+        f"{byline}\n\nIn my column I discuss the vote. {WORDS}",
+    )
+    assert b["authors"] == ["JO LEE"] and b["publisher_notes"] == [byline]
+    assert "signed_column" in b["review_flags"]
+    board = sun_story(
+        "The better proposal", WORDS + "\n\nOriginal Author: The Sun Editorial Board"
+    )
+    assert board["author_type"] == "editorial_board"
+    assert board["genre"] == "editorial"
+
+
+def test_credits_must_be_explicit():
+    a = sun_story("Letter to the Editor: A lamp", WORDS + "\n\nJo Lee ’13")
+    assert a["authors"] == ["Jo Lee"] and a["author_type"] == "unknown"
+    assert a["body"].endswith("Jo Lee ’13")
+    b = sun_story("Another idea", "To the Editor:\n\n" + WORDS)
+    assert b["authors"] == ["The Cornell Daily Sun"]
+    assert b["author_type"] == "unknown"
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "A visiting columnist discussed the editorial. " + WORDS,
+        WORDS + "\n\nAn arts columnist appears alternate Fridays this semester.",
+        "By JO RYAN\n\nOur editor contacted a columnist. " + WORDS,
+        "The editorial board endorsed a change. " + WORDS,
+        "Our team appears weekly in the media. " + WORDS,
+    ],
+)
+def test_search_and_sidebar_are_not_section_evidence(body):
+    with pytest.raises(Excluded, match="no opinion evidence"):
+        sun_story("A columnist visits", body)
+    with pytest.raises(Excluded, match="outside opinion"):
+        sun_story("LEE | A change", body, ("Arts &amp; Culture", "Columns"))
+
+
+def test_dartmouth_shared_column_tag_does_not_override_other_desks():
+    for tags in (("Sports", "staff-columns"), ("Arts", "staff-columns")):
+        with pytest.raises(Excluded, match="outside opinion"):
+            extract(
+                SITES["dartmouth"],
+                story("A recap", WORDS, tags, "dartmouth", "Jo Lee"),
+                label="Staff Columns",
+            )
+    a = extract(
+        SITES["dartmouth"],
+        story("A recap", WORDS, ("Opinion", "staff-columns"), "dartmouth", "Jo Lee"),
+        label="Staff Columns",
+    )
+    assert a["genre"] == "column"
+
+
+def card(index, *, heading="Letter to the Editor: A path", body=WORDS, rel=""):
+    return f"""<article><h4><a {rel} href="/article/2012/02/design-{index}">{heading}</a></h4>
+        <div class="smaller"><em>(02/24/12 12:00am)</em></div>
+        <p>{body}</p></article>"""
+
+
+def search(cards, total, page=1, rel=""):
+    last = (total + 19) // 20
+    href = "/search?type=article&order=date&direction=desc&begin=2012-02-01&end=2012-03-01&per_page=20&page="
+    markup = f"""<div class="search-results"><p class="copy">{total} items found for your search.</p>
+     <ul class="pagination"><li class="active"><span>{page}</span></li>
+     <li><a {rel} href="{href}{page + 1}">Next ›</a></li><li><a href="{href}{last}">Last »</a></li></ul>
+     {cards}</div><aside>{card("sidebar")}</aside>"""
+    return Page(sun.search_url(SITE, MONTH, page), 200, markup.encode(), {})
+
+
+def test_archive_calendar_not_seeded_for_later_years(tmp_path):
+    with Store(tmp_path) as s:
+        seed(s, SITE, 2015, 2026)
+        windows = list(
+            s.db.execute(
+                "select series,url from urls where kind='sun_archive' order by series"
+            )
+        )
+        assert [v[0] for v in windows] == ["2015-01", "2015-09"]
+        assert "ts=2015-01-01&te=2015-09-01" in windows[0][1]
+        seed(s, SITE, 2010, 2026, incremental=True)
+        assert (
+            s.db.execute(
+                "select count(*) from urls where kind='sun_archive'"
+            ).fetchone()[0]
+            == 62
+        )
+
+
+def test_archive_pagination_preserves_dates_and_respects_last_and_nofollow():
+    entries = "".join(card(i) for i in range(20))
+    b = sun_archive(SITE, search(entries, 21), MONTH, 1)
+    assert b.next_url == sun.search_url(SITE, MONTH, 2)
+    assert "ts=2012-02-01&te=2012-03-01" in b.next_url
+    assert b.inspected == len(b.links) == 20
+    blocked = sun_archive(SITE, search(entries, 21, rel='rel="nofollow"'), MONTH, 1)
+    assert blocked.next_exclusion == LINK_NOFOLLOW
+    last = sun_archive(SITE, search(card(21), 21, 2), MONTH, 2)
+    assert not last.next_url and last.inspected == 1
+    assert sun_archive(SITE, search("", 0), MONTH, 1).terminal == "no indexed results"
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        (b"items found", b"items returned"),
+        (b"2012-03-01", b"2012-04-01"),
+        (b"page=2", b"page=4"),
+        (b"02/24/12", b"03/01/12"),
+        (b"design-10", b"design-11"),
+        (b"<span>1", b"<span>2"),
+        (b"21 items", b"10 items"),
+        (b"<h4>", b"<h3>"),
+    ],
+)
+def test_no_silent_loss_from_changed_search_pages(old, new):
+    page = search("".join(card(i) for i in range(20)), 21)
+    page.body = page.body.replace(old, new)
+    with pytest.raises(ParseError):
+        sun_archive(SITE, page, MONTH, 1)
+
+
+def test_search_retains_exclusions_and_rechecks_unclassified_cards(tmp_path):
+    page = search(
+        card(1)
+        + card(2, heading="Lighting project")
+        + card(3, heading="Unknown", body="")
+        + card(4, rel='rel="nofollow"'),
+        4,
+    )
+    with Store(tmp_path) as s:
+        seed(s, SITE, 2012, 2012)
+        row = s.lookup(SITE.key, page.url)
+        assert process_page(s, SITE, row, page, 2010, 2026) == "done"
+        assert s.lookup(SITE.key, page.url)["reason"].startswith(
+            "3 candidates / 4 entries"
+        )
+
+        def found(i):
+            return s.lookup(SITE.key, SITE.url(f"/article/2012/02/design-{i}"))
+
+        assert found(1)["priority"] == 14 and found(1)["status"] == "queued"
+        assert found(2)["reason"] == sun.NO_EVIDENCE
+        assert found(3)["status"] == "queued"
+        assert found(4)["reason"] == LINK_NOFOLLOW
+        assert found("sidebar") is None
+        assert not s.db.execute("select 1 from listing_dates").fetchone()
+        with s.change():
+            s.enqueue(
+                SITE, found(2)["url"], parent=SITE.url("/section/opinion"), priority=10
+            )
+        assert found(2)["status"] == "queued" and found(2)["section"] == "Opinion"
