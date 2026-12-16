@@ -73,6 +73,11 @@ describes how to reproduce them. The research archive and comparison tables are 
   takes priority over a conflicting timestamp. For Cornell, Dartmouth and Penn stories
   without a full date, the collector checks the date on the exact story card.
   It retains the listing URL and falls back to the month if the cards disagree.
+  Penn can display relative times on both the article and the section page.
+  In this case the collector checks for one exact headline and address in the
+  dated search results. The printed time must agree with the creation timestamp
+  to the minute, and the UTC and Philadelphia calendar dates must coincide.
+  A creation or modification date by itself never supplies the publication day.
   Greater precision is used only when it agrees with the higher-priority source.
   The audit ranks article IDs using
   the fixed seed in the manifest and selects up to three per populated institution-year,
@@ -107,6 +112,21 @@ describes how to reproduce them. The research archive and comparison tables are 
 | UT Austin | The [Daily Texan guide](https://guides.lib.utexas.edu/dailytexan/search) describes a collection through 2019. The repository returned HTTP 403 for its robots file. The publisher places [Firing Lines](https://thedailytexan.com/category/opinion/firing-lines/) in the Opinion section. These submissions are classified as reader letters, with open letters and explicitly headed guest pieces distinguished. The separate [30 Column](https://thedailytexan.com/category/30-column/) series contains farewell columns by departing staff. Those appearing only there retain the original section and the flag `standalone_farewell_column` for optional exclusion. One September 2018 page contains only a placeholder in the article and the public WordPress record. |
 
 ## Migrated categories and signatures
+
+The University of Oregon describes the Emerald's [2012 publishing change](https://news.uoregon.edu/oq/the-oregon--daily--emerald).
+The paper continued online and changed its print schedule. The publisher's
+2013 post index has just 326 entries across desks, including 126 in the Ethos
+magazine path. None carries the configured opinion categories. The collection
+treats the gap as unresolved. Automated checks for empty months begin in
+November 2014, when regular coverage resumes. The generic Archives category
+alone cannot establish a post's subject.
+
+Some Oregon pages use a second article container after the opening paragraph.
+The collector joins these parts in order. A trailing line containing only a
+masked contact address moves to publisher notes. A number of 2011 attachment
+links now resolve to unrelated baseball photographs from 2022 or 2024.
+Those pages remain unresolved unless the publisher identifies the work as
+a cartoon without written commentary.
 
 UC San Diego's [Editorials](https://ucsdguardian.org/category/editorials/) and
 [Op-Ed](https://ucsdguardian.org/category/op-ed/) archives contain material

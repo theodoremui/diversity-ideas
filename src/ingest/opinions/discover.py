@@ -3,6 +3,7 @@
 import json
 import re
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from html import unescape
 from urllib.parse import parse_qs, urlencode, urlsplit
 
@@ -74,6 +75,46 @@ def card_date(site, node):
         and len(date := parsed_date(text(el), site)) == 10
     }
     return dates.pop() if len(dates) == 1 else ""
+
+
+def penn_date_url(site, record):
+    """Look up a relative dateline using the publisher's own headline."""
+    if site.key != "upenn" or site.access != "full":
+        raise ValueError("unexpected publisher dateline lookup")
+    params = {"a": 1, "ty": "article", "o": "date", "s": f'"{record["title"]}"'}
+    return site.url("/search?" + urlencode(params))
+
+
+def penn_search_date(site, record, page):
+    """The DP's search clock is UTC. Never use a creation date on its own."""
+    if page.url != penn_date_url(site, record):
+        raise ParseError("dateline search redirected")
+    soup = BeautifulSoup(page.body, "lxml", from_encoding="utf-8")
+    if page.forbids("nofollow", soup):
+        raise ParseError("publisher nofollow directive")
+    links = [
+        a
+        for a in soup.select("div.search-results > article > h4 > a[href]")
+        if site.url(a["href"], page.url) == record["canonical_url"]
+    ]
+    if len(links) != 1 or text(links[0]) != record["title"] or nofollow(links[0]):
+        raise ParseError("dateline search has no unique matching headline")
+    raw = text(links[0].find_parent("article").select_one(":scope > .smaller > em"))
+    evidence = json.loads(record["date_evidence"])
+    try:
+        clock = datetime.strptime(raw, "(%m/%d/%y %I:%M%p)").replace(tzinfo=UTC)
+        created = datetime.fromisoformat(evidence["dateCreated"])
+    except (TypeError, KeyError, ValueError) as exc:
+        raise ParseError("unrecognized dateline clocks") from exc
+    local_day = clock.astimezone(site.zone).date().isoformat()
+    if (
+        not created.tzinfo
+        or clock != created.astimezone(UTC).replace(second=0, microsecond=0)
+        or clock.date().isoformat() != local_day
+        or not local_day.startswith(evidence.get("url") or "missing")
+    ):
+        raise ParseError("inconsistent dateline clocks")
+    return local_day, raw
 
 
 def listing(site: Site, page: Page, series: str, index: int, label: str):

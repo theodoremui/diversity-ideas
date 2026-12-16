@@ -1500,3 +1500,93 @@ def test_penn_two_block_grids_require_matching_title_and_no_extra_prose(
     ]:
         page.body = change.encode()
         assert not penn_columns(site, page)
+
+
+def test_penn_date_search_requires_explicit_agreement(store):
+    import json
+
+    from src.ingest.opinions.discover import penn_date_url
+
+    site = SITES["upenn"]
+    meta = (
+        '<script type="application/ld+json">'
+        + json.dumps(
+            {"@type": "NewsArticle", "dateCreated": "2018-04-17T00:37:46-04:00"}
+        )
+        + "</script>"
+    )
+    page = article("upenn", head=meta, date_tag="")
+    page.body = page.body.replace(
+        b'<div class="article-content">',
+        b'<span class="can-localize">2 days ago</span><div class="article-content">',
+    )
+    with store.change():
+        store.enqueue(site, page.url, kind="article", priority=10)
+    assert (
+        process_page(store, site, store.lookup(site.key, page.url), page, 2010, 2026)
+        == "accepted"
+    )
+    uid = store.lookup(site.key, page.url)["article_id"]
+    a = store.article(uid)
+    assert a["published"] == "2018-04" and a["date_precision"] == "month"
+    target = penn_date_url(site, a)
+    row = store.lookup(site.key, target)
+    assert row and row["kind"] == "dateline"
+    card = f'<article><h4><a href="{page.url}">{a["title"]}</a></h4><div class="smaller"><em>(04/17/18 4:37am)</em></div></article>'
+
+    def attempt(inside):
+        response = Page(
+            target, 200, f'<div class="search-results">{inside}</div>'.encode(), {}
+        )
+        return process_page(store, site, row, response, 2010, 2026)
+
+    for changed in (
+        card + card,
+        card.replace(page.url, page.url + "-other"),
+        card.replace("4:37am", "4:38am"),
+        card.replace("04/17", "04/18"),
+        card.replace("<a ", "<a rel='nofollow' "),
+        card.replace(a["title"], "Another title"),
+    ):
+        with pytest.raises(ParseError):
+            attempt(changed)
+        assert store.article(uid) == a
+    assert attempt(card) == "done"
+    result = store.article(uid)
+    assert result["published"] == "2018-04-17" and result["date_source"] == "listing"
+    assert json.loads(result["date_evidence"])["listing_source"] == target
+    assert (
+        result["content_hash"] == a["content_hash"]
+        and result["source_hash"] == a["source_hash"]
+    )
+
+
+def test_oregon_sparse_and_untagged_months_stay_open(store):
+    from src.ingest.opinions.months import category_audit_url, month_url
+
+    site = SITES["uoregon"]
+    for month in ["2013-10", "2019-06"]:
+        first = month_url(site, month)
+        with store.change():
+            store.enqueue(site, first, kind="month", series=month)
+        row = store.lookup(site.key, first)
+        page = Page(first, 200, b"[]", {"x-wp-total": "0"})
+        if month == "2013-10":
+            with pytest.raises(ParseError, match="incomplete"):
+                process_page(store, site, row, page, 2010, 2026)
+            continue
+        assert process_page(store, site, row, page, 2010, 2026) == "done"
+        second = category_audit_url(site, month)
+        data = b'[{"date":"2019-06-10","categories":[53]}]'
+        assert (
+            process_page(
+                store,
+                site,
+                store.lookup(site.key, second),
+                Page(second, 200, data, {"x-wp-total": "1"}),
+                2010,
+                2026,
+            )
+            == "done"
+        )
+        assert not store.db.execute("SELECT 1 FROM months").fetchone()

@@ -17,6 +17,8 @@ from .discover import (
     letter_index_url,
     migrated_index_url,
     penn_columns,
+    penn_date_url,
+    penn_search_date,
     texan_opinions,
 )
 from .extract import (
@@ -383,6 +385,29 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
             return save_batch(store, site, row, page, retrieved)
         if row["kind"] in SUPPLEMENT_KINDS:
             return save_supplement(store, site, row, page, retrieved)
+        if row["kind"] == "dateline":
+            original = store.lookup(site.key, row["series"])
+            if site.key != "upenn" or not original or original["status"] != "accepted":
+                raise ParseError("dateline target is unavailable")
+            record = store.article(original["article_id"])
+            day, raw = penn_search_date(site, record, page)
+            db.execute(
+                "INSERT OR REPLACE INTO listing_dates VALUES(?,?,?,?)",
+                (site.key, original["url"], page.url, day),
+            )
+            if supply_card_date(store, site, record, original["url"]):
+                store.save_article(record, original["url"])
+            store.note(
+                site.key,
+                "search dateline",
+                page.url,
+                f"{raw} UTC. SHA-256 {digest(page.body)}",
+            )
+            db.execute(
+                "UPDATE urls SET status='done',reason='matched dated search result' WHERE id=?",
+                (row["id"],),
+            )
+            return "done"
         if row["kind"] == "article":
             edition = aggie_edition(site, page)
             columns = penn_columns(site, page) or texan_opinions(site, page)
@@ -434,7 +459,25 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
             merge_sections(site, a, (r[0] for r in labels))
             if enqueue_supplement(store, site, row, page, a):
                 return "done"
-            return store.save_article(a, row["url"])
+            status = store.save_article(a, row["url"])
+            if (
+                site.key == "upenn"
+                and status == "accepted"
+                and a["date_precision"] == "month"
+            ):
+                dates = json.loads(a["date_evidence"])
+                if dates.get("dateCreated") and dates.get("dateline", "").endswith(
+                    " ago"
+                ):
+                    store.enqueue(
+                        site,
+                        penn_date_url(site, a),
+                        kind="dateline",
+                        series=row["url"],
+                        parent=row["url"],
+                        priority=4,
+                    )
+            return status
         if row["kind"] == "month" and check_month(store, site, row, page, retrieved):
             return "done"
         if row["kind"] == "category_identity":

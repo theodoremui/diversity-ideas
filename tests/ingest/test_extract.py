@@ -1756,6 +1756,25 @@ def test_emerald_migrated_draft_mixes_paragraphs_with_pasted_text():
     assert out["source_matches"]
 
 
+def test_emerald_migrated_letter_continues_in_a_wordpress_body():
+    html = (
+        f'<p>{START}</p><div class="entry-content">New <em>seeds</em>.<br>'
+        "More beds.<br><p>A paragraph.</p>School news.<br>"
+        f'{END}<br><a>[email protected]</a></div><div class="recommendations"><div class="entry-content">Omit this.</div></div>'
+    )
+    out = extract(SITES["uoregon"], article("uoregon", contents=html))
+    assert out["paragraphs"] == [
+        START,
+        "New seeds.",
+        "More beds.",
+        "A paragraph.",
+        "School news.",
+        END,
+    ]
+    assert out["publisher_notes"] == ["[email protected]"]
+    assert out["source_matches"] and "possible_omission" not in out["review_flags"]
+
+
 def test_migrated_swarthmore_heading_is_part_of_the_body():
     html = (
         f'<p>{START}</p><h1 class="wp-block-heading">Opening remarks</h1><p>{END}</p>'
@@ -2051,3 +2070,19 @@ def test_penn_opinion_art_preserves_prose_distinct_from_an_illustration_deck():
     ]:
         assert a["paragraphs"][-1].startswith("JO LEE is")
         assert len(a["paragraphs"]) >= 2
+
+
+def test_emerald_missing_attachment_with_only_a_caption():
+    link = '<a rel="attachment wp-att-50" href="/?attachment_id=50"></a>'
+    caption = "This is what the student garden might look like next season."
+    with pytest.raises(ParseError, match="only an introduction"):
+        extract(
+            SITES["uoregon"], article("uoregon", contents=f"<p>{link}{caption}</p>")
+        )
+    assert (
+        extract(
+            SITES["uoregon"],
+            article("uoregon", contents=f"<p>{link}{caption}</p>" + CONTENT),
+        )["paragraphs"][-1]
+        == END
+    )

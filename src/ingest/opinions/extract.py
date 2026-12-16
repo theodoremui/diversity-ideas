@@ -1269,6 +1269,10 @@ def separate_notices(site, paragraphs):
         )
         contact = (
             site.key == "ucdavis" and i >= len(paragraphs) - 2 and aggie_contact(p)
+        ) or (
+            site.key in {"uoregon", "ucsd"}
+            and i == len(paragraphs) - 1
+            and p == "[email protected]"
         )
         if (
             credit
@@ -1301,6 +1305,9 @@ def wrap_inline_runs(node, site):
             # Some migrated drafts mix ordinary P elements with paragraphs
             # pasted from Gmail. Do not import forwarded conversations.
             items.extend(node.select(":scope > div.gmail_default"))
+            # Archived letters can continue in an inner WordPress body
+            # after an opening P, with each remaining paragraph split by BR.
+            items.extend(node.select(":scope > div.entry-content"))
         top = node.select(f":scope > {bare}")
         if site.key == "ucsd":
             # Guardian imports nest whole paragraphs inside typography spans.
@@ -2503,13 +2510,23 @@ def extract(
             flags.append("reviewed_caption")
     if (
         site.key == "uoregon"
-        and not paragraphs
         and not text(caption)
         and any(node.select_one("a[rel~=attachment][href]") for node in nodes)
     ):
         # A migrated image link can now point at a different post's photo.
         # An empty attachment alone establishes neither prose nor a cartoon.
-        raise ParseError("unresolved attachment without article text")
+        if not paragraphs:
+            raise ParseError("unresolved attachment without article text")
+        if (
+            len(paragraphs) == 1
+            and len(paragraphs[0].split()) < 40
+            and re.match(
+                r"^(?:This is what|Here is|The above|The following)\b",
+                paragraphs[0],
+                re.IGNORECASE,
+            )
+        ):
+            raise ParseError("unresolved attachment with only an introduction")
     cleaned_words = sum(len(n.get_text().split()) for n in nodes)
     if cleaned_words > 40 + 1.15 * sum(len(p.split()) for p in paragraphs):
         flags.append("possible_omission")

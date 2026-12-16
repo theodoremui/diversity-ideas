@@ -374,6 +374,9 @@ papers:
     college: University of Oregon
     domain: dailyemerald.com
     layout: sno
+    # Sparse surviving pages across the 2012–2014 format change, with no
+    # identifiable opinion posts in 2013. Do not infer quiet months here.
+    month_checks_from: "2014-11"
     path: '^/\d{3,}/[^/]+/[^/]+/?$'
     pilot:
       - /74380/opinion/anonymity-undermines-validity/

@@ -9,7 +9,7 @@ from .sites import api_url, today, year_month_day
 
 # Require an all-post category check after a migration or when the independent
 # enumeration comes from the post sitemaps instead of a section listing.
-CATEGORY_AUDIT = {"ucsantacruz", "swarthmore", "ucr", "ucsd"}
+CATEGORY_AUDIT = {"ucsantacruz", "swarthmore", "ucr", "ucsd", "uoregon"}
 NEWS_CONFIRMED = "publisher category 1 is News"
 
 
@@ -301,7 +301,8 @@ def check_categories(store, site, row, page, retrieved):
             raise ParseError("category indexes disagree")
         # ID 1 usually denotes the catch-all (Other Stories at Santa Cruz).
         categories = set(post["categories"])
-        untagged += not categories or (categories == {1} and not verified_news)
+        catch_all = {1, 53} if site.key == "uoregon" else {1}
+        untagged += not categories or (categories <= catch_all and not verified_news)
     if untagged:
         reason = f"unverified month with {untagged} unclassified posts on page {index}"
     elif start + len(posts) < total:
