@@ -171,11 +171,19 @@ def listing(site: Site, page: Page, series: str, index: int, label: str):
                         ),
                         section,
                     )
+        exclusion = LINK_NOFOLLOW if blocked else ""
+        if (
+            site.key == "uoregon"
+            and label == "Editor's Note"
+            and "/ethos/" in urlsplit(url).path
+            and not blocked
+        ):
+            exclusion = "Ethos magazine outside newspaper scope"
         seen[url] = Link(
             href,
             section,
             published=published,
-            exclusion=LINK_NOFOLLOW if blocked else "",
+            exclusion=exclusion,
         )
     result.links = list(seen.values())
     result.inspected = len(seen)

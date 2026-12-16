@@ -487,9 +487,9 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
                     changed = check_date and supply_card_date(
                         store, site, a, prior["url"]
                     )
-                    if (
-                        link.section != site.section
-                        and link.section not in a["section_labels"]
+                    if link.section != site.section and (
+                        link.section not in a["section_labels"]
+                        or (not a["subsection"] and link.section != a["section"])
                     ):
                         merge_sections(site, a, [link.section])
                         changed = True

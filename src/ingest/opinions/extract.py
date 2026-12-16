@@ -261,6 +261,14 @@ def genre(title, subsection, byline, notices=()):
         return "debate"
     if subsection.casefold() in {"verbum ultimum", "verbum ultimums"}:
         return "editorial"
+    if subsection.casefold() in {"firing lines", "letters to the editor"}:
+        # A shared submissions desk can publish both letters and signed guest essays.
+        if re.match(
+            r"^Guest (?:Viewpoint|Column|Opinion|Essay)\s*[:|—–-]", title, re.IGNORECASE
+        ):
+            return "guest_essay"
+        if not re.search(r"\bopen letter\b", title, re.IGNORECASE):
+            return "letter"
     if re.match(r"^(?:The )?Yale Daily News\b", byline, re.IGNORECASE) and re.match(
         r"^News['’] View\s*:", title, re.IGNORECASE
     ):
@@ -907,12 +915,17 @@ def merge_sections(site, record, sections):
             not record["subsection"]
             and section.lower() != record["section"].lower()
             and not (site.key == "ucsb" and section in {"Opinion", "Opinión"})
+            and not (
+                site.key == "uoregon"
+                and section == "Editor's Note"
+                and record["section"] == "Opinion"
+            )
         ):
             record["subsection"] = section
     byline = record["byline"] or ""
     kind = genre(
         record["title"],
-        record["subsection"] or "",
+        record["subsection"] or record["section"],
         byline,
         record.get("publisher_notes", ()),
     )
@@ -1627,6 +1640,21 @@ def classify(site, soup, info, title, label, origin, flags, canonical, byline):
         for x in labels
         if OPINION.search(x) or x.lower() in {v.lower() for v in site.sections.values()}
     ]
+    if site.key == "uoregon" and label == "Editor's Note":
+        if byline.casefold() == "ethos" or any(t.casefold() == "ethos" for t in labels):
+            raise Excluded("Ethos magazine outside newspaper scope")
+        if "opinion" not in {t.casefold() for t in labels}:
+            if not re.search(
+                r"\bDaily Emerald Editor[- ]in[- ]Chief\b", byline, re.IGNORECASE
+            ):
+                raise Excluded("unverified newspaper editor note")
+            flags.append("standalone_editor_note")
+            return label, "", unique([*labels, label])
+    if site.key == "utaustin" and label == "30 Column" and "Opinion" not in labels:
+        if "30 Column" not in labels:
+            raise ParseError("farewell column missing article category")
+        flags.append("standalone_farewell_column")
+        return label, "", labels
     # Staff Columns is shared with Arts and Sports. Its presence on a story
     # from another desk cannot stand in for the paper's Opinion designation.
     if (
@@ -1929,7 +1957,7 @@ def build_record(
             flags.append(flag)
     if site.key == "ucdavis" and not authors and not byline and source_matches:
         authors = aggie_contributors(paragraphs, publisher_notes, flags)
-    kind = genre(title, subsection, byline, publisher_notes)
+    kind = genre(title, subsection or section, byline, publisher_notes)
     return {
         "article_id": digest(site.key + "\0" + canonical),
         "institution": site.key,
@@ -2291,6 +2319,13 @@ def extract(
         paragraphs.pop(0)
     if site.key == "cornell" and nodes[0].select_one("p:first-of-type > :is(i,em)"):
         names = named_guest(byline, paragraphs) or names
+    if (
+        site.key == "utaustin"
+        and paragraphs == ["Link"]
+        and meta(soup, "og:description") == "Link"
+        and not any(node.select_one("a[href]") for node in nodes)
+    ):
+        raise ParseError("publisher placeholder without article text")
     check_written_format(site, labels, paragraphs)
     source_matches = source_check(source, paragraphs)
     paragraphs, notes = separate_notices(site, paragraphs)

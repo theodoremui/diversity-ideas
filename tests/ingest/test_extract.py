@@ -1937,3 +1937,63 @@ def test_inline_wrapper_containing_block_does_not_hide_sibling_prose(key):
     result = extract(SITES[key], article(key, contents=mixed))
     assert result["paragraphs"] == [START, "Our garden", END]
     assert result["source_matches"]
+
+
+def test_texan_preserves_standalone_farewell_section():
+    page = article("utaustin", author="Jo Lee")
+    page.body = page.body.replace(
+        b"Editorial: Support the garden", b"A last walk on campus"
+    ).replace(
+        b"<body>",
+        b'<body><div class="sno-story-wrap"><a rel="category tag">30 Column</a></div>',
+    )
+    a = extract(SITES["utaustin"], page, label="30 Column")
+    assert a["section"] == "30 Column" and not a["subsection"]
+    assert a["genre"] == "column" and "standalone_farewell_column" in a["review_flags"]
+    page.body = page.body.replace(b"30 Column", b"Sports")
+    with pytest.raises(ParseError, match="farewell"):
+        extract(SITES["utaustin"], page, label="30 Column")
+
+
+def test_emerald_editor_category_includes_another_magazine():
+    page = article("uoregon", author="Jo Lee, Daily Emerald Editor-in-Chief")
+    a = extract(SITES["uoregon"], page, label="Editor's Note")
+    assert (
+        a["section"] == "Editor's Note"
+        and "standalone_editor_note" in a["review_flags"]
+    )
+    page = article("uoregon", author="Ethos")
+    with pytest.raises(Excluded, match="magazine"):
+        extract(SITES["uoregon"], page, label="Editor's Note")
+    with pytest.raises(Excluded, match="unverified"):
+        extract(
+            SITES["uoregon"], article("uoregon", author="Jo Lee"), label="Editor's Note"
+        )
+
+
+def test_texan_link_placeholder_is_an_unresolved_gap():
+    page = article(
+        "utaustin",
+        contents="<p>Link&nbsp;</p>",
+        head='<meta property="og:description" content="Link">',
+    )
+    with pytest.raises(ParseError, match="publisher placeholder"):
+        extract(SITES["utaustin"], page)
+    page.body = page.body.replace(b"Link&nbsp;", b'<a href="/article">Link</a>')
+    with pytest.raises(ParseError, match="missing or truncated body"):
+        extract(SITES["utaustin"], page)
+
+
+@pytest.mark.parametrize(
+    ("label", "title", "expected"),
+    [
+        ("Firing Lines", "Reconsider the fees", "letter"),
+        ("Firing Lines", "An open letter to the faculty", "open_letter"),
+        ("Letters to the Editor", "Guest Viewpoint: A way forward", "guest_essay"),
+        ("Letters to the Editor", "Increase access to the library", "letter"),
+    ],
+)
+def test_submissions_keep_more_specific_byline_genres(label, title, expected):
+    from src.ingest.opinions.extract import genre
+
+    assert genre(title, label, "Jo Lee") == expected

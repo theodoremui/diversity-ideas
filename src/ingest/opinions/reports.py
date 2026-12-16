@@ -164,7 +164,7 @@ def coverage_tables(store, groups, as_of, audited=()):
     for k, site in SITES.items():
         stats = statuses[k]
         notes = store.db.execute(
-            "SELECT category,detail FROM notes WHERE school=? AND category IN ('paused','pagination','archive','pilot gap') ORDER BY category,detail",
+            "SELECT category,detail FROM notes WHERE school=? AND category IN ('paused','pagination','archive','archive gap','pilot gap') ORDER BY category,detail",
             (k,),
         ).fetchall()
         issues = list(dict.fromkeys([site.reason] if site.reason else []))

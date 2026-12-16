@@ -359,7 +359,10 @@ papers:
     sections:
       /category/opinion/: Opinion
       /category/columns/: Columns
-    api_categories: {23: Opinion, 108: Columns}
+      /category/letters-to-the-editor/: Letters to the Editor
+      /category/op-ed/: Op-Ed
+      /category/editors-note/: Editor's Note
+    api_categories: {23: Opinion, 108: Columns, 105: Letters to the Editor, 137: Op-Ed}
   utaustin:
     name: The Daily Texan
     college: UT Austin
@@ -374,5 +377,7 @@ papers:
       /category/opinion/editorials/: Editorials
       /category/opinion/columns/: Columns
       /category/opinion/viewpoints/: Viewpoints
+      /category/opinion/firing-lines/: Firing Lines
+      /category/30-column/: 30 Column
       /category/texan-en-espanol/opinion-texan-en-espanol/: Opinión
     archive: https://guides.lib.utexas.edu/dailytexan/search

@@ -1210,3 +1210,60 @@ def test_snworks_terminal_next_requires_explicit_last_and_preceding_page(store):
     ):
         with pytest.raises(ParseError, match="repeated pagination"):
             listing(site, Page(url, 200, invalid, {}), series, 3, "Opinion")
+
+
+def test_oregon_letter_and_op_ed_indexes_are_independent_from_opinion():
+    site = SITES["uoregon"]
+    assert (
+        site.sections["/category/letters-to-the-editor/"]
+        == site.api_categories[105]
+        == "Letters to the Editor"
+    )
+    assert site.sections["/category/op-ed/"] == site.api_categories[137] == "Op-Ed"
+    path = "/category/editors-note/"
+    markup = """<article><h2><a class="homeheadline" href="/123/ethos/spring/">Spring</a></h2></article>
+    <article><h2><a class="homeheadline" href="/124/editors-note/update/">Update</a></h2></article>"""
+    result = listing(
+        site,
+        Page(site.url(path), 200, markup.encode(), {}),
+        path,
+        1,
+        site.sections[path],
+    )
+    assert len(result.links) == 2
+    assert result.links[0].exclusion == "Ethos magazine outside newspaper scope"
+    assert not result.links[1].exclusion
+
+
+def test_existing_untitled_subsection_enriched_by_reader_letters_index(store):
+    site = SITES["utaustin"]
+    path = "/category/opinion/firing-lines/"
+    page = article("utaustin", author="Jo Lee")
+    page.body = page.body.replace(
+        b"Editorial: Support the garden", b"One more question"
+    ).replace(
+        b"<body>",
+        b'<body><div class="sno-story-wrap"><a rel="category tag">Firing Lines</a></div>',
+    )
+    with store.change():
+        store.enqueue(site, page.url, priority=10)
+        store.enqueue(
+            site, site.url(path), kind="listing", series=path, section="Firing Lines"
+        )
+    assert (
+        process_page(store, site, store.lookup(site.key, page.url), page, 2010, 2026)
+        == "accepted"
+    )
+    row = store.lookup(site.key, page.url)
+    before = store.article(row["article_id"])
+    assert "Firing Lines" in before["section_labels"]
+    markup = f'<article><h2><a class="homeheadline" href="{page.url}">One more question</a></h2></article>'
+    index = Page(site.url(path), 200, markup.encode(), {})
+    assert (
+        process_page(store, site, store.lookup(site.key, index.url), index, 2010, 2026)
+        == "done"
+    )
+    after = store.article(row["article_id"])
+    assert after["subsection"] == "Firing Lines" and after["genre"] == "letter"
+    assert before["content_hash"] == after["content_hash"]
+    assert before["retrieved_at"] == after["retrieved_at"]
