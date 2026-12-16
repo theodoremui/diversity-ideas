@@ -901,3 +901,38 @@ def test_aggie_senior_issue_routes_introduction_to_individual_essays(store):
     assert store.lookup(site.key, site.url("/2020/06/09/two/"))["status"] == "excluded"
     assert not store.lookup(site.key, site.url("/2022/06/09/unrelated/"))
     assert not store.lookup(site.key, site.url("/2020/06/09/three/"))
+
+
+def test_caption_review_covers_only_the_reviewed_text_and_credited_writer(store):
+    from src.ingest.opinions.store import digest
+
+    site = SITES["uoregon"]
+    caption = (
+        "Give this garden more room. Our neighbors need the shade. (A. Author/Emerald)"
+    )
+    page = article(
+        site.key,
+        head='<meta property="article:section" content="columns">',
+        author="A. Author",
+        contents=f'<div class="sno-story-wrap"><div class="sno-story-photo-caption">{caption}</div></div>',
+    )
+    with store.change():
+        store.enqueue(site, page.url)
+    row = store.lookup(site.key, page.url)
+    with pytest.raises(ParseError):
+        process_page(store, site, row, page, 2010, 2026)
+    with store.change():
+        store.note(site.key, "caption review", page.url, digest(caption))
+    for changed in (
+        page.body.replace(b"shade", b"light"),
+        page.body.replace(b'content="A. Author"', b'content="Someone Else"'),
+        page.body.replace(b"columns", b"other"),
+    ):
+        with pytest.raises(ParseError):
+            process_page(store, site, row, Page(page.url, 200, changed, {}), 2010, 2026)
+    assert process_page(store, site, row, page, 2010, 2026) == "accepted"
+    a = store.article(store.lookup(site.key, page.url)["article_id"])
+    assert a["source_matches"] and a["body"] == caption
+    assert {"reviewed_caption", "signed_commentary_in_caption"} <= set(
+        a["review_flags"]
+    )

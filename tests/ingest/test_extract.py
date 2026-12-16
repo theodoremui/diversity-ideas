@@ -839,6 +839,7 @@ def test_nested_lists_preserve_parent_prose_in_reading_order():
     ("site", "html"),
     [
         ("ucr", '<p><img src="/media/OPS.Comic-2.jpg"></p>'),
+        ("ucsd", '<p><img src="/media/2014-01-01-Editorial-Cartoon-2.jpg"></p>'),
         ("dartmouth", '<img alt="Garden cartoon" src="image.jpg">'),
         ("ucsd", '<iframe src="https://www.youtube.com/embed/12345"></iframe>'),
         (

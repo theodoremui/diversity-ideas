@@ -1025,7 +1025,7 @@ def build_record(
     }
 
 
-def signed_emerald_column(caption, byline, labels):
+def signed_emerald_column(caption, byline, labels, reviewed=False):
     """Measure the commentary without counting words or initials in the credit."""
     if not byline or not any(t.casefold() == "columns" for t in labels):
         return False
@@ -1037,9 +1037,8 @@ def signed_emerald_column(caption, byline, labels):
         return False
     prose = value[: credit.start()].strip()
     words = len(prose.split())
-    return words >= 100 or (
-        words >= 60 and len(re.findall(r"[.!?][”’\"']?(?=\s|$)", prose)) >= 3
-    )
+    endings = len(re.findall(r"[.!?][”’\"']?(?=\s|$)", prose))
+    return words >= 100 or (words >= 60 and endings >= 3) or (reviewed and endings >= 2)
 
 
 def media_evidence(site, soup, nodes, labels, title):
@@ -1070,11 +1069,14 @@ def media_evidence(site, soup, nodes, labels, title):
         caption = text(soup.select_one(".sno-story-wrap .sno-story-photo-caption"))
         if re.match(r"^(?:Editorial )?Cartoon by\b", caption, re.IGNORECASE):
             return "cartoon"
-    if site.key == "ucsd" and any(
-        re.search(r"/(?:Ed|Editorial)-Cartoon-", img["src"], re.IGNORECASE)
-        for img in soup.select(".sno-story-wrap img.feature-image[src]")
-    ):
-        return "cartoon"
+    if site.key == "ucsd":
+        images = soup.select(".sno-story-wrap img.feature-image[src]")
+        images.extend(img for node in nodes for img in node.select("img[src]"))
+        if any(
+            re.search(r"[/_-](?:Ed|Editorial)-Cartoon[-_.]", img["src"], re.IGNORECASE)
+            for img in images
+        ):
+            return "cartoon"
     if site.key in {"ucsd", "swarthmore"} and any(
         node.select_one(
             'iframe[src^="https://www.youtube.com/embed/"], iframe[src^="//www.youtube.com/embed/"]'
@@ -1096,7 +1098,14 @@ def media_evidence(site, soup, nodes, labels, title):
 
 
 def extract(
-    site: Site, page: Page, *, original="", label="", origin="listing", retrieved=None
+    site: Site,
+    page: Page,
+    *,
+    original="",
+    label="",
+    origin="listing",
+    retrieved=None,
+    reviewed_caption_hash="",
 ):
     soup = BeautifulSoup(page.body, "lxml", from_encoding="utf-8")
     if page.forbids("noarchive", soup):
@@ -1222,12 +1231,19 @@ def extract(
     ):
         raise Excluded("embedded video without written transcript")
     # On some migrated pieces the only signed commentary sits beneath the image.
-    if caption and not paragraphs and signed_emerald_column(caption, byline, labels):
+    reviewed = bool(caption and reviewed_caption_hash == digest(text(caption)))
+    if (
+        caption
+        and not paragraphs
+        and signed_emerald_column(caption, byline, labels, reviewed)
+    ):
         source = "".join(clean(caption.get_text()).split())
         selector = ".sno-story-wrap .sno-story-photo-caption"
         nodes = [caption]
         paragraphs = paragraphs_from(nodes, site, title)
         flags.append("signed_commentary_in_caption")
+        if reviewed:
+            flags.append("reviewed_caption")
     cleaned_words = sum(len(n.get_text().split()) for n in nodes)
     if cleaned_words > 40 + 1.15 * sum(len(p.split()) for p in paragraphs):
         flags.append("possible_omission")

@@ -338,6 +338,13 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
                 )
                 return "excluded"
             origin = {18: "legacy", 14: "sitemap"}.get(row["priority"], "listing")
+            caption_review = None
+            if site.key == "uoregon":
+                caption_review = db.execute(
+                    """SELECT detail FROM notes WHERE school=? AND category='caption review'
+                       AND url=?""",
+                    (site.key, row["url"]),
+                ).fetchone()
             a = extract(
                 site,
                 page,
@@ -345,6 +352,7 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
                 label=row["section"],
                 origin=origin,
                 retrieved=retrieved,
+                reviewed_caption_hash=caption_review[0] if caption_review else "",
             )
             supply_card_date(store, site, a, row["url"])
             if row["priority"] >= 0 and not start <= int(a["published"][:4]) <= end:
