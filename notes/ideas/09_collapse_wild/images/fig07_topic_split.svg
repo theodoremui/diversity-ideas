@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 350" width="980" height="350" font-family="Helvetica, Arial, sans-serif" role="img"><title>Splitting the change by topic</title><desc>A waterfall: total change in local specificity split into a between-topic part and a within-topic part, the primary estimand.</desc><defs></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="30.0" y="38.0" font-size="20" text-anchor="start" font-weight="bold" fill="#1f2937">Splitting the change: what students write about, and how locally</text>
+<text x="30.0" y="62.0" font-size="14" text-anchor="start" font-weight="normal" fill="#6b7280">Sizes are arbitrary: the split is what the study estimates</text>
+<text x="30.0" y="115.0" font-size="16" text-anchor="start" font-weight="bold" fill="#1f2937">Total change</text>
+<rect x="420.0" y="95.0" width="480.0" height="30.0" rx="4" fill="#e5e7eb" stroke="#1f2937" stroke-width="1.5"/>
+<text x="30.0" y="185.0" font-size="16" text-anchor="start" font-weight="bold" fill="#4b5563">Between-topic part</text>
+<text x="30.0" y="205.0" font-size="14" text-anchor="start" font-weight="normal" fill="#6b7280">students write about different subjects</text>
+<rect x="420.0" y="165.0" width="240.0" height="30.0" rx="4" fill="#f3f4f6" stroke="#4b5563" stroke-width="1.5"/>
+<text x="30.0" y="255.0" font-size="16" text-anchor="start" font-weight="bold" fill="#0f766e">Within-topic part (primary)</text>
+<text x="30.0" y="275.0" font-size="14" text-anchor="start" font-weight="normal" fill="#6b7280">same subject, written less locally</text>
+<rect x="660.0" y="235.0" width="240.0" height="30.0" rx="4" fill="#ccfbf1" stroke="#0f766e" stroke-width="1.5"/>
+<line x1="660.0" y1="125.0" x2="660.0" y2="235.0" stroke="#9ca3af" stroke-width="1.2" stroke-dasharray="4 4"/>
+<line x1="900.0" y1="125.0" x2="900.0" y2="235.0" stroke="#9ca3af" stroke-width="1.2" stroke-dasharray="4 4"/>
+<text x="30.0" y="318.0" font-size="14" text-anchor="start" font-weight="normal" fill="#6b7280">National shocks such as the 2024 encampments mostly move the between-topic part. Topics come from</text>
+<text x="30.0" y="336.0" font-size="14" text-anchor="start" font-weight="normal" fill="#6b7280">a model fit on pre-2022 text only.</text></svg>

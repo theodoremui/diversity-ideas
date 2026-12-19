@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" font-family="Helvetica, Arial, sans-serif" role="img"><title>Pre-registered predictions and the mechanism behind each</title><desc>A table of predictions T1 to T8 with dots marking whether each comes from drift (A), effort substitution (B), or both.</desc><defs></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="30.0" y="38.0" font-size="20" text-anchor="start" font-weight="bold" fill="#1f2937">Pre-registered predictions and the mechanism behind each</text>
+<text x="600.0" y="92.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#2563eb">Drift (A)</text>
+<text x="700.0" y="92.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#b91c1c">Effort (B)</text>
+<text x="770.0" y="92.0" font-size="14" text-anchor="start" font-weight="bold" fill="#6b7280">Test</text>
+<rect x="20.0" y="102.0" width="920.0" height="46.0" rx="4" fill="#f8fafc" stroke="none" stroke-width="1.5"/>
+<text x="36.0" y="130.0" font-size="15" text-anchor="start" font-weight="bold" fill="#1f2937">T1</text>
+<text x="82.0" y="130.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Opinion falls relative to news after spring 2023</text>
+<circle cx="600" cy="125" r="9" fill="#2563eb"/>
+<circle cx="700" cy="125" r="9" fill="#b91c1c"/>
+<text x="770.0" y="130.0" font-size="15" text-anchor="start" font-weight="normal" fill="#6b7280">Design 1</text>
+<text x="36.0" y="176.0" font-size="15" text-anchor="start" font-weight="bold" fill="#1f2937">T2</text>
+<text x="82.0" y="176.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Same writers become less local, output steady</text>
+<circle cx="600" cy="171" r="9" fill="#2563eb"/>
+<text x="770.0" y="176.0" font-size="15" text-anchor="start" font-weight="normal" fill="#6b7280">Design 2</text>
+<rect x="20.0" y="194.0" width="920.0" height="46.0" rx="4" fill="#f8fafc" stroke="none" stroke-width="1.5"/>
+<text x="36.0" y="222.0" font-size="15" text-anchor="start" font-weight="bold" fill="#1f2937">T3</text>
+<text x="82.0" y="222.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Bigger drop and fewer pieces from guest writers</text>
+<circle cx="700" cy="217" r="9" fill="#b91c1c"/>
+<text x="770.0" y="222.0" font-size="15" text-anchor="start" font-weight="normal" fill="#6b7280">Subgroups</text>
+<text x="36.0" y="268.0" font-size="15" text-anchor="start" font-weight="bold" fill="#1f2937">T4</text>
+<text x="82.0" y="268.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Writers who start after 2023 begin less local</text>
+<circle cx="700" cy="263" r="9" fill="#b91c1c"/>
+<text x="770.0" y="268.0" font-size="15" text-anchor="start" font-weight="normal" fill="#6b7280">Cohorts</text>
+<rect x="20.0" y="286.0" width="920.0" height="46.0" rx="4" fill="#f8fafc" stroke="none" stroke-width="1.5"/>
+<text x="36.0" y="314.0" font-size="15" text-anchor="start" font-weight="bold" fill="#1f2937">T5</text>
+<text x="82.0" y="314.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Smaller drop where papers pool more news</text>
+<circle cx="700" cy="309" r="9" fill="#b91c1c"/>
+<text x="770.0" y="314.0" font-size="15" text-anchor="start" font-weight="normal" fill="#6b7280">Heterogeneity</text>
+<text x="36.0" y="360.0" font-size="15" text-anchor="start" font-weight="bold" fill="#1f2937">T6</text>
+<text x="82.0" y="360.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Bigger drop where models know the campus well</text>
+<circle cx="700" cy="355" r="9" fill="#b91c1c"/>
+<text x="770.0" y="360.0" font-size="15" text-anchor="start" font-weight="normal" fill="#6b7280">Model probe</text>
+<rect x="20.0" y="378.0" width="920.0" height="46.0" rx="4" fill="#f8fafc" stroke="none" stroke-width="1.5"/>
+<text x="36.0" y="406.0" font-size="15" text-anchor="start" font-weight="bold" fill="#1f2937">T7</text>
+<text x="82.0" y="406.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Campus references fall more than lived experience</text>
+<circle cx="700" cy="401" r="9" fill="#b91c1c"/>
+<text x="770.0" y="406.0" font-size="15" text-anchor="start" font-weight="normal" fill="#6b7280">Two outcomes</text>
+<text x="36.0" y="452.0" font-size="15" text-anchor="start" font-weight="bold" fill="#1f2937">T8</text>
+<text x="82.0" y="452.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Weaker after AI bans, stronger after licenses</text>
+<circle cx="700" cy="447" r="9" fill="#b91c1c"/>
+<text x="770.0" y="452.0" font-size="15" text-anchor="start" font-weight="normal" fill="#6b7280">Design 3</text>
+<text x="30.0" y="500.0" font-size="14" text-anchor="start" font-weight="normal" fill="#6b7280">Within-writer drift with steady volume points to A. Falling volume, a guest-writer gap, weaker cohorts</text>
+<text x="30.0" y="520.0" font-size="14" text-anchor="start" font-weight="normal" fill="#6b7280">and protection from strong news sections point to B. Both can operate at once.</text></svg>

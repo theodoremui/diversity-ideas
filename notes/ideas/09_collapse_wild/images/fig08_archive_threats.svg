@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 640" width="1100" height="640" font-family="Helvetica, Arial, sans-serif" role="img"><title>Two threats from the archive and the steps that handle them</title><desc>Two lanes. Threat 1, text the writer did not write, leads to five steps. Threat 2, changes in how the archive was collected, leads to six steps.</desc><defs></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="30.0" y="38.0" font-size="20" text-anchor="start" font-weight="bold" fill="#1f2937">Two threats from the archive, and the steps that handle them</text>
+<rect x="30.0" y="96.0" width="270.0" height="170.0" rx="8" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5"/>
+<text x="165.0" y="133.2" font-size="16" text-anchor="middle" font-weight="bold" fill="#b91c1c">Threat 1</text>
+<text x="165.0" y="153.8" font-size="15" text-anchor="middle" font-weight="normal" fill="#1f2937">Text the writer</text>
+<text x="165.0" y="174.6" font-size="15" text-anchor="middle" font-weight="normal" fill="#1f2937">did not write</text>
+<text x="165.0" y="195.2" font-size="15" text-anchor="middle" font-weight="normal" fill="#1f2937"></text>
+<text x="165.0" y="215.9" font-size="15" text-anchor="middle" font-weight="normal" fill="#1f2937">bios, taglines,</text>
+<text x="165.0" y="236.7" font-size="15" text-anchor="middle" font-weight="normal" fill="#1f2937">recommendation boxes</text>
+<line x1="380.0" y1="97.0" x2="380.0" y2="265.0" stroke="#9ca3af" stroke-width="2"/>
+<polyline points="302.0,181.0 378.0,181.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round"/>
+<line x1="380.0" y1="97.0" x2="408.0" y2="97.0" stroke="#9ca3af" stroke-width="2"/>
+<rect x="410.0" y="80.0" width="660.0" height="34.0" rx="17" fill="#d1fae5" stroke="#047857" stroke-width="1.5"/>
+<text x="432.0" y="103.0" font-size="15" text-anchor="start" font-weight="bold" fill="#047857">1</text>
+<text x="456.0" y="103.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Remove paragraphs repeated in 3+ articles (MinHash)</text>
+<line x1="380.0" y1="139.0" x2="408.0" y2="139.0" stroke="#9ca3af" stroke-width="2"/>
+<rect x="410.0" y="122.0" width="660.0" height="34.0" rx="17" fill="#d1fae5" stroke="#047857" stroke-width="1.5"/>
+<text x="432.0" y="145.0" font-size="15" text-anchor="start" font-weight="bold" fill="#047857">2</text>
+<text x="456.0" y="145.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Tag end-of-column bios (rules, then a classifier)</text>
+<line x1="380.0" y1="181.0" x2="408.0" y2="181.0" stroke="#9ca3af" stroke-width="2"/>
+<rect x="410.0" y="164.0" width="660.0" height="34.0" rx="17" fill="#d1fae5" stroke="#047857" stroke-width="1.5"/>
+<text x="432.0" y="187.0" font-size="15" text-anchor="start" font-weight="bold" fill="#047857">3</text>
+<text x="456.0" y="187.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Score the removed text as a placebo series</text>
+<line x1="380.0" y1="223.0" x2="408.0" y2="223.0" stroke="#9ca3af" stroke-width="2"/>
+<rect x="410.0" y="206.0" width="660.0" height="34.0" rx="17" fill="#d1fae5" stroke="#047857" stroke-width="1.5"/>
+<text x="432.0" y="229.0" font-size="15" text-anchor="start" font-weight="bold" fill="#047857">4</text>
+<text x="456.0" y="229.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Bound the effect by injecting bios into old columns</text>
+<line x1="380.0" y1="265.0" x2="408.0" y2="265.0" stroke="#9ca3af" stroke-width="2"/>
+<rect x="410.0" y="248.0" width="660.0" height="34.0" rx="17" fill="#d1fae5" stroke="#047857" stroke-width="1.5"/>
+<text x="432.0" y="271.0" font-size="15" text-anchor="start" font-weight="bold" fill="#047857">5</text>
+<text x="456.0" y="271.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Flag names first reported after the column date</text>
+<rect x="30.0" y="377.0" width="270.0" height="170.0" rx="8" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5"/>
+<text x="165.0" y="414.1" font-size="16" text-anchor="middle" font-weight="bold" fill="#b91c1c">Threat 2</text>
+<text x="165.0" y="434.8" font-size="15" text-anchor="middle" font-weight="normal" fill="#1f2937">The archive changes</text>
+<text x="165.0" y="455.5" font-size="15" text-anchor="middle" font-weight="normal" fill="#1f2937">over time</text>
+<text x="165.0" y="476.2" font-size="15" text-anchor="middle" font-weight="normal" fill="#1f2937"></text>
+<text x="165.0" y="496.9" font-size="15" text-anchor="middle" font-weight="normal" fill="#1f2937">extraction rules,</text>
+<text x="165.0" y="517.6" font-size="15" text-anchor="middle" font-weight="normal" fill="#1f2937">second sources, coverage</text>
+<line x1="380.0" y1="357.0" x2="380.0" y2="567.0" stroke="#9ca3af" stroke-width="2"/>
+<polyline points="302.0,462.0 378.0,462.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round"/>
+<line x1="380.0" y1="357.0" x2="408.0" y2="357.0" stroke="#9ca3af" stroke-width="2"/>
+<rect x="410.0" y="340.0" width="660.0" height="34.0" rx="17" fill="#d1fae5" stroke="#047857" stroke-width="1.5"/>
+<text x="432.0" y="363.0" font-size="15" text-anchor="start" font-weight="bold" fill="#047857">1</text>
+<text x="456.0" y="363.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">One collection pipeline for opinion and news</text>
+<line x1="380.0" y1="399.0" x2="408.0" y2="399.0" stroke="#9ca3af" stroke-width="2"/>
+<rect x="410.0" y="382.0" width="660.0" height="34.0" rx="17" fill="#d1fae5" stroke="#047857" stroke-width="1.5"/>
+<text x="432.0" y="405.0" font-size="15" text-anchor="start" font-weight="bold" fill="#047857">2</text>
+<text x="456.0" y="405.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Treat extractor switches as placebo events</text>
+<line x1="380.0" y1="441.0" x2="408.0" y2="441.0" stroke="#9ca3af" stroke-width="2"/>
+<rect x="410.0" y="424.0" width="660.0" height="34.0" rx="17" fill="#d1fae5" stroke="#047857" stroke-width="1.5"/>
+<text x="432.0" y="447.0" font-size="15" text-anchor="start" font-weight="bold" fill="#047857">3</text>
+<text x="456.0" y="447.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Bridge samples for any second source</text>
+<line x1="380.0" y1="483.0" x2="408.0" y2="483.0" stroke="#9ca3af" stroke-width="2"/>
+<rect x="410.0" y="466.0" width="660.0" height="34.0" rx="17" fill="#d1fae5" stroke="#047857" stroke-width="1.5"/>
+<text x="432.0" y="489.0" font-size="15" text-anchor="start" font-weight="bold" fill="#047857">4</text>
+<text x="456.0" y="489.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Keep campus-months with 80%+ coverage, then weight</text>
+<line x1="380.0" y1="525.0" x2="408.0" y2="525.0" stroke="#9ca3af" stroke-width="2"/>
+<rect x="410.0" y="508.0" width="660.0" height="34.0" rx="17" fill="#d1fae5" stroke="#047857" stroke-width="1.5"/>
+<text x="432.0" y="531.0" font-size="15" text-anchor="start" font-weight="bold" fill="#047857">5</text>
+<text x="456.0" y="531.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Compare captured and missing articles (Lee bounds)</text>
+<line x1="380.0" y1="567.0" x2="408.0" y2="567.0" stroke="#9ca3af" stroke-width="2"/>
+<rect x="410.0" y="550.0" width="660.0" height="34.0" rx="17" fill="#d1fae5" stroke="#047857" stroke-width="1.5"/>
+<text x="432.0" y="573.0" font-size="15" text-anchor="start" font-weight="bold" fill="#047857">6</text>
+<text x="456.0" y="573.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Reweight genre and length to pre-2022 shares</text></svg>
