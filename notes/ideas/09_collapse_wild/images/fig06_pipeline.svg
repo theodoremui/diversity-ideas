@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 380" width="1160" height="380" font-family="Helvetica, Arial, sans-serif" role="img"><title>Scoring one column</title><desc>A five-step pipeline from column text to local specificity, with a campus news list feeding the locality test and a list-free check.</desc><defs><marker id="a0f766e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0f766e"/></marker><marker id="a9ca3af" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9ca3af"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="30.0" y="38.0" font-size="20" text-anchor="start" font-weight="bold" fill="#1f2937">Scoring one column</text>
+<rect x="30.0" y="80.0" width="196.0" height="96.0" rx="8" fill="#e5e7eb" stroke="#4b5563" stroke-width="1.5"/>
+<text x="128.0" y="112.3" font-size="15" text-anchor="middle" font-weight="bold" fill="#4b5563">Column text</text>
+<text x="128.0" y="131.6" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">one opinion</text>
+<text x="128.0" y="151.0" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">article</text>
+<polyline points="228.0,128.0 254.0,128.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round" marker-end="url(#a9ca3af)"/>
+<rect x="256.0" y="80.0" width="196.0" height="96.0" rx="8" fill="#d1fae5" stroke="#047857" stroke-width="1.5"/>
+<text x="354.0" y="112.3" font-size="15" text-anchor="middle" font-weight="bold" fill="#047857">Writer's text only</text>
+<text x="354.0" y="131.6" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">drop bios, taglines,</text>
+<text x="354.0" y="151.0" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">repeated blocks</text>
+<polyline points="454.0,128.0 480.0,128.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round" marker-end="url(#a9ca3af)"/>
+<rect x="482.0" y="80.0" width="196.0" height="96.0" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+<text x="580.0" y="112.3" font-size="15" text-anchor="middle" font-weight="bold" fill="#2563eb">Find references</text>
+<text x="580.0" y="131.6" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">entities, coreference,</text>
+<text x="580.0" y="151.0" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">noun phrases</text>
+<polyline points="680.0,128.0 706.0,128.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round" marker-end="url(#a9ca3af)"/>
+<rect x="708.0" y="80.0" width="196.0" height="96.0" rx="8" fill="#ccfbf1" stroke="#0f766e" stroke-width="1.5"/>
+<text x="806.0" y="112.3" font-size="15" text-anchor="middle" font-weight="bold" fill="#0f766e">Is it local?</text>
+<text x="806.0" y="131.6" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">look up the</text>
+<text x="806.0" y="151.0" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">campus-year list</text>
+<polyline points="906.0,128.0 932.0,128.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round" marker-end="url(#a9ca3af)"/>
+<rect x="934.0" y="80.0" width="196.0" height="96.0" rx="8" fill="#ccfbf1" stroke="#0f766e" stroke-width="1.5"/>
+<text x="1032.0" y="112.3" font-size="15" text-anchor="middle" font-weight="bold" fill="#0f766e">Local specificity</text>
+<text x="1032.0" y="131.6" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">share of sentences</text>
+<text x="1032.0" y="151.0" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">with a local name</text>
+<rect x="640.0" y="248.0" width="230.0" height="96.0" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="1.5"/>
+<text x="755.0" y="280.3" font-size="15" text-anchor="middle" font-weight="bold" fill="#0f766e">Same-year campus news</text>
+<text x="755.0" y="299.6" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">names that recur in its news</text>
+<text x="755.0" y="319.0" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">but are rare elsewhere</text>
+<polyline points="735.0,246.0 735.0,180.0" fill="none" stroke="#0f766e" stroke-width="2" stroke-linejoin="round" marker-end="url(#a0f766e)"/>
+<rect x="900.0" y="248.0" width="230.0" height="96.0" rx="8" fill="#ffffff" stroke="#6b7280" stroke-width="1.5"/>
+<text x="1015.0" y="280.3" font-size="15" text-anchor="middle" font-weight="bold" fill="#6b7280">List-free check</text>
+<text x="1015.0" y="299.6" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">a local model labels each name:</text>
+<text x="1015.0" y="319.0" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">campus, town, state, national</text>
+<polyline points="1015.0,246.0 1015.0,180.0" fill="none" stroke="#6b7280" stroke-width="2" stroke-linejoin="round" stroke-dasharray="5 4"/>
+<text x="1025.0" y="218.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b7280">cross-check</text>
+<text x="30.0" y="280.0" font-size="14" text-anchor="start" font-weight="normal" fill="#6b7280">Lists are rebuilt every year, so a</text>
+<text x="30.0" y="300.0" font-size="14" text-anchor="start" font-weight="normal" fill="#6b7280">new president or a renamed building</text>
+<text x="30.0" y="320.0" font-size="14" text-anchor="start" font-weight="normal" fill="#6b7280">cannot fake a decline.</text></svg>

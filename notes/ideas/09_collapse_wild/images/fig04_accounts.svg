@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 450" width="960" height="450" font-family="Helvetica, Arial, sans-serif" role="img"><title>Three accounts and their signatures</title><desc>A grid of expected changes after 2023 under the collapse, polish and selection accounts.</desc><defs><marker id="a0369a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0369a1"/></marker><marker id="a4b5563" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4b5563"/></marker><marker id="ab91c1c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b91c1c"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="30.0" y="38.0" font-size="20" text-anchor="start" font-weight="bold" fill="#1f2937">Three accounts, three signatures in the data</text>
+<text x="30.0" y="62.0" font-size="14" text-anchor="start" font-weight="normal" fill="#6b7280">Expected change after spring 2023</text>
+<rect x="395.0" y="82.0" width="150.0" height="40.0" rx="8" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5"/>
+<text x="470.0" y="105.9" font-size="16" text-anchor="middle" font-weight="bold" fill="#b91c1c">Collapse</text>
+<rect x="575.0" y="82.0" width="150.0" height="40.0" rx="8" fill="#d1fae5" stroke="#047857" stroke-width="1.5"/>
+<text x="650.0" y="105.9" font-size="16" text-anchor="middle" font-weight="bold" fill="#047857">Polish</text>
+<rect x="755.0" y="82.0" width="150.0" height="40.0" rx="8" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.5"/>
+<text x="830.0" y="105.9" font-size="16" text-anchor="middle" font-weight="bold" fill="#6d28d9">Selection</text>
+<rect x="20.0" y="140.0" width="920.0" height="62.0" rx="4" fill="#f8fafc" stroke="none" stroke-width="1.5"/>
+<text x="36.0" y="175.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Local specificity, opinion vs news</text>
+<polyline points="457.0,157.0 483.0,183.0" fill="none" stroke="#b91c1c" stroke-width="3.5" stroke-linejoin="round" marker-end="url(#ab91c1c)"/>
+<polyline points="630.0,170.0 670.0,170.0" fill="none" stroke="#4b5563" stroke-width="3.5" stroke-linejoin="round" marker-end="url(#a4b5563)"/>
+<polyline points="810.0,170.0 850.0,170.0" fill="none" stroke="#4b5563" stroke-width="3.5" stroke-linejoin="round" marker-end="url(#a4b5563)"/>
+<text x="36.0" y="237.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Same writers' local specificity</text>
+<polyline points="457.0,219.0 483.0,245.0" fill="none" stroke="#b91c1c" stroke-width="3.5" stroke-linejoin="round" marker-end="url(#ab91c1c)"/>
+<polyline points="630.0,232.0 670.0,232.0" fill="none" stroke="#4b5563" stroke-width="3.5" stroke-linejoin="round" marker-end="url(#a4b5563)"/>
+<polyline points="810.0,232.0 850.0,232.0" fill="none" stroke="#4b5563" stroke-width="3.5" stroke-linejoin="round" marker-end="url(#a4b5563)"/>
+<rect x="20.0" y="264.0" width="920.0" height="62.0" rx="4" fill="#f8fafc" stroke="none" stroke-width="1.5"/>
+<text x="36.0" y="299.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">AI style markers</text>
+<polyline points="457.0,307.0 483.0,281.0" fill="none" stroke="#0369a1" stroke-width="3.5" stroke-linejoin="round" marker-end="url(#a0369a1)"/>
+<polyline points="637.0,307.0 663.0,281.0" fill="none" stroke="#0369a1" stroke-width="3.5" stroke-linejoin="round" marker-end="url(#a0369a1)"/>
+<circle cx="830" cy="294" r="4" fill="#9ca3af"/>
+<text x="36.0" y="361.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Number of columns and writers</text>
+<polyline points="457.0,343.0 483.0,369.0" fill="none" stroke="#b91c1c" stroke-width="3.5" stroke-linejoin="round" marker-end="url(#ab91c1c)"/>
+<polyline points="630.0,356.0 670.0,356.0" fill="none" stroke="#4b5563" stroke-width="3.5" stroke-linejoin="round" marker-end="url(#a4b5563)"/>
+<polyline points="817.0,343.0 843.0,369.0" fill="none" stroke="#b91c1c" stroke-width="3.5" stroke-linejoin="round" marker-end="url(#ab91c1c)"/>
+<text x="492.0" y="361.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b7280">under B</text>
+<polyline points="37.0,412.0 63.0,438.0" fill="none" stroke="#b91c1c" stroke-width="3.5" stroke-linejoin="round" marker-end="url(#ab91c1c)"/>
+<text x="80.0" y="430.0" font-size="14" text-anchor="start" font-weight="normal" fill="#6b7280">falls</text>
+<polyline points="157.0,438.0 183.0,412.0" fill="none" stroke="#0369a1" stroke-width="3.5" stroke-linejoin="round" marker-end="url(#a0369a1)"/>
+<text x="200.0" y="430.0" font-size="14" text-anchor="start" font-weight="normal" fill="#6b7280">rises</text>
+<polyline points="280.0,425.0 320.0,425.0" fill="none" stroke="#4b5563" stroke-width="3.5" stroke-linejoin="round" marker-end="url(#a4b5563)"/>
+<text x="335.0" y="430.0" font-size="14" text-anchor="start" font-weight="normal" fill="#6b7280">no change</text>
+<circle cx="460" cy="425" r="4" fill="#9ca3af"/>
+<text x="476.0" y="430.0" font-size="14" text-anchor="start" font-weight="normal" fill="#6b7280">not diagnostic</text></svg>

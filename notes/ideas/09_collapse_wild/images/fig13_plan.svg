@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 380" width="1000" height="380" font-family="Helvetica, Arial, sans-serif" role="img"><title>Plan to the Jan 4 deadline</title><desc>A Gantt chart of six work blocks from Dec 18, 2026 to Jan 4, 2027.</desc><defs></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="30.0" y="38.0" font-size="20" text-anchor="start" font-weight="bold" fill="#1f2937">Plan to the ARR deadline (Jan 4, 2027)</text>
+<line x1="360.0" y1="80.0" x2="360.0" y2="330.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="360.0" y="352.0" font-size="13" text-anchor="middle" font-weight="normal" fill="#6b7280">Dec 18</text>
+<line x1="493.3" y1="80.0" x2="493.3" y2="330.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="493.3" y="352.0" font-size="13" text-anchor="middle" font-weight="normal" fill="#6b7280">Dec 22</text>
+<line x1="626.7" y1="80.0" x2="626.7" y2="330.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="626.7" y="352.0" font-size="13" text-anchor="middle" font-weight="normal" fill="#6b7280">Dec 26</text>
+<line x1="760.0" y1="80.0" x2="760.0" y2="330.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="760.0" y="352.0" font-size="13" text-anchor="middle" font-weight="normal" fill="#6b7280">Dec 30</text>
+<line x1="926.7" y1="80.0" x2="926.7" y2="330.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="926.7" y="352.0" font-size="13" text-anchor="middle" font-weight="normal" fill="#6b7280">Jan 4</text>
+<text x="30.0" y="118.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Pre-registration, measure, harnesses</text>
+<rect x="360.0" y="102.0" width="58.7" height="24.0" rx="5" fill="#64748b" stroke="none" stroke-width="1.5"/>
+<text x="30.0" y="156.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Crawl; blinded hand labels</text>
+<rect x="393.3" y="140.0" width="92.0" height="24.0" rx="5" fill="#64748b" stroke="none" stroke-width="1.5"/>
+<text x="30.0" y="194.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Entities, topics, markers, rewrites</text>
+<rect x="493.3" y="178.0" width="58.7" height="24.0" rx="5" fill="#64748b" stroke="none" stroke-width="1.5"/>
+<text x="30.0" y="232.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Validation gates, then Designs 1 to 3</text>
+<rect x="560.0" y="216.0" width="125.3" height="24.0" rx="5" fill="#64748b" stroke="none" stroke-width="1.5"/>
+<text x="30.0" y="270.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Writing</text>
+<rect x="693.3" y="254.0" width="192.0" height="24.0" rx="5" fill="#64748b" stroke="none" stroke-width="1.5"/>
+<text x="30.0" y="308.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Polish, anonymize, submit</text>
+<rect x="893.3" y="292.0" width="58.7" height="24.0" rx="5" fill="#64748b" stroke="none" stroke-width="1.5"/>
+<line x1="960.0" y1="80.0" x2="960.0" y2="330.0" stroke="#b91c1c" stroke-width="2" stroke-dasharray="5 4"/>
+<text x="954.0" y="74.0" font-size="13" text-anchor="end" font-weight="bold" fill="#b91c1c">deadline, end of Jan 4</text></svg>

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 330" width="1120" height="330" font-family="Helvetica, Arial, sans-serif" role="img"><title>The study in one picture</title><desc>Four boxes from left to right: the shock, two routes to loss, what is measured, and how the effect is identified.</desc><defs><marker id="a9ca3af" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9ca3af"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="30.0" y="38.0" font-size="20" text-anchor="start" font-weight="bold" fill="#1f2937">The study in one picture</text>
+<rect x="30.0" y="85.0" width="235.0" height="160.0" rx="8" fill="#ffedd5" stroke="#c2410c" stroke-width="1.5"/>
+<text x="147.5" y="127.5" font-size="16" text-anchor="middle" font-weight="bold" fill="#c2410c">The shock</text>
+<text x="147.5" y="148.2" font-size="15" text-anchor="middle" font-weight="normal" fill="#1f2937">ChatGPT free to all</text>
+<text x="147.5" y="168.9" font-size="15" text-anchor="middle" font-weight="normal" fill="#1f2937">from Nov 30, 2022;</text>
+<text x="147.5" y="189.6" font-size="15" text-anchor="middle" font-weight="normal" fill="#1f2937">campus licenses</text>
+<text x="147.5" y="210.3" font-size="15" text-anchor="middle" font-weight="normal" fill="#1f2937">from Aug 2023</text>
+<polyline points="268.0,165.0 307.0,165.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round" marker-end="url(#a9ca3af)"/>
+<rect x="310.0" y="85.0" width="235.0" height="160.0" rx="8" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5"/>
+<text x="427.5" y="127.5" font-size="16" text-anchor="middle" font-weight="bold" fill="#b91c1c">Two routes to loss</text>
+<text x="427.5" y="148.2" font-size="15" text-anchor="middle" font-weight="normal" fill="#1f2937">A: writing drifts to</text>
+<text x="427.5" y="168.9" font-size="15" text-anchor="middle" font-weight="normal" fill="#1f2937">the common center</text>
+<text x="427.5" y="189.6" font-size="15" text-anchor="middle" font-weight="normal" fill="#1f2937">B: less effort, thinner</text>
+<text x="427.5" y="210.3" font-size="15" text-anchor="middle" font-weight="normal" fill="#1f2937">shared knowledge</text>
+<polyline points="548.0,165.0 587.0,165.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round" marker-end="url(#a9ca3af)"/>
+<rect x="590.0" y="85.0" width="235.0" height="160.0" rx="8" fill="#ccfbf1" stroke="#0f766e" stroke-width="1.5"/>
+<text x="707.5" y="127.5" font-size="16" text-anchor="middle" font-weight="bold" fill="#0f766e">What we measure</text>
+<text x="707.5" y="148.2" font-size="15" text-anchor="middle" font-weight="normal" fill="#1f2937">share of sentences with</text>
+<text x="707.5" y="168.9" font-size="15" text-anchor="middle" font-weight="normal" fill="#1f2937">a campus-specific name,</text>
+<text x="707.5" y="189.6" font-size="15" text-anchor="middle" font-weight="normal" fill="#1f2937">only in the writer's</text>
+<text x="707.5" y="210.3" font-size="15" text-anchor="middle" font-weight="normal" fill="#1f2937">own text</text>
+<polyline points="828.0,165.0 867.0,165.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round" marker-end="url(#a9ca3af)"/>
+<rect x="870.0" y="85.0" width="235.0" height="160.0" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+<text x="987.5" y="137.8" font-size="16" text-anchor="middle" font-weight="bold" fill="#2563eb">How we identify it</text>
+<text x="987.5" y="158.5" font-size="15" text-anchor="middle" font-weight="normal" fill="#1f2937">opinion vs news,</text>
+<text x="987.5" y="179.2" font-size="15" text-anchor="middle" font-weight="normal" fill="#1f2937">same writers over time,</text>
+<text x="987.5" y="199.9" font-size="15" text-anchor="middle" font-weight="normal" fill="#1f2937">staggered licenses</text>
+<text x="560.0" y="285.0" font-size="15" text-anchor="middle" font-weight="normal" fill="#6b7280">Did local knowledge in student opinion writing decline after generative AI arrived,</text>
+<text x="560.0" y="307.0" font-size="15" text-anchor="middle" font-weight="normal" fill="#6b7280">by how much, for which writers, and through which kind of AI use?</text></svg>

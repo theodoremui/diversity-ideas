@@ -1,7 +1,9 @@
 # 09. Knowledge Collapse in the Wild: Entity-Grounded Measurement of Local Specificity in Human Writing
 
 Target: ACL 2027, special theme "Homogenization and Knowledge Collapse in LLMs". ARR deadline Jan 4, 2027.
-Version 3 (Dec 18, 2026). Version 2 answered every concern raised in review of version 1; Section 10 maps each concern to its fix. Version 3 adds Section 5.4, which handles two threats that come from the archive itself rather than from the writers: page text the writer did not write, and changes over time in how the archive was collected.
+Version 3 (Dec 18, 2026). Version 2 answered every concern raised in review of version 1; Section 9 maps each concern to its fix. Version 3 adds Section 5.4, which handles two threats that come from the archive itself rather than from the writers: page text the writer did not write, and changes over time in how the archive was collected.
+
+The evidence gathered so far (pre-ChatGPT text only) and the data the study still needs are in the companion document, [Evidence and Data](09_evidence.md).
 
 ## 1. The idea
 
@@ -10,6 +12,10 @@ Two theories predict that reliance on language models could thin what a communit
 Student opinion pages are an unusually good test bed. Columns are full of knowledge only insiders have: the counseling center's December wait list, the dean's email, the dining contract, the 2 a.m. bus. Every campus paper also runs a news section written by staff under newsroom rules, which gives a built-in comparison on the same campus in the same month. Archives reach back well before ChatGPT. And campuses gave students licensed AI tools at very different times, from Michigan in Aug 2023 to Cornell in 2027.
 
 We ask: **did local knowledge in student opinion writing decline after generative AI arrived, by how much, for which writers, and through which kind of AI use?** We answer with a validated measure of local specificity, scored only on what the writer wrote and checked against changes in how the archive was collected, three identification strategies that fail for different reasons, predictions derived from the two theories that let the data say which mechanism is at work, and model-written versions of real columns that convert any change into an implied share of AI use.
+
+![Four boxes: the shock, two routes to loss, what is measured, how it is identified](images/fig01_overview.svg)
+
+*Figure 1. The study in one picture: the shock, two routes to loss, the measure, and the three designs.*
 
 ## 2. Theory: two mechanisms of knowledge collapse
 
@@ -26,6 +32,10 @@ Their dynamic model has five parts:
 - **Islands and cohorts.** Shared knowledge is pooled only within each island (a community) and passed to future cohorts of short-lived agents. How well an island pools knowledge is its aggregation capacity.
 - **Agentic AI replaces effort.** AI hands people tailored answers about their own situation, so they put in less effort. Less effort means thinner public signals, later cohorts inherit less shared knowledge, and with less shared knowledge the return to effort falls further.
 - **When collapse happens.** If effort responds strongly to incentives and AI answers pass an accuracy threshold, the community can tip into a steady state in which shared knowledge disappears, even though each person's AI advice is good. Better pooling of shared knowledge always raises resilience. Limiting how precise AI answers are can prevent collapse, which the authors use to motivate information-design regulation.
+
+![Left, a bell curve whose rare tails are pulled to the center; right, a feedback loop from AI answers to less effort, fewer columns and a smaller shared stock](images/fig02_mechanisms.svg)
+
+*Figure 2. Two mechanisms. A: model help pulls writing from the rare, local tails toward the common center. B: AI answers replace the effort that produces columns, so each cohort inherits a thinner shared stock.*
 
 ### 2.3 How the campus maps onto Mechanism B
 
@@ -45,6 +55,10 @@ Two cautions. First, the model concerns learning effort and decisions, not writi
 The mapping also implies that two kinds of local content should move differently. In the model, AI supplies individual context-specific knowledge, and what thins is the community's shared stock. Campus-specific references (offices, officials, events) belong to the shared stock. Writing about one's own experience is closer to individual context-specific knowledge, which AI can supply or prompt.
 
 ### 2.4 Pre-registered predictions
+
+![Table of predictions T1 to T8 with dots for drift and effort substitution](images/fig03_predictions.svg)
+
+*Figure 3. The pre-registered predictions and the mechanism each one tests.*
 
 | ID | Prediction | Source | Test |
 |---|---|---|---|
@@ -73,6 +87,10 @@ It is obvious that a model writing from nothing produces generic text. It is not
 
 Each pattern is a strong, citable finding. The design below is built to tell them apart.
 
+![Grid of expected changes under collapse, polish and selection](images/fig04_accounts.svg)
+
+*Figure 4. What each account predicts after spring 2023. Only collapse lowers local specificity; polish raises AI markers alone; selection shrinks volume while the remaining columns stay as local.*
+
 ## 4. Contributions
 
 1. **The first field test of knowledge collapse in community writing.** About 13 US campuses, opinion and news, 2010 to 2026, estimated with three convergent designs (Section 6).
@@ -86,11 +104,23 @@ Each pattern is a strong, citable finding. The design below is built to tell the
 
 The share of a column's sentences that contain at least one reference only an insider would make: a campus or host-town place, office, official, student group or event. Sentence share is bounded, readable ("38% of sentences mention something only a Cornellian would know") and insensitive to length.
 
+![A student column scoring 0.40 next to a generic rewrite scoring 0.00](images/fig05_local_specificity.svg)
+
+*Figure 5. How local specificity scores a column. The sentences are illustrative.*
+
 - **Finding references.** Named entity recognition (spaCy transformer model, with GLiNER for types such as student groups and buildings), coreference for "the president" style mentions, and noun-phrase matching for unnamed local detail ("the new swipe system").
 - **Deciding what counts as local.** For each campus-year, a list of local names built from that year's news section (with the year before and after for stability): names that recur in campus news and are distinctive against a pooled sample of other campuses' news. Same-year lists keep new names (a new president, a renamed building) from faking a decline. When news is itself scored, lists are cross-fitted: built from one half of the news and applied to the other.
 - **A second, list-free version.** A local model labels each entity as campus, town, state or national. It guards against errors in the list method and works if news is missing.
 - **Scoring only what the writer wrote.** Author bios, column taglines, contact lines, correction notes and repeated blocks are removed before local names are counted and before local-name lists are built. Section 5.4 explains why this matters and how it is done.
 - **Topic handling.** Topics come from a model fit on pre-2022 text only. The total change is split into a between-topic part (writing about different subjects) and a within-topic part (writing about the same subject less locally). The within-topic part is the primary estimand; the total and the split are reported in full. National shocks in 2024 and 2025 (encampments, federal funding actions) mostly move the between-topic part.
+
+![Five-step scoring pipeline with campus news and a list-free check feeding in](images/fig06_pipeline.svg)
+
+*Figure 6. The scoring pipeline. Local-name lists come from the same campus's news in the same year, and a list-free model gives an independent check.*
+
+![Waterfall splitting the total change into between-topic and within-topic parts](images/fig07_topic_split.svg)
+
+*Figure 7. The total change is split into a between-topic part and a within-topic part. The within-topic part is the primary estimand. Sizes are illustrative.*
 
 ### 5.2 Secondary outcomes (Holm-corrected)
 
@@ -103,32 +133,32 @@ The share of a column's sentences that contain at least one reference only an in
 
 1. **Agreement with people, and stability over time.** About 200 columns stratified by campus and year (including post-2022), with dates and bylines removed and order shuffled, hand-labelled for local references. Annotators also mark text the writer did not write (bios, taglines, notes, boxes), which tests the removal step in Section 5.4. We report correlation with the automatic score and, crucially, whether precision and recall differ before and after 2022 or across campuses. Error that drifts over time would bias the result, so equal error is a pre-registered requirement.
 2. **Planted adoption.** Real pre-2022 campus-semesters with 10, 30 and 100 percent of columns replaced by model-written versions in each assistance mode. The measure must detect each level; this also gives the smallest detectable effect for each mode.
-3. **Discriminant and known-group validity.** A column must score far higher against its own campus's local names than against other campuses' names (swap test), and columns about campus life must score higher than columns about national politics. Both passed on a first run (Section 9).
+3. **Discriminant and known-group validity.** A column must score far higher against its own campus's local names than against other campuses' names (swap test), and columns about campus life must score higher than columns about national politics. Both passed on a first run ([evidence, Section 2](09_evidence.md#2-first-run-of-the-measure)).
 4. **Sensitivity to real changes in discourse.** The remote semesters of 2020-21 showed that the measure moves with what columns are about: columns about the administration's COVID decisions were more local than other columns in the same semesters. This is why the within-topic estimand and the topic split are required, and why COVID is modelled as a topic shock rather than used as a simple positive control.
 
 ### 5.4 Two threats from the archive itself, and how the study handles them
 
-Local specificity counts local names, so anything that adds or removes local names without the writer's involvement can fake a decline or hide one. Checks of the archive on Dec 18, 2026 found two such threats. Both were measured with format and coverage counts for all years and with local-specificity scores for pre-2022 text only, so the post-2022 outcome is still unseen.
+Local specificity counts local names, so anything that adds or removes local names without the writer's involvement can fake a decline or hide one. An audit of the archive on Dec 18, 2026 found two such threats. The measurements are in [the evidence document](09_evidence.md#3-archive-audit); they use format and coverage counts for all years and local-specificity scores for pre-2022 text only, so the post-2022 outcome is still unseen.
 
-**Threat 1: text the writer did not write.** Many papers end each column with an author bio, a column tagline or a contact line, and some pages carry recommendation boxes. This text is dense with local names, for example: "Sara Stober '22 is a senior in the College of Arts and Sciences. Guest Room runs periodically throughout the semester. Comments can be sent to opinion@cornellsun.com." Three findings show why it matters.
+![Two threats, each leading to a list of steps](images/fig08_archive_threats.svg)
 
-- **It inflates the score where bios are common.** At Cornell, Penn and UT Austin, where most columns end with a bio, 12 to 19 percent of the sentences that carry a local reference sit in a bio or a repeated block. Including them raises a paper's average score by 0.019 to 0.026, which is 8 to 16 percent of its level. At the other eight papers the effect is close to zero.
-- **Its format changes over time, at one paper right after the release.** Cornell columns ended with a bio in 95 to 99 percent of cases from 2018 to 2023, then in 43 percent in 2025 and 13 percent in 2026. On the pre-2022 figures, that redesign alone would lower Cornell's measured score by about 0.02, roughly an eighth of its level, with no change in what students wrote. Dartmouth moves the other way, from 3 percent of columns with a bio in 2016 to 28 percent in 2025 and 2026, which would hide part of a real decline.
-- **Recommendation boxes can do worse.** In the legacy Princeton files, two recurring "Read More" boxes listing January 2025 stories were attached to almost every 2016 to 2024 column, and they were enough to reverse a measured diversity trend ([earlier analysis](../../../docs/plans/acl2027_embedding_proposal.md)). The current archive is free of such boxes (they appear in under 1 percent of article endings), but the news crawl and any legacy text must be checked.
+*Figure 8. The two archive threats and the steps that handle them.*
+
+**Threat 1: text the writer did not write.** Many papers end each column with an author bio, a column tagline or a contact line, and some pages carry recommendation boxes. This text is dense with local names ("Sara Stober '22 is a senior in the College of Arts and Sciences"), and its format changes over time. At Cornell, Penn and UT Austin it raises a paper's average score by 8 to 16 percent of its level. Cornell dropped most bios in 2025 and 2026, a redesign that alone would lower its measured score by about an eighth with no change in what students wrote, while Dartmouth added bios, which would hide part of a real decline. In legacy Princeton files, recurring recommendation boxes were enough to reverse a measured diversity trend. The current archive is free of such boxes, but the news crawl and any legacy text must be checked.
+
+![Line chart of the share of columns ending with an author bio, 2016 to 2026](images/fig09_bio_rates.svg)
+
+*Figure 9. Share of columns ending with an author bio (format counts for all years; no outcome scores). Cornell's 2025 redesign removed most bios, which alone would lower its measured score.*
 
 The study handles this threat in five steps.
 
-1. **Repeated-block removal.** A paragraph that appears, exactly or nearly, in three or more articles from the same paper is treated as page text and removed before scoring and before local-name lists are built. Near matches use five-word shingles with a Jaccard similarity of at least 0.75, the archive's existing duplicate rule, with MinHash for speed (Broder 1997). This catches recommendation boxes, standing notices and the recurring bios of regular columnists. On the Princeton legacy text, the detector flags 92 percent of 2016 to 2024 columns and finds the repeated superintendent headline in exactly the 1,890 records that the earlier analysis identified.
+1. **Repeated-block removal.** A paragraph that appears, exactly or nearly, in three or more articles from the same paper is treated as page text and removed before scoring and before local-name lists are built. Near matches use five-word shingles with a Jaccard similarity of at least 0.75, the archive's existing duplicate rule, with MinHash for speed (Broder 1997). This catches recommendation boxes, standing notices and the recurring bios of regular columnists. On the Princeton legacy text, the detector recovers exactly the records with boxes that the earlier analysis found by hand.
 2. **End-of-column tagging.** The bio of a one-time guest writer does not repeat, so the last paragraphs of each article are also tagged, first by rules for bios, taglines, contact lines and corrections, then by a small paragraph classifier that uses position, length and a fine-tuned small encoder, trained on the rule labels. This follows the long line of boilerplate detection work that separates main text from page furniture with shallow features (Kohlschütter, Fankhauser and Nejdl 2010). The blinded hand labels (Section 5.3) mark these spans, and the removal must have equal precision and recall before and after 2022.
 3. **Furniture placebo series.** The removed text is scored on its own by campus and semester. It should show the layout changes, such as Cornell's 2025 redesign, that the cleaned series does not.
 4. **Injection bound.** Following the Princeton experiment, fixed pre-2022 columns are re-scored after attaching real bios and blocks at the rates observed in each later year. The resulting change is the largest shift that layout alone can produce. After removal it must be near zero, and the main estimate is reported next to it.
 5. **Anachronism test, once news arrives.** Every local name has a first date in the campus's news. A column that names something first reported after the column's own date contains text added later. The share of such names by year measures any contamination that remains, and a pre-registered ceiling of 0.5 percent of local references must hold.
 
-**Threat 2: the archive changes over time.** A before-and-after comparison assumes the text was collected the same way throughout. In this archive it was not, and some of the changes line up with the release.
-
-- **Extraction rules change with site templates.** UT Austin's pages used a different template, and so a different extraction rule, for 80 to 100 percent of 2021 and 2022 articles and about half of 2023 articles, before switching back in 2024. UCSB moved from text served by its WordPress interface to page HTML in 2025, for 97 percent of articles. Different rules can keep or drop captions, pull quotes and bios.
-- **Second sources sometimes disagree.** We linked 1,320 articles from 2017 to 2022 (120 per paper, all 11 papers) that exist both in the older legacy files and in the archive, and scored both versions with the same local-name lists. At eight papers the two versions agree within 0.006, including Cornell, whose 2016 to 2019 text currently comes only from the legacy file. At Penn the legacy text scores 0.027 higher, and 28 percent of its pairs differ by more than 0.05; UT Austin (0.015) and UC Davis (0.012) also differ. A legacy pre-period compared with an archive post-period at those papers would show a change by itself.
-- **Coverage drifts.** The share of dated URLs captured is nearly complete at most papers, but at UCSD it falls from about 0.8 before 2022 to between 0.57 and 0.64 in 2024 to 2026, and at UT Austin it dips to 0.79 in 2025. Cornell's archive text is nearly absent for 2016 to 2019, a gap filled so far by legacy files. If missing articles differ from captured ones, the post-period sample changes composition.
+**Threat 2: the archive changes over time.** A before-and-after comparison assumes the text was collected the same way throughout. In this archive it was not, and some of the changes line up with the release. Extraction rules changed with site templates at UT Austin (2021 to 2023) and UCSB (2023 to 2025), and different rules can keep or drop captions, pull quotes and bios. Older legacy files score higher than the archive versions of the same articles at Penn, UT Austin and UC Davis, so a legacy pre-period compared with an archive post-period there would show a change by itself. Coverage drifts down at UCSD after 2022, and Cornell's 2016 to 2019 text comes only from a legacy file. If missing articles differ from captured ones, the post-period sample changes composition.
 
 The study handles this threat in six steps.
 
@@ -142,6 +172,10 @@ The study handles this threat in six steps.
 The identification designs do not make these steps unnecessary. Campus-by-month fixed effects remove what hits a whole paper at once, and writer fixed effects remove changes in who writes, but a template change that affects only the opinion section, or only the bios of columnists, survives both. The steps above are aimed at exactly those cases. They also make a contribution of their own: any study that measures change in an archived web corpus faces the same two threats, and the audit is released with the code.
 
 ## 6. Identification: three designs that fail for different reasons
+
+![Three panels: opinion versus news, the same writers before and after, staggered licenses](images/fig10_designs.svg)
+
+*Figure 10. The three designs and how each can fail. Shapes are illustrative.*
 
 **Design 1 (primary): opinion versus news on the same campus in the same month.** Generative AI became available to everyone on Nov 30, 2022, so the first-order shock is national. What differs is exposure by section: opinion pieces are written by individual students and guests with light editing, while news is reported by staff under newsroom rules, and many of these papers ban AI in reporting. At major US papers, opinion pieces are 6.4 times more likely than news from the same outlets to contain AI text (Russell et al., ACL 2026); the Amherst Student's self-audit found more than 30% of 2025-26 opinion pieces flagged and news far less. We estimate the change in opinion local specificity relative to news after spring 2023, with campus-by-month fixed effects. Those effects absorb everything that hits a whole campus paper at once: encampments, federal actions, a quiet year, a smaller staff, COVID. An event study by semester from 2016 shows whether opinion and news moved together before 2023. We verify the exposure contrast in our own data with the first-stage markers. If news also absorbed some AI, the estimate is conservative. The fixed effects absorb collection changes only if both sections are collected the same way, so news is crawled with the same code, in the same pass, with the same removal of non-writer text (Section 5.4).
 
@@ -160,6 +194,14 @@ The identification designs do not make these steps unnecessary. Campus-by-month 
 - **Magnitude in plain units.** Change in the share of local sentences, and the implied share of AI use in each assistance mode from the planted tests and the yardstick.
 - **Benchmark against reported use.** If students report heavy AI use for writing but the implied share of content-generating use is small, the polish account wins, a finding against naive collapse with clear implications for tool design. If the implied share of generation is large and concentrated among guest writers, collapse wins.
 - **A null with a bound.** If nothing changes, the planted tests say which levels of each kind of use the data rule out.
+
+![Three assistance modes produce calibration lines that convert an observed change into an implied share of AI use](images/fig11_yardstick.svg)
+
+*Figure 11. Planted columns written in three assistance modes give calibration lines that convert an observed change into an implied share of each kind of use. Slopes are illustrative.*
+
+![Decision tree from the main result to drift, effort substitution, selection, polish or a bounded null](images/fig12_reading.svg)
+
+*Figure 12. How the pattern of results points to an account.*
 
 ## 8. Why this is new and significant
 
@@ -186,25 +228,7 @@ No public corpus of student newspaper text exists, and no multi-campus study of 
 - **For institutions.** Design 3 tells universities whether buying campus licenses changes what their communities write. The assistance-mode results tell newspapers which AI policies protect local content and tell tool builders what a specificity-preserving assistant must do.
 - **Beyond campuses.** Local news, neighborhood forums and civic writing depend on the same kind of knowledge. Campuses are a model system: clear boundaries, deep archives, staggered shocks and a built-in news comparison. The measure and designs transfer directly.
 
-## 9. Evidence gathered so far (pre-ChatGPT data only)
-
-- **Writers spanning the release:** about 110 with at least two pieces before and two after (Design 2 is feasible).
-- **Extraction stability:** median column length is flat across 2010 to 2026 (635 to 773 words). Length alone can miss changes in what the extraction keeps, so the direct checks below were added.
-- **Archive artifacts (Dec 18, 2026; format and coverage counts for all years, scores for pre-2022 text only).** Details are in Section 5.4.
-  - **Bios and repeated blocks** hold 12 to 19 percent of local-reference sentences at Cornell, Penn and UT Austin and raise their scores by 0.019 to 0.026; elsewhere the effect is close to zero.
-  - **Cornell's bio rate** fell from 95 to 99 percent (2018 to 2023) to 13 percent (2026), enough to lower its measured score by about 0.02 with no change in content. Dartmouth's rose from 3 to 28 percent.
-  - **Recommendation boxes** appear in under 1 percent of archive article endings. In the legacy Princeton text, the repeated-block detector flags 92 percent of 2016 to 2024 columns and recovers all 1,890 records carrying the known January 2025 headline.
-  - **Extraction rules** changed at UT Austin (2021 to 2023) and UCSB (2025).
-  - **Legacy versus archive text** for 1,320 linked articles across all 11 papers: agreement within 0.006 at eight papers, including Cornell and Swarthmore; legacy scores higher at Penn (0.027), UT Austin (0.015) and UC Davis (0.012). Overall, 7 percent of pairs differ by more than 0.05.
-  - **Coverage** is nearly complete at most papers but drifts down at UCSD (about 0.8 to about 0.6) and dips at UT Austin in 2025.
-  - The checks are reproducible with `scripts/09_collapse_wild/archive_threats.py`; derived scores stay in the git-ignored `data/derived/` folder.
-- **First run of the measure (Dec 18, 2026).** 6,270 opinion columns from 10 campuses, 2017 to Nov 2022, up to 60 per campus-semester. spaCy small-model entities. A campus-year local list built from other columns of the same campus and year (leave-own-column-out) and kept only if the name is at least four times more frequent there than at the other nine campuses. This is a stand-in until news is crawled; the real lists will come from news.
-  - **Swap test: strong pass.** Scored against its own campus's list, a column's local share is 10 to 52 times higher than when scored against other campuses' lists (Cornell 0.175 vs 0.007; Penn 0.253 vs 0.007; UT Austin 0.166 vs 0.003). 81% of columns score higher with their own list; 8% score zero on both.
-  - **Known groups: strong pass.** Campus-life columns (dining, housing, student government, tuition, deans) average 0.236 local share and national-politics columns 0.115, higher at all 10 campuses (n = 1,074 and 1,440).
-  - **COVID: the measure tracks topic.** In fall 2020 and spring 2021, 55% of columns concerned COVID, and those columns were more local than the others in the same semesters (0.177 vs 0.135; higher at 8 of 10 campuses). Excluding COVID columns, the remote semesters show the expected small dip and recovery (lower than before at 6 of 10 campuses, higher again after return at 7 of 10), but the pattern is weak at 60 columns per campus-semester. COVID is therefore treated as a topic shock, which the within-topic estimand handles.
-  - **Typical levels.** 10 to 25 percent of sentences in a column carry a campus-specific reference, which leaves ample room to detect a decline.
-
-## 10. Concerns raised in review and how this version fixes them
+## 9. Concerns raised in review and how this version fixes them
 
 | Concern | Fix |
 |---|---|
@@ -231,17 +255,11 @@ No public corpus of student newspaper text exists, and no multi-campus study of 
 | Ethics | Aggregate results only; no claims about individual students' AI use |
 | News crawl might not arrive | Fallback keeps three legs: Design 2, Design 3, and a genre contrast (guest essays and letters versus editorial boards) with the list-free measure |
 
-## 11. Data needed (for your crawl job)
+## 10. Plan to Jan 4
 
-1. **News sections, 2010 to 2026,** for all current campuses (Cornell, Dartmouth, Penn, UT Austin, UC Davis, UCSD, Oregon, UC Riverside). Required for the local-name lists and Design 1.
-2. **Michigan Daily and Daily Tar Heel, opinion and news.** The two early-license campuses for Design 3.
-3. **Rest of Wave 1** (Daily Bruin, Badger Herald, The Hoya, The Reveille), opinion and news, as more comparison campuses.
-4. **Bylines and section labels** for all of the above.
-5. **Collected the same way as the opinion archive.** News should go through the same ingest code as opinion, keep paragraph boundaries and the extraction rule used for each article, and keep the listing title and URL for every dated article that could not be fetched (the missing-article test in Section 5.4 needs them).
-6. **UCSD pending queue** (about 1,000 dated URLs). UCSD's captured share falls from about 0.8 before 2022 to about 0.6 in 2024 to 2026, the largest coverage drift in the archive.
-7. **Optional: fall 2020 reopening mode** per campus from public sources (the Chronicle of Higher Education list), to model the COVID topic shock more finely; the College Crisis Initiative dataset requires permission.
+![Gantt chart from Dec 18 to Jan 4](images/fig13_plan.svg)
 
-## 12. Plan to Jan 4
+*Figure 13. Plan to the deadline.*
 
 | Dates | Work |
 |---|---|
@@ -252,7 +270,7 @@ No public corpus of student newspaper text exists, and no multi-campus study of 
 | Dec 28 to Jan 2 | Writing. |
 | Jan 3 to 4 | Polish, anonymize, submit. |
 
-## 13. Rubric self-score (ARR scale, 1 to 5), assuming the validation gates pass
+## 11. Rubric self-score (ARR scale, 1 to 5), assuming the validation gates pass
 
 | Criterion | Score | Reason |
 |---|---|---|
