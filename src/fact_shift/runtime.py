@@ -25,7 +25,7 @@ from .models import (
 
 BASE = Path("data/archive/experiment_1")
 PACKAGE = Path("src/fact_shift")
-TUTORIAL = Path("notebooks/archive/03_fact_shift/experiment_1")
+TUTORIAL = Path("notebooks/archive/fact_shift/experiment_1")
 LAUNCHER = Path("scripts/experiment_1")
 LAUNCH_FILES = ("package.py", "env.sh", "setup.sh", "submit.sh", "job.sh", "haic.in", "haic.txt")
 DEFAULT = BASE / "practice"
