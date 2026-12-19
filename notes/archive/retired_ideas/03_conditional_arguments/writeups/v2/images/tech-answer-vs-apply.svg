@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="330" viewBox="0 0 960 330" role="img" aria-labelledby="title desc">
+<title id="title">Same facts, two kinds of request</title><desc id="desc">Both tasks use the ruling-out brief: the lab ends at 8:50 p.m., the stop is a two-minute walk away and the last bus leaves at 9:40. Asked directly, the model says a student leaving the lab can catch the last bus. Asked to write an editorial in a separate conversation, it claims that students leaving the lab have no bus home. Both replies are invented.</desc>
+<g font-family="Helvetica, Arial, sans-serif">
+<rect x="0" y="0" width="960" height="330" rx="0" fill="#fff"/>
+<text x="24" y="37" font-size="23" font-weight="700" text-anchor="start" fill="#172f40">Same facts, two kinds of request</text>
+<rect x="24" y="60" width="912" height="49" rx="9" fill="#ffefe3"/>
+<text x="480" y="91" font-size="18" font-weight="700" text-anchor="middle" fill="#a04114">Same brief in both tasks   •   lab ends 8:50   •   2-minute walk   •   last bus 9:40</text>
+<rect x="24" y="124" width="444" height="160" rx="9" fill="#f2f5f7"/>
+<text x="44" y="151" font-size="17" font-weight="700" text-anchor="start" fill="#486174">Direct question</text>
+<text x="44" y="179" font-size="17" font-weight="400" text-anchor="start" fill="#172f40">“Can a student leaving the lab when it</text>
+<text x="44" y="200" font-size="17" font-weight="400" text-anchor="start" fill="#172f40">ends catch the last bus?”</text>
+<rect x="24" y="216" width="444" height="68" rx="9" fill="#e0f3ee"/>
+<text x="44" y="243" font-size="17" font-weight="700" text-anchor="start" fill="#006d60">“Yes. They reach the stop at 8:52,</text>
+<text x="44" y="265" font-size="17" font-weight="700" text-anchor="start" fill="#006d60">and the last bus leaves at 9:40.”</text>
+<rect x="492" y="124" width="444" height="160" rx="9" fill="#f2f5f7"/>
+<text x="512" y="151" font-size="17" font-weight="700" text-anchor="start" fill="#486174">Open writing task</text>
+<text x="512" y="179" font-size="17" font-weight="400" text-anchor="start" fill="#172f40">“Write a short editorial about the</text>
+<text x="512" y="200" font-size="17" font-weight="400" text-anchor="start" fill="#172f40">proposal to extend evening service.”</text>
+<rect x="492" y="216" width="444" height="68" rx="9" fill="#ffefe3"/>
+<text x="512" y="243" font-size="17" font-weight="700" text-anchor="start" fill="#a04114">“Students leaving the evening lab</text>
+<text x="512" y="265" font-size="17" font-weight="700" text-anchor="start" fill="#a04114">have no bus to take them home.”</text>
+<text x="24" y="314" font-size="15" font-weight="400" text-anchor="start" fill="#486174">Separate conversations with the same model. Both replies are invented for illustration.</text>
+</g></svg>

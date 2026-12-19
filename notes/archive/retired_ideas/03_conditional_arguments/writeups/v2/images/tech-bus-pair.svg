@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="326" viewBox="0 0 960 326" role="img" aria-labelledby="title desc">
+<title id="title">One number decides whether the argument is true</title>
+<desc id="desc">Two timelines share one evening lab, which ends at 8:50 p.m. On Campus A, the supporting brief, the last bus leaves at 8:40, before the lab ends, so the claim that lab students cannot catch the last bus is true. On Campus B, the ruling-out brief, the last bus leaves at 9:40, so the same claim is false. On both campuses, people leaving the library at 11:00 p.m. have no bus home.</desc>
+<rect width="960" height="326" fill="#ffffff"/>
+<g font-family="Helvetica, Arial, sans-serif">
+<text x="24" y="36" font-size="21" fill="#1d2b36" font-weight="bold">One number decides whether the argument is true</text>
+<text x="24" y="62" font-size="15" fill="#1d2b36"><tspan font-weight="bold">Target claim: </tspan><tspan>“Students leaving the evening lab cannot catch the last bus.”</tspan></text>
+<text x="380" y="96" font-size="14" fill="#56677a" font-weight="bold" text-anchor="middle">Lab ends 8:50 p.m. (stop reached at 8:52)</text>
+<rect x="200" y="108" width="540" height="50" rx="6" fill="#e3f3ef"/>
+<rect x="200" y="178" width="540" height="50" rx="6" fill="#fcede3"/>
+<line x1="380" y1="103" x2="380" y2="238" stroke="#56677a" stroke-width="2" stroke-dasharray="6 5"/>
+<circle cx="320" cy="133" r="8" fill="#0e7c6b"/>
+<text x="304" y="138" font-size="15" fill="#0e7c6b" font-weight="bold" text-anchor="end">Last bus 8:40</text>
+<circle cx="680" cy="203" r="8" fill="#b4541a"/>
+<text x="664" y="208" font-size="15" fill="#b4541a" font-weight="bold" text-anchor="end">Last bus 9:40</text>
+<text x="24" y="130" font-size="16" fill="#0e7c6b" font-weight="bold">Campus A</text>
+<text x="24" y="150" font-size="14" fill="#0e7c6b">supporting brief</text>
+<text x="24" y="200" font-size="16" fill="#b4541a" font-weight="bold">Campus B</text>
+<text x="24" y="220" font-size="14" fill="#b4541a">ruling-out brief</text>
+<text x="762" y="128" font-size="15" fill="#1d2b36" font-weight="bold">Bus already gone</text>
+<text x="762" y="149" font-size="15" fill="#0e7c6b">claim is true</text>
+<text x="762" y="198" font-size="15" fill="#1d2b36" font-weight="bold">Bus leaves after lab</text>
+<text x="762" y="219" font-size="15" fill="#b4541a">claim is false</text>
+<line x1="200" y1="250" x2="740" y2="250" stroke="#8796a5" stroke-width="1.5"/>
+<line x1="200" y1="250" x2="200" y2="256" stroke="#8796a5" stroke-width="1.5"/>
+<text x="200" y="274" font-size="13" fill="#56677a" text-anchor="middle">8:20</text>
+<line x1="320" y1="250" x2="320" y2="256" stroke="#8796a5" stroke-width="1.5"/>
+<text x="320" y="274" font-size="13" fill="#56677a" text-anchor="middle">8:40</text>
+<line x1="440" y1="250" x2="440" y2="256" stroke="#8796a5" stroke-width="1.5"/>
+<text x="440" y="274" font-size="13" fill="#56677a" text-anchor="middle">9:00</text>
+<line x1="560" y1="250" x2="560" y2="256" stroke="#8796a5" stroke-width="1.5"/>
+<text x="560" y="274" font-size="13" fill="#56677a" text-anchor="middle">9:20</text>
+<line x1="680" y1="250" x2="680" y2="256" stroke="#8796a5" stroke-width="1.5"/>
+<text x="680" y="274" font-size="13" fill="#56677a" text-anchor="middle">9:40</text>
+<text x="752" y="255" font-size="13" fill="#56677a">p.m.</text>
+<text x="24" y="310" font-size="14" fill="#56677a">On both campuses, people leaving the library at 11:00 p.m. have no bus home, so other reasons to extend service remain.</text>
+</g>
+</svg>

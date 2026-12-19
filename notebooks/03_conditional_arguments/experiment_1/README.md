@@ -1,7 +1,7 @@
 # Experiment 1 · Do the arguments change when the facts change?
 
 [![Open 00 in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/theodoremui/diversity-ideas/blob/main/notebooks/03_conditional_arguments/experiment_1/00_worked_example.ipynb)
-[Research proposal](../../../docs/writeups/v2/03_conditional_arguments_computational.md#experiment-1-what-does-the-model-choose-to-argue) · [Study protocol](../../../docs/writeups/v2/03_conditional_arguments_computational.md#study-protocol) · [Source checks](../../../notes/ideas/reference/shared_protocol.md) · [Slides](slides/experiment_1_overview.pptx)
+[Research proposal](../../../notes/archive/retired_ideas/03_conditional_arguments/writeups/v2/03_conditional_arguments_computational.md#experiment-1-what-does-the-model-choose-to-argue) · [Study protocol](../../../notes/archive/retired_ideas/03_conditional_arguments/writeups/v2/03_conditional_arguments_computational.md#study-protocol) · [Source checks](../../../notes/archive/retired_ideas/reference/shared_protocol.md) · [Slides](slides/experiment_1_overview.pptx)
 
 Would free tuition save money for a current student whose family earns $60,000? With a $6,000 tuition grant, the student pays $4,000 toward a $10,000 tuition bill. With a full grant, the student pays nothing toward tuition. The grant ends without a refund. Either way, the student still owes $8,000 for room and meals.
 
@@ -79,7 +79,7 @@ The notebook test runs two independent practice directories, blocks live request
 
 ## Preparing live runs
 
-Read the [protocol](../../../docs/writeups/v2/03_conditional_arguments_computational.md#models-and-sampling) and [model adapter](../../../src/conditional_arguments/models.py) first. Live mode loads local weights through Hugging Face Transformers. Plan GPU memory and model storage before starting. A 32-billion-parameter model alone takes roughly 64 GB for two-byte weights, before inference memory. The reference backend processes one prompt at a time. Its timings exclude weight loading and queue delays. Measure on your intended hardware.
+Read the [protocol](../../../notes/archive/retired_ideas/03_conditional_arguments/writeups/v2/03_conditional_arguments_computational.md#models-and-sampling) and [model adapter](../../../src/conditional_arguments/models.py) first. Live mode loads local weights through Hugging Face Transformers. Plan GPU memory and model storage before starting. A 32-billion-parameter model alone takes roughly 64 GB for two-byte weights, before inference memory. The reference backend processes one prompt at a time. Its timings exclude weight loading and queue delays. Measure on your intended hardware.
 
 | Role | Checkpoints |
 | --- | --- |

@@ -72,6 +72,26 @@ nano "$E1_PUBLICATIONS"
 | 05 · Calculate the effects | `"$SUBMIT" 05` |
 | 06 · Produce the pilot report | `"$SUBMIT" 06 --time=2-12:00:00` |
 
+### Parallel results after 02
+
+After 02 completes, the parallel launcher can run 03–06 in one allocation on one node. On an existing HAIC install, copy only the two new launchers from your Mac. Replace `your_sunetid` with your SUNet ID.
+
+```bash
+export SUNET=your_sunetid
+scp scripts/experiment_1/{parallel.py,parallel.sh} \
+  "$SUNET@haic.stanford.edu:/hai/scratch/$SUNET/e1-haic/scripts/experiment_1/"
+```
+
+On the login node, with the usual run directory and account set, submit the parallel job in place of separate 03–06 submissions.
+
+```bash
+sbatch --account="$E1_ACCOUNT" scripts/experiment_1/parallel.sh
+```
+
+The default requests four GPUs. If two can start sooner, pass `--gres=gpu:2 --cpus-per-task=8 --mem=192G` before the script path. Use the GPU type spelling shown by HAIC if you need a specific type. The launcher records its hash with the job metadata and reuses each response in the notebook cache. If it times out, resubmit the same command.
+
+Watch for **Primary tables are ready** in the job log. At that point you can read `results.parquet`, `effects.parquet`, and `images/events.svg` while calibration and rescoring run. To release the GPUs at that point, add `--primary-only` after the script path when submitting the job. Submit again without that flag to finish the calibrated report using the saved calls. For the pilot decision, follow the README once 06 finishes.
+
 ## 4. Keep the results
 
 The full pilot is in `/hai/scratch/$USER/e1-haic/data/archive/experiment_1/pilot-01/`. Keep this folder intact, including `calls/` for restarts. Logs are in `$E1_LOGS`.

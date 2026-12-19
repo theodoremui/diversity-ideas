@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="301" viewBox="0 0 900 301" role="img" aria-labelledby="title desc">
+  <title id="title">Two checks for the cleaning method</title>
+  <desc id="desc">First add actual recommendation boxes to fixed articles and verify that the measured trend stays stable. Then use a documented change in coverage to check that cleaning preserves it.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 L9 4.5 L0 9 Z" fill="#4d5d59"/>
+    </marker>
+  </defs>
+  <rect width="900" height="301" rx="16" fill="#f8f7f3"/>
+  <g font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+<text x="36" y="40" text-anchor="start" font-size="22" font-weight="680" fill="#202a2a">Hold the articles fixed</text>
+<rect x="36" y="57" width="242" height="76" rx="12" fill="#ffffff" stroke="#ced7d0"/>
+<text x="157.0" y="89.0" text-anchor="middle" font-size="19" font-weight="620" fill="#202a2a">Start with</text>
+<text x="157.0" y="115.0" text-anchor="middle" font-size="19" font-weight="620" fill="#202a2a">checked articles</text>
+<rect x="329" y="57" width="242" height="76" rx="12" fill="#ffffff" stroke="#ced7d0"/>
+<text x="450.0" y="89.0" text-anchor="middle" font-size="19" font-weight="620" fill="#202a2a">Add real</text>
+<text x="450.0" y="115.0" text-anchor="middle" font-size="19" font-weight="620" fill="#202a2a">recommendation boxes</text>
+<rect x="622" y="57" width="242" height="76" rx="12" fill="#f7e9e1" stroke="#ced7d0"/>
+<text x="743.0" y="89.0" text-anchor="middle" font-size="19" font-weight="620" fill="#8f4132">Does the measured</text>
+<text x="743.0" y="115.0" text-anchor="middle" font-size="19" font-weight="620" fill="#8f4132">trend stay put?</text>
+<path d="M289 95 H316" fill="none" stroke="#4d5d59" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M582 95 H610" fill="none" stroke="#4d5d59" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="36" y="180" text-anchor="start" font-size="22" font-weight="680" fill="#202a2a">Check a real shift</text>
+<rect x="36" y="197" width="242" height="76" rx="12" fill="#ffffff" stroke="#ced7d0"/>
+<text x="157.0" y="229.0" text-anchor="middle" font-size="19" font-weight="620" fill="#202a2a">Find a</text>
+<text x="157.0" y="255.0" text-anchor="middle" font-size="19" font-weight="620" fill="#202a2a">documented debate</text>
+<rect x="329" y="197" width="242" height="76" rx="12" fill="#ffffff" stroke="#ced7d0"/>
+<text x="450.0" y="229.0" text-anchor="middle" font-size="19" font-weight="620" fill="#202a2a">Clean the</text>
+<text x="450.0" y="255.0" text-anchor="middle" font-size="19" font-weight="620" fill="#202a2a">same articles</text>
+<rect x="622" y="197" width="242" height="76" rx="12" fill="#e7f2ed" stroke="#ced7d0"/>
+<text x="743.0" y="229.0" text-anchor="middle" font-size="19" font-weight="620" fill="#225b50">Does the measured</text>
+<text x="743.0" y="255.0" text-anchor="middle" font-size="19" font-weight="620" fill="#225b50">shift survive?</text>
+<path d="M289 235 H316" fill="none" stroke="#4d5d59" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M582 235 H610" fill="none" stroke="#4d5d59" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M36 155 L864 155" stroke="#ced7d0" stroke-width="1" fill="none"/>
+  </g>
+</svg>

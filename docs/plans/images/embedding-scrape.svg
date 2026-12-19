@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="268" viewBox="0 0 900 268" role="img" aria-labelledby="title desc">
+  <title id="title">How a later story ends up in an older record</title>
+  <desc id="desc">The webpage contains a 2019 opinion article and a Read More box with stories from 2025. Scraping puts both passages in one field dated 2019.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 L9 4.5 L0 9 Z" fill="#4d5d59"/>
+    </marker>
+  </defs>
+  <rect width="900" height="268" rx="16" fill="#f8f7f3"/>
+  <g font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+<text x="38" y="44" text-anchor="start" font-size="22" font-weight="670" fill="#202a2a">On the webpage</text>
+<text x="538" y="44" text-anchor="start" font-size="22" font-weight="670" fill="#202a2a">In the archive</text>
+<rect x="38" y="62" width="326" height="171" rx="12" fill="#ffffff" stroke="#ced7d0"/>
+<rect x="56" y="82" width="290" height="57" rx="12" fill="#e7f2ed" stroke="#ced7d0"/>
+<rect x="56" y="151" width="290" height="62" rx="12" fill="#f7e9e1" stroke="#ced7d0"/>
+<text x="72" y="106" text-anchor="start" font-size="19" font-weight="680" fill="#225b50">Opinion article</text>
+<text x="72" y="126" text-anchor="start" font-size="15" font-weight="500" fill="#4d5d59">Published in 2019</text>
+<text x="72" y="176" text-anchor="start" font-size="19" font-weight="680" fill="#8f4132">Read More</text>
+<text x="72" y="198" text-anchor="start" font-size="15" font-weight="500" fill="#4d5d59">Includes stories from 2025</text>
+<path d="M383 148 H519" fill="none" stroke="#4d5d59" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="451" y="132" text-anchor="middle" font-size="18" font-weight="550" fill="#4d5d59">Scrape</text>
+<rect x="538" y="62" width="324" height="171" rx="12" fill="#ffffff" stroke="#ced7d0"/>
+<text x="556" y="93" text-anchor="start" font-size="17" font-weight="500" fill="#4d5d59">Date</text>
+<text x="615" y="93" text-anchor="start" font-size="20" font-weight="700" fill="#202a2a">2019</text>
+<path d="M556 111 L844 111" stroke="#ced7d0" stroke-width="1" fill="none"/>
+<text x="556" y="135" text-anchor="start" font-size="16" font-weight="500" fill="#4d5d59">Saved text</text>
+<rect x="556" y="148" width="288" height="28" rx="5" fill="#e7f2ed" stroke="#ced7d0"/>
+<text x="568" y="168" text-anchor="start" font-size="15" font-weight="650" fill="#225b50">Opinion article</text>
+<rect x="556" y="181" width="288" height="28" rx="5" fill="#f7e9e1" stroke="#ced7d0"/>
+<text x="568" y="201" text-anchor="start" font-size="15" font-weight="650" fill="#8f4132">Read More</text>
+  </g>
+</svg>
