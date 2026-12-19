@@ -12,4 +12,4 @@ uv sync --frozen --group dev
 uv pip install --python .venv/bin/python --requirement scripts/experiment_1/haic.txt
 uv pip check --python .venv/bin/python
 .venv/bin/python -m ipykernel install --sys-prefix --name=e1-haic --display-name='Experiment 1 (HAIC)'
-.venv/bin/python -m src.conditional_arguments.cluster data
+.venv/bin/python -m src.fact_shift.cluster data

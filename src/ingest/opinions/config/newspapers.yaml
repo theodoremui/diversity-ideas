@@ -1,0 +1,464 @@
+# Reviewed December 2026. Paths are relative to the publication, including pilots
+# in chronological order. A URL inventory is separate from permission to copy text.
+version: 2
+layouts:
+  snworks:
+    listing: '#main-content article .headline a[href], #content article .standard-link a[href], article h2.headline a[href], article h3.headline a[href]'
+    body: ['article.full-article .article-content', 'article .article-body', '.entry-content']
+    title: 'article.full-article h1, h1.article-title, h1.entry-title'
+    date: 'article.full-article .can-localize'
+    author: 'aside.author-name a[href*="/staff/"]'
+    path: '^/article/\d{4}/\d{1,2}/[^/]+/?$'
+    delay: 10
+  sno:
+    listing: 'article h2 a.homeheadline[href], .archivepage h2 a[href], #content h2 > a[href]'
+    body: ['#sno-story-body-content', '.storycontent', '.sno-story-body', '.sno-story-wrap .segment-content-area-inner:has(> .segment-body)']
+    title: 'h1.sno-story-headline, h1.storyheadline'
+    author: '.sno-story-byline .byline-name, .storybyline a'
+    date: '.sno-story-date .time-wrapper, .sno-story-byline .time-wrapper'
+    delay: 6
+  wordpress:
+    listing: 'article h2.entry-title a[href], article a.post-title[href]'
+    body: ['article .entry-content', '.post-content']
+    title: 'h1.entry-title, h1.post-title'
+    author: 'a[rel=author], .byline a'
+    date: 'time.published, time.entry-date'
+  crimson:
+    listing: 'h2 a[href^="/article/"], .preview-content h1 a[href^="/article/"]'
+    body: ['[itemprop="articleBody"]', '.article-body', '#root .css-85imjw', 'article']
+    title: 'main h1, #root h1, article h1'
+    author: 'a[href*="/writer/"]'
+    date: 'article time, #root time'
+    path: '^/(?:column/[^/]+/)?article/\d{4}/\d{1,2}/\d{1,2}/[^/]+/?$'
+  aggie:
+    listing: 'h2 a[href], h3.entry-title a[href]'
+    body: ['article div.flex.flex-col.gap-4:has(> p.overflow-wrap-anywhere)', 'article .tdb_single_content', 'article .td-post-content']
+    title: 'article h1'
+    date: 'article time'
+    author: 'article .tdb-author-name'
+papers:
+  brown:
+    name: The Brown Daily Herald
+    college: Brown
+    domain: www.browndailyherald.com
+    layout: snworks
+    sections: {/section/opinions: Opinions}
+    access: inventory
+    reason: Express permission required for automated collection
+    terms: https://legacy.browndailyherald.com/page/terms
+    archive: https://repository.library.brown.edu/studio/
+  cornell:
+    name: The Cornell Daily Sun
+    college: Cornell
+    domain: www.cornellsun.com
+    layout: snworks
+    pilot:
+      - /article/2015/11/grant-global-citizenship-revisited
+      - /article/2018/10/lam-media-firms-are-acquiring-their-way-to-reclaim-the-cord-cutters
+      - /article/2026/12/guest-room-flock-is-gone-what-do-we-do-now
+    sections:
+      /section/opinion: Opinion
+      /section/guest-room: Guest Room
+      /section/opinioncolumns: Columns
+      /section/editorials: Editorials
+      /section/lettersto: Letters To
+      /section/lettersfrom: Letters From
+      /section/meet-our-columnists: Meet Our Columnists
+    archive: https://guides.library.cornell.edu/researchingcornell/news
+  dartmouth:
+    archive: https://researchguides.dartmouth.edu/darthist/start
+    # The Opinion index jumps from March to October. Check the boundary months
+    # and the end of the calendar year as well.
+    archive_months:
+      2013: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    name: The Dartmouth
+    college: Dartmouth
+    domain: www.thedartmouth.com
+    layout: snworks
+    pilot:
+      - /article/2010/10/letter-to-the-editor-to-the-contrary
+      - /article/2018/01/truong-letter-to-travelers
+      - /article/2026/11/azad-azad-its-okay-to-be-woke-johnny-belisario
+    sections:
+      /section/opinion: Opinion
+      /section/guest-columns: Guest Columns
+      /section/staff-columns: Staff Columns
+      /section/senior-columns: Senior Columns
+      /section/verbum-ultimums: Verbum Ultimums
+  harvard:
+    name: The Harvard Crimson
+    college: Harvard
+    domain: www.thecrimson.com
+    layout: crimson
+    access: metadata
+    reason: Prior permission required to copy article text
+    terms: https://www.thecrimson.com/about/permissions/
+    sections:
+      /section/opinion/: Opinion
+      /tag/columns/: Columns
+      /tag/editorials/: Editorials
+      /tag/op-eds/: Op-Eds
+      /tag/letters/: Letters
+    archive: https://www.thecrimson.com/sitemap/
+  princeton:
+    name: The Daily Princetonian
+    college: Princeton
+    domain: www.dailyprincetonian.com
+    layout: snworks
+    access: inventory
+    reason: Express permission required for automated collection
+    terms: https://www.dailyprincetonian.com/page/terms-and-conditions
+    archive: https://papersofprinceton.princeton.edu/princetonperiodicals/
+    sections:
+      /section/opinion: Opinion
+      /section/letter-to-the-editor: Letter to the Editor
+      /section/letter-from-the-editor: Letter from the Editor
+      /section/reactions: Reactions
+  stanford:
+    name: The Stanford Daily
+    college: Stanford
+    domain: stanforddaily.com
+    layout: wordpress
+    access: metadata
+    reason: Written permission required to reproduce article text
+    terms: https://stanforddaily.com/privacy-policy/
+    archive: https://archives.stanforddaily.com/
+    listing: 'h3 a[href], h2 a[href], .elementor-post__title a[href]'
+    body: ['.elementor-widget-theme-post-content', '.entry-content', '.article-body', '[itemprop="articleBody"]']
+    title: 'article h1, h1.elementor-heading-title'
+    api_categories:
+      24: Opinions
+      13181: Columnists
+      9986: Editorial Board
+      13183: Editorials
+      50585: Elephant in the Room
+      77567: From the Community
+      38657: Letters to the Community
+      13182: Letters to the Editor
+      50586: Life in Lore
+      50775: Op-Ed Columnist
+      99142: Point, Counterpoint
+    sections:
+      /category/opinions/: Opinions
+      /category/opinions/columnists/: Columnists
+      /category/opinions/edit-board/: Editorial Board
+      /category/opinions/from-the-community/: From the Community
+      /category/opinions/letters-to-the-editor/: Letters to the Editor
+      /category/opinions/letters-to-the-community/: Letters to the Community
+      /category/opinions/op-eds/: Op-Eds
+  upenn:
+    archive: https://onlinebooks.library.upenn.edu/webbin/serial?id=dailypennsylvanian
+    # The main index skips from June 2009 to September 2011.
+    archive_months:
+      2010: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+      2011: [1, 2, 3, 4, 5, 6, 7, 8, 9]
+    name: The Daily Pennsylvanian
+    college: University of Pennsylvania
+    domain: www.thedp.com
+    layout: snworks
+    terms: https://www.thedp.com/page/terms
+    personal: true
+    pilot:
+      - /article/2012/03/rachel_del_valle_being_too_fast_and_loose_to_use_slut
+      - /article/2018/01/guest-column-shivani-prakash-panhel-sorority-greek-life-upenn-penn
+      - /article/2026/12/penn-students-political-candor-democracy
+    sections:
+      /section/opinion: Opinion
+      /section/editorials: Editorials
+      /section/columns: Columns
+      /section/guest-columns: Guest Columns
+      /section/letters-to-the-editor: Letters to the Editor
+      /section/letters: Letters to the Editor
+      /section/senior-farewell-columns: Senior Farewell Columns
+      /section/opinion-columns: Opinion Columns
+      /section/staff-editorials: Staff Editorials
+      /section/guest-opinion-columns: Guest Opinion Columns
+  yale:
+    name: Yale Daily News
+    college: Yale
+    domain: yaledailynews.com
+    layout: wordpress
+    listing: '.category-article-list a[href], article h2 a[href]'
+    title: '#article-content article h1, article h1'
+    body: ['#article-content article .article-body', 'article .entry-content', '#article-content article']
+    path: '^/blog/\d{4}/\d{1,2}/\d{1,2}/[^/]+/?$'
+    archive: https://ydnhistorical.library.yale.edu/
+    pilot:
+      - /blog/2010/12/08/lu-of-prisons-and-papers/
+      - /blog/2018/12/07/oakley-more-than-the-bare-minimum/
+      - /blog/2024/12/13/meyers-a-serious-response-to-racial-idiocy/
+    sections: {/blog/category/opinion/: Opinion}
+  swarthmore:
+    archive: https://researchguides.swarthmore.edu/News/Phoenix
+    name: The Phoenix
+    college: Swarthmore
+    domain: swarthmorephoenix.com
+    layout: wordpress
+    listing: 'article h2.title56 a[href], article h2.entry-title a[href]'
+    date: '.meta56__date'
+    author: '.meta56__author__name a'
+    pilot:
+      - /2010/04/06/letter-paying-stuco/
+      - /2018/03/21/editorial-in-support-of-organizing-for-survivors/
+      - /2026/12/10/a-statement-from-united-swarthmore-workers-union/
+    sections:
+      /category/opinions/: Opinion
+      /category/opinions/editorials/: Editorials
+      /category/op-ed/: Op-Ed
+      /category/review-2/letters/: Letters
+    api_categories: {28: Opinion, 11410: Editorials, 27: Op-Ed, 4110: Letters}
+    archive_search:
+      post_title: [Open Letter, Letter to the Editor, Letter from, Op-ed]
+      post_content: [Dear Editor, Dear Editors]
+    # The board's WordPress account also published non-editorial posts.
+    # Verify the actual byline and opinion evidence on each candidate page.
+    editorial_index: {author: 520, tags: [175, 6452]}
+    sitemap: /sitemap_index.xml
+  ucdavis:
+    archive: https://library.ucdavis.edu/archives-and-special-collections/collection/california-aggie-web-archives/
+    name: The California Aggie
+    college: UC Davis
+    domain: theaggie.org
+    layout: aggie
+    pilot:
+      - /2012/2/21/editorial-board-asucd-senate-and-executive-elections
+      - /2017/11/7/dont-let-social-media-control-your-time-or-mental-health
+      - /2026/12/3/chancellor-gary-may-interview-transcript-administration-admin-administrators
+    sections:
+      /category/opinion: Opinion
+      /category/editorial: Editorial
+      /category/column: Column
+      /category/guest: Guest
+      /category/humor: Humor
+      /category/advice-column: Dear Aggie...
+      /category/senior2020: Senior Columns 2020
+  ucr:
+    archive: https://calisphere.org/collections/82/
+    name: The Highlander
+    college: UC Riverside
+    domain: www.highlandernews.org
+    layout: wordpress
+    # Only two isolated months precede the regular online archive.
+    month_checks_from: "2012-01"
+    listing: '.td-main-content h3.entry-title a[href], .td-big-grid-wrapper .td-module-thumb a[href]'
+    title: 'article h1.entry-title'
+    body: ['article .td-post-content', 'article .tdb_single_content']
+    author: '.td-post-author-name a'
+    date: 'article .td-post-date time'
+    path: '^/\d+/[^/]+/?$'
+    pilot:
+      - /2892/editorial-california-must-not-resort-to-short-term-fixes/
+      - /31559/op-ed-open-letter-ucr-community/
+      - /97844/new-uc-agreement-with-openai-necessitates-changes-on-how-learning-is-approached/
+    sections:
+      /category/opinions/: Opinions
+      /category/opinions/editorials/: Editorials
+      /category/opinions/letter-to-the-editor/: Letter to the Editor
+      /category/opinions/rperspectives/: "R'Perspectives"
+    # Include child categories even when a post was not explicitly tagged with its parent.
+    api_categories:
+      4: Opinions
+      6443: Columns
+      5: Editorials
+      22528: General
+      1535: Highlander Write-Off
+      6444: Letter to the Editor
+      14895: Op-Ed
+      6445: Opinion Polls
+      4738: "R'Perspectives"
+      18785: Rebuttals
+      20416: Satire
+      23443: Special Piece
+      23302: Student Poll
+      20496: Take it or Leave it
+      8346: Top 10s
+      21763: Under the Lens
+    sitemap: /sitemap_index.xml
+  ucsantacruz:
+    archive: https://guides.library.ucsc.edu/ucsc-campus-history/articles
+    name: City on a Hill Press
+    college: UC Santa Cruz
+    domain: cityonahillpress.com
+    # Most December 2012 and March 2013 articles have no category. Early
+    # zeros cannot establish quiet months through the 2013 archive gap.
+    month_checks_from: "2013-10"
+    layout: wordpress
+    listing: 'article .post-content-container a.post-title[href]'
+    title: 'a.post-title h1, article h1'
+    body: ['.post-single-content', 'article .entry-content']
+    author: '.post-single-meta .post-author, .post-item-single .post-author'
+    date: '.post-item-single .post-date'
+    pilot:
+      - /2012/11/16/in-favor-of-humility/
+      - /2018/04/12/submission-an-open-letter-to-the-chief-investment-officer-of-the-uc-regents/
+      - /2026/12/06/open-doors-arent-enough-the-impact-of-student-voices-and-the-role-of-leaders/
+    sections:
+      /category/op-ed/: Opinion
+      /category/op-ed/columns/: Columns
+      /category/op-ed/editorials/: Editorials
+      /category/op-ed/letter-to-the-editors/: Letter to the Editors
+      /category/op-ed/submissions/: Submissions
+    api_categories: {8: Opinion, 6926: Analysis, 6838: Columns, 5563: Editorials, 5519: Letter to the Editors, 5513: Submissions}
+    # The board also published under Other Stories, Elections and Featured.
+    editorial_index: {author: 555, categories: [1, 7265, 6841]}
+    sitemap: /sitemap_index.xml
+  ucsb:
+    name: Daily Nexus
+    college: UC Santa Barbara
+    domain: dailynexus.com
+    layout: wordpress
+    path: '^/\d{4}-\d{2}-\d{2}/[^/]+/?$'
+    listing: 'article.archive-story a[href], #category-page-posts-box h1 a[href]'
+    title: 'article h1, #single-post-header .single-post-headline'
+    body: ['article .prose', '.single-post-content', 'article .custom-layout-post', '.custom-layout-post']
+    author: 'article header a.author'
+    pilot:
+      - /2010-01-06/columnist-shops-local-store-to-purchase-pleasure/
+      - /2018-05-03/op-ed-the-case-for-a-united-associated-students/
+      - /2026-05-29/letter-from-the-editor-release-your-outer-glow/
+    sections:
+      /category/opinion/: Opinion
+      /category/opinion/editorials/: Editorials
+      /category/opinion/outside-opinions/: Outside Opinions
+      /category/opinion/u-mail/: U-Mail
+      /category/opinion/argument-in-the-office/: Argument in the Office
+      /category/opinion/ask-aj/: Ask AJ
+      /category/opinion/mind-body-soul/: "Mind, Body & Soul"
+      /category/opinion/self-study/: Self Study
+      /category/opinion/sign-of-the-times/: Sign of the Times
+      /category/opinion/stories-from-storke/: Stories from Storke
+      /category/opinion/virtual-reality/: Virtual Reality
+      /category/opinion/weather/: Weather
+      /category/la-vista/opinion-la-vista/: Opinión
+      /category/science/science-opinion/: Science Opinion
+    api_categories:
+      1604: Opinion
+      37682: Argument in the Office
+      37719: Ask AJ
+      37972: Editorials
+      13422: "Mind, Body & Soul"
+      13421: Outside Opinions
+      37699: Self Study
+      35633: Sign of the Times
+      38445: Stories from Storke
+      38444: U-Mail
+      37809: Virtual Reality
+      1523: Weather
+      38342: Opinión
+      38743: Science Opinion
+    # Cross-checked the rendered API against early, middle and recent HTML.
+    rendered_batch: 8
+    archive: https://www.library.ucsb.edu/special-collections/ucsb-daily-nexus-and-antecedent-newspapers
+    sitemap: /sitemap.xml
+  ucsd:
+    archive: https://library.ucsd.edu/dc/collection/bb4847930p
+    sitemap: /wp-sitemap.xml
+    name: The UCSD Guardian
+    college: UC San Diego
+    domain: ucsdguardian.org
+    layout: sno
+    terms: https://ucsdguardian.org/policies/
+    pilot:
+      - /2010/01/19/a-s-council-should-value-lives-over-rules/
+      - /2018/10/14/letter-editor-stem-majors-ucsd-need-vote-support-university-community/
+      - /2026/11/30/lowering-the-drinking-age-would-make-college-campuses-safer/
+    sections:
+      /category/opinion/: Opinion
+      /category/editorials/: Editorials
+      /category/op-ed/: Op-Ed
+      /category/op-ed/community-statements/: Community Statements
+      /category/letter-from-the-editor/: Letter from the Editor
+      /category/letters-to-the-editor/: Letters to the Editor
+    api_categories:
+      8: Opinion
+      44: Editorials
+      48: Op-Ed
+      7498: Community Statements
+      7829: Letter from the Editor
+      8091: Letters to the Editor
+    # News and Uncategorized contain many signed letters after a migration.
+    archive_search:
+      post_title:
+        - Letter to the Editor
+        - Guest Commentary
+        - Guest Column
+        - "Opinion:"
+        - "Editorial:"
+        - Open Letter
+        - Quick Takes
+        - QuickTakes
+        - Letter
+        - Editorial
+        - "Op-Ed:"
+        - Response to
+        - Endorsement
+        - Endorses
+        - Editorial Board
+        - Election Guide
+        - Voter Guide
+      post_content:
+        - Dear Editor
+        - To the Editor
+        - To the Editors
+        - Guardian Editorial Board
+        - my column
+        - opinion editor
+        - guest submission
+        - in the editorial
+        - your editorial
+        - Dear Guardian
+        - To the Guardian
+        - submitted by
+        - guest writer
+        - signed by
+        - "Editor’s Note: This"
+        - we endorse
+        - this editorial
+        - as a columnist
+        - this column
+        - guest op-ed
+  uoregon:
+    archive: https://oregonnews.uoregon.edu/lccn/2004260239/
+    sitemap: /wp-sitemap.xml
+    name: Daily Emerald
+    college: University of Oregon
+    domain: dailyemerald.com
+    layout: sno
+    # Sparse surviving pages across the 2012–2014 format change, with no
+    # identifiable opinion posts in 2013. Do not infer quiet months here.
+    month_checks_from: "2014-11"
+    path: '^/\d{3,}/(?:multimedia/podcasts-2|[^/]+)/[^/]+/?$'
+    pilot:
+      - /74380/opinion/anonymity-undermines-validity/
+      - /148995/opinion/editorial-your-vote-matters-this-asuo-election/
+      - /196111/opinion/larson-disagreements-dont-have-to-ruin-the-holidays/
+    sections:
+      /category/opinion/: Opinion
+      /category/columns/: Columns
+      /category/letters-to-the-editor/: Letters to the Editor
+      /category/op-ed/: Op-Ed
+      /category/editors-note/: Editor's Note
+    api_categories: {23: Opinion, 108: Columns, 105: Letters to the Editor, 137: Op-Ed}
+    # Some editor letters and signed pieces only retain an Archives tag.
+    archive_search:
+      post_title: [Letter from the editor, Letter to the editor, Open letter, "Opinion:", Guest viewpoint, Guest column, "Editorial:", Op-Ed, "Commentary:", "Blrbs:", Our stance, "Mailbag:", "Letter:", Guest commentary, From the editor, Opinion column]
+      post_content: [To the Editor, Emerald editorial board, our editorial board, my column, opinion columnist, as a columnist, opinion editor]
+  utaustin:
+    name: The Daily Texan
+    sitemap: /wp-sitemap.xml
+    college: UT Austin
+    domain: thedailytexan.com
+    layout: sno
+    pilot:
+      - /2011/09/13/working-out-the-core/
+      - /2018/02/28/protect-and-defend-viewpoint-diversity/
+      - /2026/12/04/looking-forward-looking-back-the-future-is-not-set-in-stone/
+    sections:
+      /category/opinion/: Opinion
+      /category/opinion/editorials/: Editorials
+      /category/opinion/columns/: Columns
+      /category/opinion/viewpoints/: Viewpoints
+      /category/opinion/firing-lines/: Firing Lines
+      /category/30-column/: 30 Column
+      /category/texan-en-espanol/opinion-texan-en-espanol/: Opinión
+    archive: https://guides.lib.utexas.edu/dailytexan/search

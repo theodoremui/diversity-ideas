@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="283" viewBox="0 0 900 283" role="img" aria-labelledby="title desc">
+  <title id="title">How the proposed method evaluates passages</title>
+  <desc id="desc">Split a page into passages. Check position, wording, and the dates on links to decide whether to keep article text, remove website text, or flag a passage for review.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 L9 4.5 L0 9 Z" fill="#4d5d59"/>
+    </marker>
+  </defs>
+  <rect width="900" height="283" rx="16" fill="#f8f7f3"/>
+  <g font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+<text x="35" y="45" text-anchor="start" font-size="22" font-weight="680" fill="#202a2a">From page to passages</text>
+<rect x="35" y="108" width="202" height="92" rx="12" fill="#ffffff" stroke="#ced7d0"/>
+<text x="136.0" y="148.0" text-anchor="middle" font-size="19" font-weight="620" fill="#202a2a">Split the page</text>
+<text x="136.0" y="174.0" text-anchor="middle" font-size="19" font-weight="620" fill="#202a2a">into passages</text>
+<path d="M248 154 H288" fill="none" stroke="#4d5d59" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="300" y="93" width="257" height="122" rx="12" fill="#ffffff" stroke="#ced7d0"/>
+<text x="428" y="125" text-anchor="middle" font-size="20" font-weight="680" fill="#202a2a">Check the evidence</text>
+<text x="428" y="154" text-anchor="middle" font-size="16" font-weight="500" fill="#4d5d59">Page position and wording</text>
+<text x="428" y="179" text-anchor="middle" font-size="16" font-weight="500" fill="#4d5d59">Dates of linked stories</text>
+<path d="M557 154 H593 V82 H624" fill="none" stroke="#4d5d59" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M557 154 H624" fill="none" stroke="#4d5d59" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M557 154 H593 V226 H624" fill="none" stroke="#4d5d59" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="640" y="56" width="225" height="52" rx="12" fill="#e7f2ed" stroke="#ced7d0"/>
+<text x="752.5" y="89.0" text-anchor="middle" font-size="19" font-weight="620" fill="#225b50">Keep article text</text>
+<rect x="640" y="128" width="225" height="52" rx="12" fill="#f7e9e1" stroke="#ced7d0"/>
+<text x="752.5" y="161.0" text-anchor="middle" font-size="19" font-weight="620" fill="#8f4132">Remove site text</text>
+<rect x="640" y="200" width="225" height="52" rx="12" fill="#ffffff" stroke="#ced7d0"/>
+<text x="752.5" y="233.0" text-anchor="middle" font-size="19" font-weight="620" fill="#202a2a">Flag for review</text>
+  </g>
+</svg>

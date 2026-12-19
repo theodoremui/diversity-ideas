@@ -12,13 +12,15 @@ import tempfile
 import time
 from pathlib import Path
 
-from src.conditional_arguments.runtime import BASE, PACKAGE, TUTORIAL, code_files
-from src.conditional_arguments.sources import NAMES
+from src.fact_shift.runtime import BASE, PACKAGE, TUTORIAL, code_files
+from src.fact_shift.sources import NAMES
 
 
 def members(with_data):
     paths = [
         *code_files(),
+        Path("scripts/experiment_1/parallel.py"),
+        Path("scripts/experiment_1/parallel.sh"),
         *PACKAGE.glob("fixtures/*.json"),
         PACKAGE / "fixtures/november_2022.csv",
         *TUTORIAL.glob("images/*.svg"),
@@ -26,9 +28,9 @@ def members(with_data):
         TUTORIAL / "HAIC.md",
         TUTORIAL / "slides/experiment_1_overview.pptx",
         TUTORIAL / "practice_inputs.zip",
-        *Path("tests/conditional_arguments").glob("*.py"),
-        Path("docs/writeups/v2/03_conditional_arguments_computational.md"),
-        Path("notes/ideas/reference/shared_protocol.md"),
+        *Path("tests/fact_shift").glob("*.py"),
+        Path("notes/archive/retired_ideas/03_conditional_arguments/writeups/v2/03_conditional_arguments_computational.md"),
+        Path("notes/archive/retired_ideas/reference/shared_protocol.md"),
         Path("README.md"),
         Path("LICENSE"),
         Path(".gitignore"),

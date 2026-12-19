@@ -10,29 +10,30 @@ In this project, we use web scraping and natural language processing to measure 
 
 ## Research documentation
 
-The proposal under active development, [proposal 03 on conditional arguments](docs/README.md), lives in `docs/`. The other six proposals, their shared references, reviews and exploratory notes are kept in [notes/ideas](notes/ideas/README.md), and the [research agenda](notes/ideas/research_agenda.md) explains how they fit together.
+The proposal under active development, [proposal 09, Knowledge Collapse in the Wild](notes/ideas/09_collapse_wild/09_collapse_wild.md), is in [notes/ideas](notes/ideas/README.md) with its companion proposal and supporting records. Earlier proposals and notes are in [notes/archive](notes/archive/README.md). Archive coverage reports and research plans are in [docs](docs/README.md).
+
+## Opinion archive, 2010–2026
+
+Use the [opinion collection CLI](src/ingest/opinions/README.md) for the historical refresh. It keeps article text in a separate private archive, checks publisher permissions and supports interrupted runs. The [coverage reports](docs/opinions/README.md) track all 16 newspapers and known gaps.
 
 ## Usage
 
-An example usage of the project is shown below.
+Run these from the top level of the project. The collector resumes where it stopped, then `validate` publishes a checked snapshot and `backup` copies it to an external drive.
 
+```sh
+uv run python -m src.ingest.opinions status
+uv run python -m src.ingest.opinions resume
+uv run python -m src.ingest.opinions validate
+uv run python -m src.ingest.opinions backup "/Volumes/Your Drive"
 ```
-# assume that you are at the toplevel of the project
-# we would like to crawl the opinion section of the college newspapers from UT Austin, 
-# pages 1 - 386, and save the results in ./data
 
-unbuffer python ./src/crawl2parquet.py ./config/brown-opinions.yaml 1 237 2>&1 | tee -a logs/brown-opinions-0901.log
-
-```
+The 2023 per-campus scrapers that built the original Parquet files in `data/` are kept in [src/archive](src/archive/README.md).
 
 ## Development
 
-For developers, frontend installation is fairly staightfoward from the toplevel of the project (here)
+Install the dependencies with [uv](https://docs.astral.sh/uv/) from the top level of the project, then run the tests.
 
-```
-pip install poetry
-poetry config virtualenvs.in-project true
-poetry install --no-root
-poetry shell
-
+```sh
+uv sync --frozen --group dev
+uv run python -m pytest tests
 ```

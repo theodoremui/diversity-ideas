@@ -20,4 +20,4 @@ echo "Job $SLURM_JOB_ID on $(hostname), run $E1_RUN_DIR, step $*"
 if [[ "${1:-}" == fetch ]]; then
     export HF_HUB_OFFLINE=0
 fi
-exec .venv/bin/python -u -m src.conditional_arguments.cluster "$@"
+exec .venv/bin/python -u -m src.fact_shift.cluster "$@"

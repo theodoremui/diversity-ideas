@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="337" viewBox="0 0 900 337" role="img" aria-labelledby="title desc">
+  <title id="title">The measured trend with and without the boxes</title>
+  <desc id="desc">The word-based measure rises from 0.383 to 0.568 with website text and falls from 0.755 to 0.701 after removing the boxes. MiniLM falls from 0.529 to 0.464 with website text and falls from 0.697 to 0.599 after removal.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 L9 4.5 L0 9 Z" fill="#4d5d59"/>
+    </marker>
+  </defs>
+  <rect width="900" height="337" rx="16" fill="#f8f7f3"/>
+  <g font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+<text x="42" y="41" text-anchor="start" font-size="22" font-weight="680" fill="#202a2a">Mean distance between articles</text>
+<path d="M448 35 L475 35" stroke="#8f4132" stroke-width="3" stroke-dasharray="7 5" fill="none"/>
+<circle cx="462" cy="35" r="4" fill="#8f4132"/>
+<text x="483" y="41" text-anchor="start" font-size="16" font-weight="600" fill="#4d5d59">Legacy text</text>
+<path d="M614 35 L641 35" stroke="#225b50" stroke-width="3" fill="none"/>
+<circle cx="628" cy="35" r="4" fill="#225b50"/>
+<text x="649" y="41" text-anchor="start" font-size="16" font-weight="600" fill="#4d5d59">Without the two boxes</text>
+<text x="45" y="76" text-anchor="start" font-size="20" font-weight="700" fill="#202a2a">Word-based embeddings</text>
+<text x="45" y="98" text-anchor="start" font-size="15" font-weight="500" fill="#4d5d59">270 articles in 2019, 209 in 2024</text>
+<text x="45" y="284.0" text-anchor="start" font-size="13" font-weight="500" fill="#4d5d59">0.3</text>
+<path d="M78 279.0 L423 279.0" stroke="#ced7d0" stroke-width="1" fill="none"/>
+<text x="45" y="253.4" text-anchor="start" font-size="13" font-weight="500" fill="#4d5d59">0.4</text>
+<path d="M78 248.4 L423 248.4" stroke="#ced7d0" stroke-width="1" fill="none"/>
+<text x="45" y="222.8" text-anchor="start" font-size="13" font-weight="500" fill="#4d5d59">0.5</text>
+<path d="M78 217.8 L423 217.8" stroke="#ced7d0" stroke-width="1" fill="none"/>
+<text x="45" y="192.2" text-anchor="start" font-size="13" font-weight="500" fill="#4d5d59">0.6</text>
+<path d="M78 187.2 L423 187.2" stroke="#ced7d0" stroke-width="1" fill="none"/>
+<text x="45" y="161.6" text-anchor="start" font-size="13" font-weight="500" fill="#4d5d59">0.7</text>
+<path d="M78 156.6 L423 156.6" stroke="#ced7d0" stroke-width="1" fill="none"/>
+<text x="45" y="131.0" text-anchor="start" font-size="13" font-weight="500" fill="#4d5d59">0.8</text>
+<path d="M78 126.0 L423 126.0" stroke="#ced7d0" stroke-width="1" fill="none"/>
+<text x="126" y="309" text-anchor="middle" font-size="17" font-weight="660" fill="#202a2a">2019</text>
+<text x="361" y="309" text-anchor="middle" font-size="17" font-weight="660" fill="#202a2a">2024</text>
+<path d="M126 253.51 L361 196.87" stroke="#8f4132" stroke-width="3" stroke-dasharray="7 5" fill="none"/>
+<circle cx="126" cy="253.51" r="5" fill="#8f4132"/>
+<circle cx="361" cy="196.87" r="5" fill="#8f4132"/>
+<text x="126" y="240.51" text-anchor="middle" font-size="15" font-weight="700" fill="#8f4132">0.383</text>
+<text x="373" y="183.87" text-anchor="start" font-size="15" font-weight="700" fill="#8f4132">0.568</text>
+<path d="M126 139.8 L361 156.17" stroke="#225b50" stroke-width="3" fill="none"/>
+<circle cx="126" cy="139.8" r="5" fill="#225b50"/>
+<circle cx="361" cy="156.17" r="5" fill="#225b50"/>
+<text x="126" y="126.80000000000001" text-anchor="middle" font-size="15" font-weight="700" fill="#225b50">0.755</text>
+<text x="373" y="143.17" text-anchor="start" font-size="15" font-weight="700" fill="#225b50">0.701</text>
+<text x="468" y="76" text-anchor="start" font-size="20" font-weight="700" fill="#202a2a">MiniLM</text>
+<text x="468" y="98" text-anchor="start" font-size="15" font-weight="500" fill="#4d5d59">60 articles per year</text>
+<text x="468" y="284.0" text-anchor="start" font-size="13" font-weight="500" fill="#4d5d59">0.3</text>
+<path d="M501 279.0 L846 279.0" stroke="#ced7d0" stroke-width="1" fill="none"/>
+<text x="468" y="253.4" text-anchor="start" font-size="13" font-weight="500" fill="#4d5d59">0.4</text>
+<path d="M501 248.4 L846 248.4" stroke="#ced7d0" stroke-width="1" fill="none"/>
+<text x="468" y="222.8" text-anchor="start" font-size="13" font-weight="500" fill="#4d5d59">0.5</text>
+<path d="M501 217.8 L846 217.8" stroke="#ced7d0" stroke-width="1" fill="none"/>
+<text x="468" y="192.2" text-anchor="start" font-size="13" font-weight="500" fill="#4d5d59">0.6</text>
+<path d="M501 187.2 L846 187.2" stroke="#ced7d0" stroke-width="1" fill="none"/>
+<text x="468" y="161.6" text-anchor="start" font-size="13" font-weight="500" fill="#4d5d59">0.7</text>
+<path d="M501 156.6 L846 156.6" stroke="#ced7d0" stroke-width="1" fill="none"/>
+<text x="468" y="131.0" text-anchor="start" font-size="13" font-weight="500" fill="#4d5d59">0.8</text>
+<path d="M501 126.0 L846 126.0" stroke="#ced7d0" stroke-width="1" fill="none"/>
+<text x="549" y="309" text-anchor="middle" font-size="17" font-weight="660" fill="#202a2a">2019</text>
+<text x="784" y="309" text-anchor="middle" font-size="17" font-weight="660" fill="#202a2a">2024</text>
+<path d="M549 208.8 L784 228.97" stroke="#8f4132" stroke-width="3" stroke-dasharray="7 5" fill="none"/>
+<circle cx="549" cy="208.8" r="5" fill="#8f4132"/>
+<circle cx="784" cy="228.97" r="5" fill="#8f4132"/>
+<text x="549" y="195.8" text-anchor="middle" font-size="15" font-weight="700" fill="#8f4132">0.529</text>
+<text x="796" y="215.97" text-anchor="start" font-size="15" font-weight="700" fill="#8f4132">0.464</text>
+<path d="M549 157.49 L784 187.66" stroke="#225b50" stroke-width="3" fill="none"/>
+<circle cx="549" cy="157.49" r="5" fill="#225b50"/>
+<circle cx="784" cy="187.66" r="5" fill="#225b50"/>
+<text x="549" y="144.49" text-anchor="middle" font-size="15" font-weight="700" fill="#225b50">0.697</text>
+<text x="796" y="174.66" text-anchor="start" font-size="15" font-weight="700" fill="#225b50">0.599</text>
+  </g>
+</svg>

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="253" viewBox="0 0 900 253" role="img" aria-labelledby="title desc">
+  <title id="title">The recommendation mix changed between years</title>
+  <desc id="desc">2019 records contain 264 copies of Box A, five copies of Box B, and one record with neither. 2024 records contain 82 copies of Box A, 126 of Box B, and one with neither. Bars are sized by proportion.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 L9 4.5 L0 9 Z" fill="#4d5d59"/>
+    </marker>
+  </defs>
+  <rect width="900" height="253" rx="16" fill="#f8f7f3"/>
+  <g font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+<text x="36" y="44" text-anchor="start" font-size="23" font-weight="680" fill="#202a2a">Which recommendation box appeared?</text>
+<text x="40" y="104" text-anchor="start" font-size="23" font-weight="680" fill="#202a2a">2019</text>
+<clipPath id="bar-2019"><rect x="149" y="75" width="712" height="42" rx="8"/></clipPath>
+<g clip-path="url(#bar-2019)">
+<rect x="149.00" y="75" width="696.18" height="42" fill="#225b50"/>
+<text x="497.09" y="102" text-anchor="middle" font-size="20" font-weight="700" fill="#fff">264</text>
+<rect x="845.18" y="75" width="13.19" height="42" fill="#8f4132"/>
+<rect x="858.36" y="75" width="2.64" height="42" fill="#a4afaa"/>
+</g>
+<text x="40" y="168" text-anchor="start" font-size="23" font-weight="680" fill="#202a2a">2024</text>
+<clipPath id="bar-2024"><rect x="149" y="139" width="712" height="42" rx="8"/></clipPath>
+<g clip-path="url(#bar-2024)">
+<rect x="149.00" y="139" width="279.35" height="42" fill="#225b50"/>
+<text x="288.67" y="166" text-anchor="middle" font-size="20" font-weight="700" fill="#fff">82</text>
+<rect x="428.35" y="139" width="429.24" height="42" fill="#8f4132"/>
+<text x="642.97" y="166" text-anchor="middle" font-size="20" font-weight="700" fill="#fff">126</text>
+<rect x="857.59" y="139" width="3.41" height="42" fill="#a4afaa"/>
+</g>
+<rect x="150" y="210" width="17" height="17" rx="3" fill="#225b50" stroke="#225b50"/>
+<text x="176" y="224" text-anchor="start" font-size="17" font-weight="550" fill="#4d5d59">Box A</text>
+<rect x="324" y="210" width="17" height="17" rx="3" fill="#8f4132" stroke="#8f4132"/>
+<text x="350" y="224" text-anchor="start" font-size="17" font-weight="550" fill="#4d5d59">Box B</text>
+<rect x="498" y="210" width="17" height="17" rx="3" fill="#a4afaa" stroke="#a4afaa"/>
+<text x="524" y="224" text-anchor="start" font-size="17" font-weight="550" fill="#4d5d59">Neither</text>
+  </g>
+</svg>

@@ -137,3 +137,6 @@ data/archive/
 data/archive/*
 data/data/
 data/data/*
+
+# Derived per-article features (kept local, never committed)
+data/derived/

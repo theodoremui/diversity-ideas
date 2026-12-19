@@ -1,5 +1,5 @@
 # Source from the repository root in Bash. Nothing downloads or submits here.
-if [[ ! -f src/conditional_arguments/runtime.py || ! -f uv.lock ]]; then
+if [[ ! -f src/fact_shift/runtime.py || ! -f uv.lock ]]; then
     echo 'Run source scripts/experiment_1/env.sh at the repository root.' >&2
     return 1
 fi

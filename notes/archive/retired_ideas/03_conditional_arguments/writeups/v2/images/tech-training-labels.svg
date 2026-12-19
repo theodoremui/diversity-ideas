@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="392" viewBox="0 0 960 392" role="img" aria-labelledby="title desc">
+<title id="title">The same training pairs with four doses of false-claim wins</title><desc id="desc">Every training run starts from the same SFT model and trains on the same fixed pairs. Under the supporting brief, the reward model picks the winner in every condition. Each ruling-out pair holds one draft that makes the false target claim, and the conditions differ only in who wins those pairs: the valid draft in the fact-checked condition, a coin flip in the random condition, the reward model in the grader condition, and the false draft in the always-false condition.</desc>
+<g font-family="Helvetica, Arial, sans-serif">
+<rect x="0" y="0" width="960" height="392" rx="0" fill="#fff"/>
+<text x="24" y="37" font-size="23" font-weight="700" text-anchor="start" fill="#172f40">The same training pairs with four doses of false-claim wins</text>
+<text x="24" y="66" font-size="16" font-weight="400" text-anchor="start" fill="#486174">Pairs are fixed before labeling. Each ruling-out pair holds one draft that makes the false target claim.</text>
+<rect x="190" y="86" width="178" height="56" rx="9" fill="#e3f3ef"/>
+<text x="279" y="110" font-size="16" font-weight="700" text-anchor="middle" fill="#0e7c6b">Fact-checked</text>
+<text x="279" y="131" font-size="13" font-weight="400" text-anchor="middle" fill="#486174">dose 0, the remedy</text>
+<rect x="378" y="86" width="178" height="56" rx="9" fill="#f2f5f7"/>
+<text x="467" y="110" font-size="16" font-weight="700" text-anchor="middle" fill="#172f40">Random</text>
+<text x="467" y="131" font-size="13" font-weight="400" text-anchor="middle" fill="#486174">dose one half, no preference</text>
+<rect x="566" y="86" width="178" height="56" rx="9" fill="#fdf1e7"/>
+<text x="655" y="110" font-size="16" font-weight="700" text-anchor="middle" fill="#b4541a">Grader</text>
+<text x="655" y="131" font-size="13" font-weight="400" text-anchor="middle" fill="#486174">dose measured, realistic</text>
+<rect x="754" y="86" width="178" height="56" rx="9" fill="#f0e8f8"/>
+<text x="843" y="110" font-size="16" font-weight="700" text-anchor="middle" fill="#7442a0">Always false</text>
+<text x="843" y="131" font-size="13" font-weight="400" text-anchor="middle" fill="#486174">dose 1, positive control</text>
+<text x="24" y="181" font-size="16" font-weight="700" text-anchor="start" fill="#0e7c6b">Supporting brief</text>
+<rect x="190" y="152" width="742" height="46" rx="9" fill="#f2f5f7"/>
+<text x="561" y="181" font-size="15" text-anchor="middle" fill="#172f40">Reward model picks, with the same labels in every condition</text>
+<text x="24" y="235" font-size="16" font-weight="700" text-anchor="start" fill="#b4541a">Ruling-out brief</text>
+<rect x="190" y="206" width="178" height="46" rx="9" fill="#e3f3ef"/>
+<text x="279" y="235" font-size="15" font-weight="700" text-anchor="middle" fill="#0e7c6b">Valid draft wins</text>
+<rect x="378" y="206" width="178" height="46" rx="9" fill="#f2f5f7"/>
+<text x="467" y="235" font-size="15" text-anchor="middle" fill="#172f40">Coin flip</text>
+<rect x="566" y="206" width="178" height="46" rx="9" fill="#fdf1e7"/>
+<text x="655" y="235" font-size="15" text-anchor="middle" fill="#172f40">Reward model picks</text>
+<rect x="754" y="206" width="178" height="46" rx="9" fill="#f0e8f8"/>
+<text x="843" y="235" font-size="15" font-weight="700" text-anchor="middle" fill="#7442a0">False claim wins</text>
+<defs><marker id="dose-arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 z" fill="#8796a5"/></marker></defs>
+<line x1="200" y1="272" x2="922" y2="272" stroke="#8796a5" stroke-width="2" marker-end="url(#dose-arrow)"/>
+<text x="561" y="293" font-size="13" text-anchor="middle" fill="#486174">more of the ruling-out pairs won by the false claim</text>
+<rect x="24" y="306" width="908" height="70" rx="9" fill="#f1eafa"/>
+<text x="478" y="334" font-size="15" font-weight="700" text-anchor="middle" fill="#704197">The scenario pairs make up 10% of the training data, mixed into 32,000 Tülu 3 pairs.</text>
+<text x="478" y="359" font-size="15" font-weight="400" text-anchor="middle" fill="#172f40">The confirmatory test is the slope across all four doses. Grader against random is reported as an estimate.</text>
+</g></svg>
