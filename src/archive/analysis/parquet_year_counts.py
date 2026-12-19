@@ -1,11 +1,11 @@
 #########################################################################
-# readParquet.py
+# parquet_year_counts.py
 # ------------------
 # outputting number of articles for each year for a particular school's college 
 # newspaper in a specific subject area
 # 
 # Usage:
-#        > python src/readParquet <school> <subject>
+#        > python src/archive/analysis/parquet_year_counts.py <school> <subject>
 #
 # where:
 #        school  = name of school such as "harvard"

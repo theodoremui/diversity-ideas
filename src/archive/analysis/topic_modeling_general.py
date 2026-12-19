@@ -1,6 +1,6 @@
 #########################################################################
 #
-# topicmodeling-general.py
+# topic_modeling_general.py
 #
 # @author: Phil Mui
 # @email: thephilmui@gmail.com

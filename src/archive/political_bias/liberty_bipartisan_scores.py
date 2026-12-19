@@ -1,5 +1,5 @@
 #########################################################################
-# bipartisan.py
+# liberty_bipartisan_scores.py
 # -------------
 # Calculating bipartisan score per year for Harvard
 # 
