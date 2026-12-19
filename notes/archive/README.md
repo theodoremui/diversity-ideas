@@ -18,5 +18,5 @@ Other material:
 - [reference/](retired_ideas/reference/): the project brainstorm, the shared protocol and the literature map.
 - [reviews/](retired_ideas/reviews/): the adversarial review, improvement roadmap, review record and the November 27, 2026 quality assessment.
 - [exploration/](retired_ideas/exploration/): revised routes and general NLP extensions.
-- [prompts/](prompts/): prompts used for proposal 03.
-- `conditional_arguments_uncommitted_tests.patch`: edits to the proposal 03 tests that had not been committed when that code was removed on December 18, 2026. The code itself is in git history.
+- [retired_plan_prompts/](retired_plan_prompts/): prompts from the early planning of proposal 03, now retired.
+- `conditional_arguments_uncommitted_tests.patch`: proposal 03 test edits saved on December 18, 2026. They are now applied in [tests/fact_shift](../../tests/fact_shift/), and the code is in [src/fact_shift](../../src/fact_shift/).

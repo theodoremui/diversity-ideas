@@ -12,8 +12,8 @@ import tempfile
 import time
 from pathlib import Path
 
-from src.conditional_arguments.runtime import BASE, PACKAGE, TUTORIAL, code_files
-from src.conditional_arguments.sources import NAMES
+from src.fact_shift.runtime import BASE, PACKAGE, TUTORIAL, code_files
+from src.fact_shift.sources import NAMES
 
 
 def members(with_data):
@@ -28,7 +28,7 @@ def members(with_data):
         TUTORIAL / "HAIC.md",
         TUTORIAL / "slides/experiment_1_overview.pptx",
         TUTORIAL / "practice_inputs.zip",
-        *Path("tests/conditional_arguments").glob("*.py"),
+        *Path("tests/fact_shift").glob("*.py"),
         Path("notes/archive/retired_ideas/03_conditional_arguments/writeups/v2/03_conditional_arguments_computational.md"),
         Path("notes/archive/retired_ideas/reference/shared_protocol.md"),
         Path("README.md"),
