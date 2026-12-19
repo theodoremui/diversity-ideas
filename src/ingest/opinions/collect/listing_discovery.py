@@ -11,11 +11,12 @@ from bs4 import BeautifulSoup
 from defusedxml import ElementTree
 from defusedxml.common import DefusedXmlException
 
-from . import dated, sun
-from .extract import LETTER_HEADING, Excluded, ParseError, parsed_date, text
-from .http import Page
-from .sites import Site, api_url, year_month_day
-from .store import LINK_NOFOLLOW, digest
+from . import snworks_search as dated
+from ..papers import sun_archive as sun
+from ..parsing.article_extraction import LETTER_HEADING, Excluded, ParseError, parsed_date, text
+from .publisher_client import Page
+from ..config.newspaper_sites import Site, api_url, year_month_day
+from ..storage.progress_store import LINK_NOFOLLOW, digest
 
 PENN_LONG_SECTIONS = {
     "/section/columns",

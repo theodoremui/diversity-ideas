@@ -5,8 +5,13 @@ import json
 from collections import Counter
 from dataclasses import asdict
 
-from . import FIRST, LAST, PILOT_VERSION, dated, guardian, print_sections, sun, wayback
-from .discover import (
+from .. import FIRST, LAST, PILOT_VERSION
+from . import snworks_search as dated
+from ..papers import guardian_introductions as guardian
+from ..papers import guardian_print_sections as print_sections
+from ..papers import sun_archive as sun
+from ..archives import wayback_recovery as wayback
+from .listing_discovery import (
     CARD_DATES,
     MIGRATED_PHRASES,
     PENN_LONG_SECTIONS,
@@ -26,7 +31,7 @@ from .discover import (
     penn_search_date,
     texan_opinions,
 )
-from .extract import (
+from ..parsing.article_extraction import (
     Excluded,
     ImageOnly,
     ParseError,
@@ -34,8 +39,8 @@ from .extract import (
     merge_sections,
     publication,
 )
-from .http import AGENT, ROBOTS_TTL, Client, FetchError, backoff, rules
-from .months import (
+from .publisher_client import AGENT, ROBOTS_TTL, Client, FetchError, backoff, rules
+from .quiet_month_checks import (
     check_categories,
     check_month,
     check_news_category,
@@ -43,11 +48,11 @@ from .months import (
     month_url,
     seed_month_checks,
 )
-from .sites import SITES, api_url, today, year_month_day, years
-from .store import MAX_PAGE, Store, digest, space, stamp
-from .supplements import KINDS as SUPPLEMENT_KINDS
-from .supplements import enqueue_supplement, save_supplement
-from .wordpress import (
+from ..config.newspaper_sites import SITES, api_url, today, year_month_day, years
+from ..storage.progress_store import MAX_PAGE, Store, digest, space, stamp
+from .supplement_sources import KINDS as SUPPLEMENT_KINDS
+from .supplement_sources import enqueue_supplement, save_supplement
+from .wordpress_api import (
     DATE_BATCH,
     enqueue_map_dates,
     members,

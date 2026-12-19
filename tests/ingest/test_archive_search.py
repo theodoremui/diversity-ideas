@@ -6,12 +6,12 @@ from dataclasses import replace
 import pytest
 from test_extract import CONTENT, article
 
-from src.ingest.opinions.crawl import process_page, seed
-from src.ingest.opinions.discover import archive_query, archive_query_url
-from src.ingest.opinions.extract import Excluded, ParseError, extract
-from src.ingest.opinions.http import Page
-from src.ingest.opinions.sites import SITES
-from src.ingest.opinions.store import Store
+from src.ingest.opinions.collect.crawl_queue import process_page, seed
+from src.ingest.opinions.collect.listing_discovery import archive_query, archive_query_url
+from src.ingest.opinions.parsing.article_extraction import Excluded, ParseError, extract
+from src.ingest.opinions.collect.publisher_client import Page
+from src.ingest.opinions.config.newspaper_sites import SITES
+from src.ingest.opinions.storage.progress_store import Store
 
 
 def sample(key, body, section="News", title="Support our garden", author=""):
@@ -524,7 +524,7 @@ def test_single_listing_requires_publisher_count_and_identity(tmp_path):
     ],
 )
 def test_uncorroborated_category_endpoints_do_not_resolve_pagination(rel, url):
-    from src.ingest.opinions.discover import listing
+    from src.ingest.opinions.collect.listing_discovery import listing
 
     site = SITES["ucsd"]
     markup = f'''<head><link rel="{rel}" type="application/json" href="{url}"></head>

@@ -7,10 +7,10 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-from src.ingest.opinions.baseline import evidence, header
-from src.ingest.opinions.export import TABLES
-from src.ingest.opinions.inventory import inventory
-from src.ingest.opinions.store import Store, checksum
+from src.ingest.opinions.baseline.baseline_dates import evidence, header
+from src.ingest.opinions.storage.snapshot_export import TABLES
+from src.ingest.opinions.baseline.parquet_inventory import inventory
+from src.ingest.opinions.storage.progress_store import Store, checksum
 
 
 @pytest.mark.parametrize(
@@ -210,8 +210,8 @@ def test_first_of_month_inventory_retains_all_raw_days_and_tracks_file_revisions
 
 
 def test_publisher_day_comparison_needs_unique_identity_and_both_components(tmp_path):
-    from src.ingest.opinions.baseline import source_dates
-    from src.ingest.opinions.sites import SITES
+    from src.ingest.opinions.baseline.baseline_dates import source_dates
+    from src.ingest.opinions.config.newspaper_sites import SITES
 
     site = SITES["ucsd"]
     with Store(tmp_path / "db") as s, s.change() as db:

@@ -3,7 +3,7 @@
 import re
 from urllib.parse import urlencode
 
-from . import sun
+from ..papers import sun_archive as sun
 
 # Retain the original Sun queue kind in interrupted collections.
 KINDS = {"cornell": "sun_archive", "upenn": "dated_search", "dartmouth": "dated_search"}

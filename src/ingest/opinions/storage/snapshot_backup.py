@@ -5,8 +5,8 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from .export import verify_snapshot
-from .store import Store, checksum, size, space
+from .snapshot_export import verify_snapshot
+from .progress_store import Store, checksum, size, space
 
 
 def check_mount(mount: Path, archive: Path):

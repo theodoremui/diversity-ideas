@@ -11,11 +11,18 @@ from hashlib import sha256
 
 from bs4 import BeautifulSoup
 
-from . import FIRST, LAST, aggie, dated, emerald, penn, repetition, sun, texan
-from .formats import media_only
-from .http import Page
-from .sites import Site, today, year_month_day
-from .store import digest, stamp
+from .. import FIRST, LAST
+from ..papers import aggie_signatures as aggie
+from ..collect import snworks_search as dated
+from ..papers import emerald_credits as emerald
+from ..papers import penn_features as penn
+from . import repeated_passages as repetition
+from ..papers import sun_archive as sun
+from ..papers import texan_firing_lines as texan
+from .media_formats import media_only
+from ..collect.publisher_client import Page
+from ..config.newspaper_sites import Site, today, year_month_day
+from ..storage.progress_store import digest, stamp
 
 MONTHS = [
     "january",

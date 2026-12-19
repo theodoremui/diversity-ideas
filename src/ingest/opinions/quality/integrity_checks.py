@@ -7,12 +7,14 @@ from collections import Counter
 from datetime import date
 from zlib import crc32
 
-from . import FIRST, LAST, sun, wayback
-from .discover import penn_clock
-from .extract import publication
-from .print_sections import validate_placement
-from .sites import SITES, today
-from .store import Store, digest, unpack
+from .. import FIRST, LAST
+from ..papers import sun_archive as sun
+from ..archives import wayback_recovery as wayback
+from ..collect.listing_discovery import penn_clock
+from ..parsing.article_extraction import publication
+from ..papers.guardian_print_sections import validate_placement
+from ..config.newspaper_sites import SITES, today
+from ..storage.progress_store import Store, digest, unpack
 
 AUDIT_SEED = "opinions-2010-2026/audit/v1"
 NEAR_THRESHOLD = 0.75

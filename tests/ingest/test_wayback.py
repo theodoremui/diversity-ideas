@@ -6,13 +6,13 @@ from dataclasses import replace
 
 import pytest
 
-from src.ingest.opinions import wayback
-from src.ingest.opinions.checks import check_frontier, integrity
-from src.ingest.opinions.crawl import process_page, step
-from src.ingest.opinions.extract import Excluded, ParseError
-from src.ingest.opinions.http import Client, FetchError, Page
-from src.ingest.opinions.sites import SITES
-from src.ingest.opinions.store import Store
+from src.ingest.opinions.archives import wayback_recovery as wayback
+from src.ingest.opinions.quality.integrity_checks import check_frontier, integrity
+from src.ingest.opinions.collect.crawl_queue import process_page, step
+from src.ingest.opinions.parsing.article_extraction import Excluded, ParseError
+from src.ingest.opinions.collect.publisher_client import Client, FetchError, Page
+from src.ingest.opinions.config.newspaper_sites import SITES
+from src.ingest.opinions.storage.progress_store import Store
 
 SITE = SITES["uoregon"]
 STAMP = "20131212124500"
@@ -334,8 +334,8 @@ def test_replay_observes_both_robots_and_uses_one_budget(db, block):
 def test_migrated_records_require_matching_text(
     db, overlap, headline, writer, changed_slug
 ):
-    from src.ingest.opinions.extract import build_record
-    from src.ingest.opinions.store import digest, stamp
+    from src.ingest.opinions.parsing.article_extraction import build_record
+    from src.ingest.opinions.storage.progress_store import digest, stamp
 
     current = SITE.base + "/777/opinion/campus-transit/"
     if changed_slug:
@@ -750,7 +750,7 @@ def test_original_emerald_article_checks_full_day_and_embedded_category(db):
 
 
 def test_import_clock_only_marks_the_two_matching_machine_readable_fields():
-    from src.ingest.opinions.extract import publication
+    from src.ingest.opinions.parsing.article_extraction import publication
 
     fixed = "2011-10-23T22:00:00+00:00"
     fields = {
@@ -805,7 +805,7 @@ def test_pre_transition_satire_requires_an_identified_category(db):
 
 
 def catalog_response(second=None, headers=None):
-    from src.ingest.opinions import wayback_cdx as cdx
+    from src.ingest.opinions.archives import wayback_cdx_index as cdx
 
     original = "http://dailyemerald.com:80/section/opinion/"
     data = [cdx.FIELDS, [STAMP, original, "text/html", "200", "B" * 32]]
@@ -816,7 +816,7 @@ def catalog_response(second=None, headers=None):
 
 @pytest.mark.parametrize("block", ["publisher", "archive", ""])
 def test_catalog_and_index_share_the_archive_delay_and_enforce_both_policies(db, block):
-    from src.ingest.opinions import wayback_cdx as cdx
+    from src.ingest.opinions.archives import wayback_cdx_index as cdx
 
     with db.change():
         wayback.queue_catalog(db, SITE, 2013)
@@ -922,7 +922,7 @@ def test_invalid_catalog_is_atomic(db, corrupt):
 
 
 def test_catalog_cannot_supply_arbitrary_targets_or_bypass_directives(db):
-    from src.ingest.opinions import wayback_cdx as cdx
+    from src.ingest.opinions.archives import wayback_cdx_index as cdx
 
     with pytest.raises(ValueError):
         wayback.queue_catalog(db, SITE, 2015)
@@ -1013,3 +1013,86 @@ def test_no_unobserved_or_looping_archive_variants(db):
     assert not wayback.publisher_redirect(www, [CAP])
     with pytest.raises(ParseError, match="wrong publisher"):
         process(db, replace(article(), url=www))
+
+
+def test_archive_account_template_verifies_bookmark_and_comments_boundary(db):
+    p = document(
+        CAP,
+        f"""
+      <link rel="canonical" href="{CAP}">
+      <div class="vw-page-content">
+        <article class="post-12 post type-post status-publish category-opinions">
+          <div class="vw-post-categories">
+            <a href="{BASE}{PUBLISHER}/section/opinions/" rel="category">Opinion</a>
+          </div>
+          <div class="entry-content">
+            <h1 class="entry-title">The cost of a bus pass</h1>
+            <div class="vw-post-meta">
+              <a class="author" rel="author">Daily Emerald Archives</a> —
+              <a class="vw-post-date updated" href="{CAP}" rel="bookmark">January 24, 2013</a>
+            </div>
+            <p>Students should have access to cheaper fares.</p>
+            <h3>Comments on the new proposal</h3>
+            <p>Current routes already serve most of the town.</p>
+            <h3>Comments</h3><p>Tell us what you think:</p>
+            <div class="fb-comments"></div>
+            <div class="yarpp-related">Related posts: An unrelated story.</div>
+          </div>
+        </article>
+      </div>""",
+    )
+    with pytest.raises(ParseError, match="comments boundary"):
+        process(
+            db,
+            replace(
+                p, body=p.body.replace(b"Tell us what you think:", b"Do not remove me.")
+            ),
+        )
+    with pytest.raises(ParseError, match="bookmark"):
+        process(db, replace(p, body=p.body.replace(b'rel="bookmark"', b'rel="other"')))
+    with pytest.raises(ParseError, match="dateline"):
+        process(db, replace(p, body=p.body.replace(b"January 24", b"January 25")))
+    assert process(db, p) == "accepted"
+    a = record(db)
+    assert a["published"] == "2013-01-24" and a["section"] == "Opinion"
+    assert a["byline"] == "Daily Emerald Archives" and a["authors"] == []
+    assert "Comments on the new proposal" in a["body"]
+    assert "Tell us what" not in a["body"] and "unrelated" not in a["body"]
+
+
+def test_featured_image_template_excludes_metadata_counters(db):
+    p = document(
+        CAP,
+        f"""
+      <link rel="canonical" href="{CAP}">
+      <div class="vw-page-content">
+      <article class="post-12 post type-post status-publish category-opinions">
+        <div class="vw-post-categories">
+          <a href="{BASE}{PUBLISHER}/section/opinions/" rel="category">Opinion</a>
+        </div>
+        <h1 class="entry-title">Green: The cost of a bus pass</h1>
+        <div class="vw-post-meta">
+          <div class="vw-post-meta-left">
+            <a class="author" rel="author">Jo Green</a> —
+            <a class="vw-post-date" href="{CAP}" rel="bookmark">January 24, 2013</a>
+          </div><div class="vw-post-meta-right">1203 0 18</div>
+        </div><div class="vw-featured-image">Photo credit</div>
+        <div class="entry-content">
+          <p>Students should have access to cheaper fares on longer routes.</p>
+          <h3>Comments</h3><p>Tell us what you think:</p>
+          <div class="fb-comments"></div><div class="yarpp-related">Related posts: Other stories.</div>
+        </div>
+      </article></div>""",
+    )
+    assert process(db, p) == "accepted"
+    a = record(db)
+    assert a["authors"] == ["Jo Green"] and a["genre"] == "column"
+    assert a["body"] == "Students should have access to cheaper fares on longer routes."
+    printed = json.loads(a["date_evidence"])["archive_dateline"]
+    assert printed == "Jo Green — January 24, 2013"
+    assert (
+        wayback.archived_credit(
+            {"authors": [], "genre": "opinion", "byline": "Daily Emerald"}, printed
+        )
+        == "Jo Green"
+    )

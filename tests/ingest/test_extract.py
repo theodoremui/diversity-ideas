@@ -4,15 +4,15 @@ import json
 
 import pytest
 
-from src.ingest.opinions.extract import (
+from src.ingest.opinions.parsing.article_extraction import (
     Excluded,
     ParseError,
     extract,
     parsed_date,
     publication,
 )
-from src.ingest.opinions.http import Page
-from src.ingest.opinions.sites import SITES, year_month_day
+from src.ingest.opinions.collect.publisher_client import Page
+from src.ingest.opinions.config.newspaper_sites import SITES, year_month_day
 
 START = "Students voted on the garden proposal after a long public hearing."
 END = "I hope that our campus can finally grow its own fresh vegetables."
@@ -507,7 +507,7 @@ def test_related_categories_do_not_identify_current_story():
 
 
 def test_explicit_bio_and_generic_author():
-    from src.ingest.opinions.extract import author_type, named_guest
+    from src.ingest.opinions.parsing.article_extraction import author_type, named_guest
 
     assert (
         author_type(
@@ -538,7 +538,7 @@ def test_explicit_bio_and_generic_author():
 
 
 def test_more_specific_section_received_after_acceptance():
-    from src.ingest.opinions.extract import merge_sections
+    from src.ingest.opinions.parsing.article_extraction import merge_sections
 
     page = article("utaustin", author="Robin")
     page.body = page.body.replace(b"Editorial: ", b"")
@@ -618,7 +618,7 @@ def test_texan_slideshow_body_keeps_section_headings():
 
 
 def test_source_match_respects_order_and_repetitions():
-    from src.ingest.opinions.extract import source_check
+    from src.ingest.opinions.parsing.article_extraction import source_check
 
     assert source_check("beforegardenoneaftergardentwo", ["garden one", "garden two"])
     assert not source_check("onetwo", ["two", "one"])
@@ -1494,7 +1494,7 @@ def test_staff_editorial_label_retains_organizational_credit():
 
 
 def test_past_class_membership_is_not_current_enrollment():
-    from src.ingest.opinions.extract import author_type
+    from src.ingest.opinions.parsing.article_extraction import author_type
 
     for text, role in (
         ("Lin Test is a member of the Class of 2014.", "unknown"),
@@ -1523,7 +1523,7 @@ def test_past_class_membership_is_not_current_enrollment():
     ],
 )
 def test_author_status_requires_attributable_academic_evidence(bio, role):
-    from src.ingest.opinions.extract import author_type
+    from src.ingest.opinions.parsing.article_extraction import author_type
 
     assert (
         author_type("Lin Test", None, ["Lin Test"], [bio], "column", "2018-05-08")
@@ -2272,13 +2272,13 @@ def test_texan_link_placeholder_is_an_unresolved_gap():
     ],
 )
 def test_submissions_keep_more_specific_byline_genres(label, title, expected):
-    from src.ingest.opinions.extract import genre
+    from src.ingest.opinions.parsing.article_extraction import genre
 
     assert genre(title, label, "Jo Lee") == expected
 
 
 def test_guest_essay_keeps_a_printed_student_role():
-    from src.ingest.opinions.extract import author_type
+    from src.ingest.opinions.parsing.article_extraction import author_type
 
     assert author_type("Jo Lee", "", ["Jo Lee"], [START], "guest_essay") == "guest"
     assert (
@@ -2820,8 +2820,8 @@ def test_texan_letters_identify_printed_writers_only(end, names, role):
 
 
 def test_identify_texan_group_signatures_without_counting_usernames():
-    from src.ingest.opinions.extract import PRINTED_NAME
-    from src.ingest.opinions.texan import letter_names
+    from src.ingest.opinions.parsing.article_extraction import PRINTED_NAME
+    from src.ingest.opinions.papers.texan_firing_lines import letter_names
 
     def names(paragraphs, flags, title="The campus paths"):
         return letter_names(title, "Firing Lines", paragraphs, PRINTED_NAME, flags)
@@ -2865,7 +2865,7 @@ def test_identify_texan_group_signatures_without_counting_usernames():
 
 
 def test_emerald_byline_genre_preserves_section_and_later_specific_desk():
-    from src.ingest.opinions.extract import merge_sections
+    from src.ingest.opinions.parsing.article_extraction import merge_sections
 
     a = signed_page("uoregon", "O’Neill: A campus garden", [], "Pat O'Neill")
     assert a["genre"] == "column" and "signed_column" in a["review_flags"]

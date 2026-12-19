@@ -11,9 +11,9 @@ from pathlib import Path
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from . import FIRST, LAST, PROJECT, VERSION
-from .baseline import ARTICLE_MATCHES
-from .checks import (
+from .. import FIRST, LAST, PACKAGE, PROJECT, VERSION
+from ..baseline.baseline_dates import ARTICLE_MATCHES
+from ..quality.integrity_checks import (
     AUDIT_SEED,
     NEAR_THRESHOLD,
     audit_article,
@@ -24,9 +24,9 @@ from .checks import (
     duplicate_index,
     integrity,
 )
-from .reports import write_reports
-from .sites import CONFIG, CONFIG_HASH, SITES
-from .store import Store, checksum, digest, space, stamp, unpack
+from ..quality.coverage_reports import write_reports
+from ..config.newspaper_sites import CONFIG, CONFIG_HASH, SITES
+from .progress_store import Store, checksum, digest, space, stamp, unpack
 
 S = pa.string()
 I = pa.int64()
@@ -387,7 +387,9 @@ def materialize(store, stage):
         "schema_version": VERSION,
         "configuration_sha256": CONFIG_HASH,
         "pipeline_sha256": {
-            p.name: checksum(p) for p in sorted(Path(__file__).parent.glob("*.py"))
+            p.relative_to(PACKAGE).as_posix(): checksum(p)
+            for p in sorted(PACKAGE.rglob("*.py"))
+            if "__pycache__" not in p.parts
         },
         "uv_lock_sha256": checksum(PROJECT / "uv.lock")
         if (PROJECT / "uv.lock").is_file()

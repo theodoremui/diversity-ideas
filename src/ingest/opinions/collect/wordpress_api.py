@@ -12,7 +12,7 @@ from urllib.parse import urlencode, urlsplit
 
 from bs4 import BeautifulSoup
 
-from .extract import (
+from ..parsing.article_extraction import (
     NON_TEXT,
     Excluded,
     ParseError,
@@ -25,7 +25,7 @@ from .extract import (
     source_check,
     text,
 )
-from .store import digest
+from ..storage.progress_store import digest
 
 
 def members(store, site, batch):

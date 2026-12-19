@@ -4,14 +4,14 @@ import json
 
 import pytest
 
-from src.ingest.opinions import sun
-from src.ingest.opinions.checks import integrity
-from src.ingest.opinions.crawl import process_page, seed
-from src.ingest.opinions.discover import sun_archive
-from src.ingest.opinions.extract import Excluded, ParseError, extract
-from src.ingest.opinions.http import Page
-from src.ingest.opinions.sites import SITES
-from src.ingest.opinions.store import LINK_NOFOLLOW, Store
+from src.ingest.opinions.papers import sun_archive as sun
+from src.ingest.opinions.quality.integrity_checks import integrity
+from src.ingest.opinions.collect.crawl_queue import process_page, seed
+from src.ingest.opinions.collect.listing_discovery import sun_archive
+from src.ingest.opinions.parsing.article_extraction import Excluded, ParseError, extract
+from src.ingest.opinions.collect.publisher_client import Page
+from src.ingest.opinions.config.newspaper_sites import SITES
+from src.ingest.opinions.storage.progress_store import LINK_NOFOLLOW, Store
 
 SITE = SITES["cornell"]
 MONTH = "2012-02"

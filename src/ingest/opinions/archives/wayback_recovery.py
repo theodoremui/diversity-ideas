@@ -13,9 +13,9 @@ from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup
 
-from . import emerald
-from . import wayback_cdx as cdx
-from .extract import (
+from ..papers import emerald_credits as emerald
+from . import wayback_cdx_index as cdx
+from ..parsing.article_extraction import (
     PRINTED_NAME,
     Excluded,
     ParseError,
@@ -28,9 +28,9 @@ from .extract import (
     source_check,
     text,
 )
-from .http import FetchError, Page
-from .sites import Site, year_month_day
-from .store import LINK_NOFOLLOW, digest
+from ..collect.publisher_client import FetchError, Page
+from ..config.newspaper_sites import Site, year_month_day
+from ..storage.progress_store import LINK_NOFOLLOW, digest
 
 PREFIX = "https://web.archive.org/web/"
 INDEX = "web_index"
@@ -57,6 +57,7 @@ LIST = re.compile(
 GENERIC = {
     "Emerald",
     "Daily Emerald",
+    "Daily Emerald Archives",
     "Emerald Staff",
     "Emerald Media",
     "Emerald Submissions",
@@ -465,7 +466,9 @@ def original_day(box, original, when):
         displayed,
     )
     full = f"{issued:%B} {issued.day}, {issued.year}"
-    printed = re.fullmatch(rf"(?:By .{{1,160}} )?Published {full}", displayed)
+    printed = re.fullmatch(
+        rf"(?:(?:By .{{1,160}} )?Published |{PRINTED_NAME} — ){full}", displayed
+    )
     abbreviated = (
         match
         and issued.strftime("%A") == match[1]
@@ -724,8 +727,12 @@ def archived_credit(record, dateline):
         or record["genre"] not in {"editorial", "opinion", "column"}
     ):
         return ""
-    match = re.match(rf"^Posted by ({PRINTED_NAME}) on \w+day,", dateline) or re.match(
-        rf"^By ({PRINTED_NAME}) Published [A-Z][a-z]+ \d\d?, \d{{4}}$", dateline
+    match = (
+        re.match(rf"^Posted by ({PRINTED_NAME}) on \w+day,", dateline)
+        or re.match(
+            rf"^By ({PRINTED_NAME}) Published [A-Z][a-z]+ \d\d?, \d{{4}}$", dateline
+        )
+        or re.fullmatch(rf"({PRINTED_NAME}) — [A-Z][a-z]+ \d\d?, \d{{4}}", dateline)
     )
     if not match or match[1] in GENERIC:
         return ""
@@ -843,6 +850,76 @@ def legacy_header(article):
     return title, meta, author, subjects
 
 
+def bookmark_header(article, replay):
+    """Check the later archives account, dated self-link and embedded footer."""
+    classes = article.get("class", [])
+    ids = [name for name in classes if re.fullmatch(r"post-\d+", name)]
+    desks = article.select(":scope > .vw-post-categories a[rel~=category]")
+    opinion_links = [link for link in desks if text(link) == "Opinion"]
+    bodies = article.select(":scope > .entry-content")
+    if (
+        len(ids) != 1
+        or article.get("id", ids[0]) != ids[0]
+        or "status-publish" not in classes
+        or "category-opinions" not in classes
+        or len(opinion_links) != 1
+        or not (desk := CAPTURE.fullmatch(opinion_links[0].get("href", "")))
+        or desk[3] != "/section/opinions/"
+        or len(bodies) != 1
+    ):
+        raise ParseError("unexpected archived opinion template")
+    # Both templates use the same WordPress post identifier. In the later
+    # template it moved from the id attribute to the class list.
+    article["id"] = ids[0]
+    nodes = bodies[0].find_all(recursive=False)
+    heads = article.select(":scope > h1.entry-title")
+    if heads:
+        # On pages with a featured image the headline precedes the article.
+        # Read the left-hand metadata only. The other side contains counters.
+        meta = article.select_one(":scope > .vw-post-meta > .vw-post-meta-left")
+        if len(heads) != 1 or not meta or bodies[0].select_one("h1.entry-title"):
+            raise ParseError("unexpected archived heading")
+        title = text(heads[0])
+        leading = []
+    elif (
+        len(nodes) >= 7
+        and nodes[0].name == "h1"
+        and "entry-title" in nodes[0].get("class", [])
+        and "vw-post-meta" in nodes[1].get("class", [])
+    ):
+        title = text(nodes[0])
+        meta = nodes[1]
+        leading = nodes[:2]
+    else:
+        raise ParseError("unexpected archived heading")
+    writer = text(meta.select_one("a.author[rel~=author]"))
+    dates = meta.select("a.vw-post-date[rel~=bookmark]")
+    printed = text(meta)
+    if (
+        not re.fullmatch(PRINTED_NAME, writer)
+        or len(dates) != 1
+        or dates[0].get("href","").rstrip("/") != replay.rstrip("/")
+        or printed != writer + " — " + text(dates[0])
+    ):
+        raise ParseError("unexpected archived bookmark")
+    if len(nodes) < 5:
+        raise ParseError("missing archived article body")
+    heading, prompt, comments, related = nodes[-4:]
+    if (
+        heading.name != "h3"
+        or text(heading) != "Comments"
+        or prompt.name != "p"
+        or text(prompt) != "Tell us what you think:"
+        or "fb-comments" not in comments.get("class", [])
+        or "yarpp-related" not in related.get("class", [])
+        or not text(related).startswith("Related posts:")
+    ):
+        raise ParseError("unexpected archived comments boundary")
+    for node in [*leading, *nodes[-4:]]:
+        node.decompose()
+    return title, printed, writer, ["Opinion", *[text(link) for link in desks if text(link) and text(link)!="Opinion"]]
+
+
 def migrated_copy(
     store, site, row, title, evidence, paragraphs, page, retrieved, labels=()
 ):
@@ -865,7 +942,10 @@ def migrated_copy(
         if not site.is_article(prior["url"]):
             continue
         other = store.article(prior["id"])
-        if title != other["title"] or not other["source_matches"]:
+        if (
+            title.replace("’","'") != other["title"].replace("’","'")
+            or not other["source_matches"]
+        ):
             continue
 
         a, b = word_sequence(other["body"]), word_sequence(" ".join(paragraphs))
@@ -897,6 +977,9 @@ def migrated_copy(
         archived_permalink=evidence["url"],
     )
     flags = set(other["review_flags"]) | {"archive_date_check"}
+    if title != other["title"]:
+        original["archived_headline"] = title
+        flags.add("archived_apostrophe_variant")
     desks = [name for name in labels if name in DESKS.values()]
     if desks:
         original["archived_desks"] = desks
@@ -965,6 +1048,16 @@ def check_dates(article, evidence):
     capture = evidence.get("archived_source") if migrated else article["source_archive"]
     when, original, _ = unpack_url(capture or "")
     day = original_day(evidence.get("archive_dateline", ""), original, when)
+    if "archived_apostrophe_variant" in flags or "archived_headline" in evidence:
+        earlier = evidence.get("archived_headline")
+        if (
+            not migrated
+            or "archived_apostrophe_variant" not in flags
+            or not isinstance(earlier,str)
+            or earlier == article["title"]
+            or earlier.replace("’","'") != article["title"].replace("’","'")
+        ):
+            raise ValueError("archived headline mismatch")
     if "archive_desk_check" in flags or "archived_desks" in evidence:
         desks = evidence.get("archived_desks")
         if (
@@ -1043,7 +1136,8 @@ def save(store, site, row, page, retrieved):
     ):
         raise ParseError("canonical URL disagrees with capture")
     articles = soup.select(
-        '#content article[id^="post-"], #content > div.post[id^="post-"]'
+        '#content article[id^="post-"], #content > div.post[id^="post-"], '
+        ".vw-page-content > article.post.type-post"
     )
     if len(articles) != 1:
         raise ParseError("expected one archived article")
@@ -1051,6 +1145,8 @@ def save(store, site, row, page, retrieved):
     legacy = article.name == "div"
     if legacy:
         title, box, byline, subjects = legacy_header(article)
+    elif "vw-page-content" in article.parent.get("class", []):
+        title, box, byline, subjects = bookmark_header(article, page.url)
     else:
         title = text(article.select_one(".entry-header .entry-title"))
         box = article.select_one(

@@ -6,11 +6,11 @@ from dataclasses import replace
 import pytest
 from test_extract import article
 
-from src.ingest.opinions.catalog import CATEGORY
-from src.ingest.opinions.checks import duplicate_index, integrity
-from src.ingest.opinions.crawl import process_page
-from src.ingest.opinions.extract import Excluded, ParseError
-from src.ingest.opinions.print_sections import (
+from src.ingest.opinions.archives.dpla_catalog import CATEGORY
+from src.ingest.opinions.quality.integrity_checks import duplicate_index, integrity
+from src.ingest.opinions.collect.crawl_queue import process_page
+from src.ingest.opinions.parsing.article_extraction import Excluded, ParseError
+from src.ingest.opinions.papers.guardian_print_sections import (
     CONTINUATION,
     LATER_WEB_DATE,
     PLACEMENT,
@@ -20,8 +20,8 @@ from src.ingest.opinions.print_sections import (
     match_page,
     tokens,
 )
-from src.ingest.opinions.sites import SITES
-from src.ingest.opinions.store import Store, digest
+from src.ingest.opinions.config.newspaper_sites import SITES
+from src.ingest.opinions.storage.progress_store import Store, digest
 
 SITE = SITES["ucsd"]
 ISSUE = "https://library.ucsd.edu/dc/object/bb12345678"
@@ -277,7 +277,7 @@ def test_print_recognition_does_not_override_desks_or_stale_copies(tmp_path):
 
 
 def test_short_title_uses_a_dominant_prose_match_and_no_assumed_headline(tmp_path):
-    from src.ingest.opinions.print_sections import TEXT_ONLY, validate_placement
+    from src.ingest.opinions.papers.guardian_print_sections import TEXT_ONLY, validate_placement
 
     title = "Open Late"
     text = " ".join(f"token{i}" for i in range(360))

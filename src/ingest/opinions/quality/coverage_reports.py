@@ -10,10 +10,10 @@ from html import escape
 from statistics import median
 from zoneinfo import ZoneInfo
 
-from .baseline import source_dates
-from .catalog import issue_counts
-from .sites import SITES, year_month_day, years
-from .store import unpack
+from ..baseline.baseline_dates import source_dates
+from ..archives.dpla_catalog import issue_counts
+from ..config.newspaper_sites import SITES, year_month_day, years
+from ..storage.progress_store import unpack
 
 
 def public_detail(detail):

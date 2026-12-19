@@ -5,11 +5,11 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-from src.ingest.opinions.export import validate
-from src.ingest.opinions.historical import aggie_text, from_legacy, recover_historical
-from src.ingest.opinions.inventory import inventory
-from src.ingest.opinions.sites import SITES
-from src.ingest.opinions.store import Store
+from src.ingest.opinions.storage.snapshot_export import validate
+from src.ingest.opinions.archives.historical_text import aggie_text, from_legacy, recover_historical
+from src.ingest.opinions.baseline.parquet_inventory import inventory
+from src.ingest.opinions.config.newspaper_sites import SITES
+from src.ingest.opinions.storage.progress_store import Store
 
 PROSE = "Our campus garden is worth looking after. " * 11
 

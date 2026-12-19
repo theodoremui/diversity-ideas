@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 
 import yaml
 
-from . import FIRST, LAST
+from .. import FIRST, LAST
 
 CONFIG = Path(__file__).with_name("newspapers.yaml")
 CONFIG_HASH = sha256(CONFIG.read_bytes()).hexdigest()

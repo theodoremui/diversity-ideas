@@ -11,8 +11,8 @@ from collections import Counter
 from datetime import date, datetime
 from pathlib import Path
 
-from . import FIRST, LAST
-from .store import MAX_PAGE, digest, space
+from .. import FIRST, LAST
+from ..storage.progress_store import MAX_PAGE, digest, space
 
 CATEGORY = "library issue"
 COLLECTIONS = {

@@ -4,10 +4,10 @@ from unittest.mock import patch
 
 import pytest
 
-from src.ingest.opinions.checks import check_frontier
-from src.ingest.opinions.extract import ParseError
-from src.ingest.opinions.recovery import clip_text, recover, recover_clip, verify_empty
-from src.ingest.opinions.store import Store
+from src.ingest.opinions.quality.integrity_checks import check_frontier
+from src.ingest.opinions.parsing.article_extraction import ParseError
+from src.ingest.opinions.archives.clipping_recovery import clip_text, recover, recover_clip, verify_empty
+from src.ingest.opinions.storage.progress_store import Store
 
 CLIPPING = {
     "institution": "ucsd",
@@ -49,7 +49,7 @@ def test_recover_local_issue_month(tmp_path):
 
 
 def test_local_ocr_only_when_needed(tmp_path):
-    with patch("src.ingest.opinions.recovery.tool") as fake:
+    with patch("src.ingest.opinions.archives.clipping_recovery.tool") as fake:
         path = tmp_path / "scan.pdf"
         with pytest.raises(ParseError):
             clip_text(path, {}, tmp_path)
@@ -94,7 +94,7 @@ def test_local_scanned_pdf_smoke(tmp_path):
 def test_ordered_image_recovery_links_to_failed_url(tmp_path):
     from PIL import Image
 
-    from src.ingest.opinions.sites import SITES
+    from src.ingest.opinions.config.newspaper_sites import SITES
 
     site = SITES["ucsd"]
     Image.new("RGB", (500, 600), "white").save(tmp_path / "layout.png")
@@ -111,7 +111,7 @@ def test_ordered_image_recovery_links_to_failed_url(tmp_path):
             s.enqueue(site, url)
             db.execute("UPDATE urls SET status='failed',reason='missing text'")
         with patch(
-            "src.ingest.opinions.recovery.tool",
+            "src.ingest.opinions.archives.clipping_recovery.tool",
             side_effect=[
                 "Our campus needs a new garden.",
                 "Please attend the next public hearing.",
@@ -145,7 +145,7 @@ def test_reviewed_ocr_requires_exact_counts(tmp_path):
     with (
         Store(tmp_path / "private") as store,
         patch(
-            "src.ingest.opinions.recovery.clip_text",
+            "src.ingest.opinions.archives.clipping_recovery.clip_text",
             return_value=("| like the garden. | hope to visit.", "local_ocr"),
         ),
     ):

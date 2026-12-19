@@ -12,8 +12,8 @@ from urllib.parse import urlsplit
 import aiohttp
 from protego import Protego
 
-from .sites import Site
-from .store import MAX_PAGE, Store, space
+from ..config.newspaper_sites import Site
+from ..storage.progress_store import MAX_PAGE, Store, space
 
 AGENT = "DiversityIdeasResearch"
 USER_AGENT = f"{AGENT}/1.0 (+https://github.com/theodoremui/diversity-ideas; academic opinion archive)"

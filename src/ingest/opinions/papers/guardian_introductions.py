@@ -12,7 +12,7 @@ from urllib.parse import urlencode
 
 from bs4 import BeautifulSoup
 
-from .extract import (
+from ..parsing.article_extraction import (
     GUARDIAN_GREETING,
     ParseError,
     build_record,
@@ -22,8 +22,8 @@ from .extract import (
     paragraphs_from,
     source_check,
 )
-from .sites import year_month_day
-from .store import digest
+from ..config.newspaper_sites import year_month_day
+from ..storage.progress_store import digest
 
 KIND = "guardian_intros"
 UNCATEGORIZED = "guardian_uncategorized_intros"

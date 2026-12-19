@@ -7,13 +7,13 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 from test_frontier import FakeClient
 
-from src.ingest.opinions.crawl import process_page, run_site, seed
-from src.ingest.opinions.discover import sitemap
-from src.ingest.opinions.extract import ParseError
-from src.ingest.opinions.http import Page
-from src.ingest.opinions.sites import SITES
-from src.ingest.opinions.store import Store
-from src.ingest.opinions.wordpress import DATE_BATCH
+from src.ingest.opinions.collect.crawl_queue import process_page, run_site, seed
+from src.ingest.opinions.collect.listing_discovery import sitemap
+from src.ingest.opinions.parsing.article_extraction import ParseError
+from src.ingest.opinions.collect.publisher_client import Page
+from src.ingest.opinions.config.newspaper_sites import SITES
+from src.ingest.opinions.storage.progress_store import Store
+from src.ingest.opinions.collect.wordpress_api import DATE_BATCH
 
 EMERALD = SITES["uoregon"]
 

@@ -12,10 +12,10 @@ from datetime import date, timedelta
 
 from bs4 import BeautifulSoup
 
-from .catalog import CATEGORY
-from .extract import ParseError, extract, structured
-from .sites import year_month_day
-from .store import digest
+from ..archives.dpla_catalog import CATEGORY
+from ..parsing.article_extraction import ParseError, extract, structured
+from ..config.newspaper_sites import year_month_day
+from ..storage.progress_store import digest
 
 PLACEMENT = "Guardian print placement"
 PROOF = "print_opinion_page"

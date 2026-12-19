@@ -6,9 +6,9 @@ import json
 import pytest
 
 from src.ingest.opinions.__main__ import main
-from src.ingest.opinions.catalog import CATEGORY, catalog
-from src.ingest.opinions.reports import coverage_tables, render_html
-from src.ingest.opinions.store import Store, digest
+from src.ingest.opinions.archives.dpla_catalog import CATEGORY, catalog
+from src.ingest.opinions.quality.coverage_reports import coverage_tables, render_html
+from src.ingest.opinions.storage.progress_store import Store, digest
 
 
 def record(key="ucsd", day="November, 4, 2019", sort="2019-10-31", **updates):

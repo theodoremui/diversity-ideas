@@ -6,12 +6,12 @@ from unittest.mock import patch
 import pytest
 from test_extract import END, START, article
 
-from src.ingest.opinions.checks import check_frontier
-from src.ingest.opinions.crawl import process_page
-from src.ingest.opinions.extract import ParseError
-from src.ingest.opinions.http import Page
-from src.ingest.opinions.sites import SITES
-from src.ingest.opinions.store import Store
+from src.ingest.opinions.quality.integrity_checks import check_frontier
+from src.ingest.opinions.collect.crawl_queue import process_page
+from src.ingest.opinions.parsing.article_extraction import ParseError
+from src.ingest.opinions.collect.publisher_client import Page
+from src.ingest.opinions.config.newspaper_sites import SITES
+from src.ingest.opinions.storage.progress_store import Store
 
 
 def submit(s, site, page):
@@ -113,11 +113,11 @@ def test_match_attached_letter_by_id_date_heading_and_signatures(tmp_path):
             body.replace("Pat Test", "Another Person"),
         ):
             with (
-                patch("src.ingest.opinions.supplements.tool", return_value=bad),
+                patch("src.ingest.opinions.collect.supplement_sources.tool", return_value=bad),
                 pytest.raises(ParseError),
             ):
                 submit(s, site, attachment)
-        with patch("src.ingest.opinions.supplements.tool", return_value=body):
+        with patch("src.ingest.opinions.collect.supplement_sources.tool", return_value=body):
             submit(s, site, attachment)
         a = s.article(s.lookup(site.key, main.url)["article_id"])
         assert a["genre"] == "letter" and a["source_archive"] == pdf

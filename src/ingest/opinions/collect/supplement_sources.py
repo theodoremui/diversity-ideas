@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup
 
-from .extract import (
+from ..parsing.article_extraction import (
     ParseError,
     build_record,
     clean,
@@ -20,8 +20,8 @@ from .extract import (
     source_check,
     text,
 )
-from .recovery import tool
-from .store import digest, pack, space, unpack
+from ..archives.clipping_recovery import tool
+from ..storage.progress_store import digest, pack, space, unpack
 
 KINDS = {"complete_post", "document_list", "letter_pdf"}
 

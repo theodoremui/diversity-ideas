@@ -9,11 +9,11 @@ import sys
 from pathlib import Path
 
 from . import DEFAULT_ROOT, FIRST, LAST
-from .crawl import gate, run
-from .historical import SUPPORTED
-from .inventory import inventory
-from .sites import SITES
-from .store import GIB, StoragePause, Store
+from .collect.crawl_queue import gate, run
+from .archives.historical_text import SUPPORTED
+from .baseline.parquet_inventory import inventory
+from .config.newspaper_sites import SITES
+from .storage.progress_store import GIB, StoragePause, Store
 
 
 def status(store, schools):
@@ -142,7 +142,7 @@ def main(argv=None):
     args = parser().parse_args(argv)
     try:
         if args.action == "verify":
-            from .export import verify_snapshot
+            from .storage.snapshot_export import verify_snapshot
 
             folder = args.snapshot or args.root / "current"
             print(f"Verified snapshot {verify_snapshot(folder.expanduser())}")
@@ -155,11 +155,11 @@ def main(argv=None):
             elif args.action == "status":
                 status(store, args.school or list(SITES))
             elif args.action == "recover":
-                from .recovery import recover
+                from .archives.clipping_recovery import recover
 
                 recover(store, args.manifest)
             elif args.action == "queue-web":
-                from .wayback import queue, queue_catalog
+                from .archives.wayback_recovery import queue, queue_catalog
 
                 site = SITES["uoregon"]
                 if gate(store, site) != "passed":
@@ -181,26 +181,26 @@ def main(argv=None):
                             queue(store, site, line.strip())
                 print("Run resume --school uoregon to retrieve the queued captures.")
             elif args.action == "catalog":
-                from .catalog import catalog
+                from .archives.dpla_catalog import catalog
 
                 for school, n in sorted(
                     catalog(store, args.directory, args.release).items()
                 ):
                     print(f"{school:<14} {n:,} library issue records")
             elif args.action == "recover-legacy":
-                from .historical import recover_historical
+                from .archives.historical_text import recover_historical
 
                 recover_historical(store, args.school, fetch=not args.offline)
             elif args.action == "verify-empty":
-                from .recovery import verify_empty
+                from .archives.clipping_recovery import verify_empty
 
                 verify_empty(store, args.school, args.month, args.source)
             elif args.action == "validate":
-                from .export import validate
+                from .storage.snapshot_export import validate
 
                 validate(store)
             elif args.action == "backup":
-                from .backup import backup
+                from .storage.snapshot_backup import backup
 
                 backup(store, args.mount)
             else:

@@ -7,12 +7,12 @@ import pytest
 from test_extract import CONTENT, END, START, article
 from test_supplements import submit
 
-from src.ingest.opinions import guardian
-from src.ingest.opinions.checks import check_frontier, integrity
-from src.ingest.opinions.extract import ParseError, guardian_letter_authors
-from src.ingest.opinions.http import Page
-from src.ingest.opinions.sites import SITES
-from src.ingest.opinions.store import Store, digest
+from src.ingest.opinions.papers import guardian_introductions as guardian
+from src.ingest.opinions.quality.integrity_checks import check_frontier, integrity
+from src.ingest.opinions.parsing.article_extraction import ParseError, guardian_letter_authors
+from src.ingest.opinions.collect.publisher_client import Page
+from src.ingest.opinions.config.newspaper_sites import SITES
+from src.ingest.opinions.storage.progress_store import Store, digest
 
 SITE = SITES["ucsd"]
 LEAD = "I planted a row of flowers outside the student center last year."

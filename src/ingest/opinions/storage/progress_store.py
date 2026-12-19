@@ -11,8 +11,9 @@ from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
-from . import FIRST, LAST, sun
-from .sites import Site, today, year_month_day
+from .. import FIRST, LAST
+from ..papers import sun_archive as sun
+from ..config.newspaper_sites import Site, today, year_month_day
 
 GIB = 1024**3
 FLOOR = 10 * GIB

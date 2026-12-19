@@ -2,7 +2,7 @@
 
 import pytest
 
-from src.ingest.opinions.repetition import reconcile
+from src.ingest.opinions.parsing.repeated_passages import reconcile
 
 
 def test_texan_run_together_credits():

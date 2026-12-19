@@ -5,8 +5,8 @@ import re
 from datetime import datetime
 from urllib.parse import urlencode
 
-from .extract import ParseError
-from .http import FetchError
+from ..parsing.article_extraction import ParseError
+from ..collect.publisher_client import FetchError
 
 KIND = "web_catalog"
 FIELDS = ["timestamp", "original", "mimetype", "statuscode", "digest"]

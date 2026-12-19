@@ -8,9 +8,9 @@ import tempfile
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
-from .extract import OPINION, ParseError, build_record, clean
-from .sites import SITES, today, years
-from .store import Store, checksum, digest, space, stamp
+from ..parsing.article_extraction import OPINION, ParseError, build_record, clean
+from ..config.newspaper_sites import SITES, today, years
+from ..storage.progress_store import Store, checksum, digest, space, stamp
 
 
 def tool(program, *args):

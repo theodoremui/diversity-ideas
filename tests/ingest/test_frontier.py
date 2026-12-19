@@ -8,10 +8,10 @@ import pyarrow.parquet as pq
 import pytest
 from test_extract import article
 
-from src.ingest.opinions.crawl import problem, process_page, run, run_site
-from src.ingest.opinions.discover import crimson_issues, listing, sitemap, wordpress
-from src.ingest.opinions.extract import ParseError
-from src.ingest.opinions.http import (
+from src.ingest.opinions.collect.crawl_queue import problem, process_page, run, run_site
+from src.ingest.opinions.collect.listing_discovery import crimson_issues, listing, sitemap, wordpress
+from src.ingest.opinions.parsing.article_extraction import ParseError
+from src.ingest.opinions.collect.publisher_client import (
     Client,
     FetchError,
     Page,
@@ -19,9 +19,9 @@ from src.ingest.opinions.http import (
     retry_seconds,
     rules,
 )
-from src.ingest.opinions.inventory import inventory, object_path
-from src.ingest.opinions.sites import SITES
-from src.ingest.opinions.store import FLOOR, GIB, StoragePause, Store, space
+from src.ingest.opinions.baseline.parquet_inventory import inventory, object_path
+from src.ingest.opinions.config.newspaper_sites import SITES
+from src.ingest.opinions.storage.progress_store import FLOOR, GIB, StoragePause, Store, space
 
 
 @pytest.fixture
@@ -262,7 +262,7 @@ def test_pilot_required(store):
 
 def test_space_safeguards(tmp_path):
     with patch(
-        "src.ingest.opinions.store.shutil.disk_usage",
+        "src.ingest.opinions.storage.progress_store.shutil.disk_usage",
         return_value=SimpleNamespace(free=FLOOR + 200),
     ):
         with pytest.raises(StoragePause, match="10 GiB"):
@@ -270,7 +270,7 @@ def test_space_safeguards(tmp_path):
         space(tmp_path, 199)
     with (
         patch(
-            "src.ingest.opinions.store.shutil.disk_usage",
+            "src.ingest.opinions.storage.progress_store.shutil.disk_usage",
             return_value=SimpleNamespace(free=100 * GIB),
         ),
         pytest.raises(StoragePause, match="5 GiB"),
@@ -315,7 +315,7 @@ def test_lfs_staging_checksum_and_idempotence(store, tmp_path):
 
 
 def test_metadata_only_api_and_redirects(store):
-    from src.ingest.opinions.sites import api_url
+    from src.ingest.opinions.config.newspaper_sites import api_url
 
     site = SITES["stanford"]
     url = api_url(site, 1)
@@ -344,7 +344,7 @@ def test_metadata_only_api_and_redirects(store):
 def test_api_exception_does_not_lose_other_rows_or_next_page(store):
     import json
 
-    from src.ingest.opinions.sites import api_url
+    from src.ingest.opinions.config.newspaper_sites import api_url
 
     site = SITES["ucr"]
     url = api_url(site, 21)
@@ -374,13 +374,13 @@ def test_api_exception_does_not_lose_other_rows_or_next_page(store):
 
 
 def test_verify_empty_only_inside_a_closed_archive(store):
-    from src.ingest.opinions.months import (
+    from src.ingest.opinions.collect.quiet_month_checks import (
         candidate_months,
         category_audit_url,
         month_url,
         seed_month_checks,
     )
-    from src.ingest.opinions.sites import api_url
+    from src.ingest.opinions.config.newspaper_sites import api_url
 
     site = SITES["ucsd"]
     primary = next(iter(site.sections))
@@ -453,8 +453,8 @@ def test_verify_empty_only_inside_a_closed_archive(store):
 def test_changed_categories_require_new_evidence_for_empty_months(store):
     from dataclasses import replace
 
-    from src.ingest.opinions.crawl import seed
-    from src.ingest.opinions.months import category_audit_url, month_url
+    from src.ingest.opinions.collect.crawl_queue import seed
+    from src.ingest.opinions.collect.quiet_month_checks import category_audit_url, month_url
 
     site = SITES["ucsd"]
     month = "2016-07"
@@ -499,7 +499,7 @@ def test_riverside_uses_verified_taxonomy_for_month_checks(
 ):
     import json
 
-    from src.ingest.opinions.months import (
+    from src.ingest.opinions.collect.quiet_month_checks import (
         category_audit_url,
         month_url,
         news_category_url,
@@ -565,7 +565,7 @@ def test_riverside_uses_verified_taxonomy_for_month_checks(
 
 
 def test_month_found_posts_fill_gap(store):
-    from src.ingest.opinions.months import month_url
+    from src.ingest.opinions.collect.quiet_month_checks import month_url
 
     site = SITES["ucsd"]
     url = month_url(site, "2022-03")
@@ -683,8 +683,8 @@ def test_penn_special_edition_becomes_discovery_only(store):
 def test_wordpress_batches_skip_verified_and_fall_back_to_html(store):
     import json
 
-    from src.ingest.opinions.sites import api_url
-    from src.ingest.opinions.wordpress import prepare_batch
+    from src.ingest.opinions.config.newspaper_sites import api_url
+    from src.ingest.opinions.collect.wordpress_api import prepare_batch
 
     site = SITES["ucsb"]
     urls = [site.url(f"/2022-07-03/seeds-{x}/") for x in range(6)]
@@ -759,7 +759,7 @@ def test_batch_checks_member_robots_before_get(store):
 
 
 def test_timestamp_comparisons_and_conditional_refresh(store):
-    from src.ingest.opinions.store import modified_since
+    from src.ingest.opinions.storage.progress_store import modified_since
 
     assert not modified_since("2024-03-15T10:15:00+05:00", "2024-03-15T05:20:00Z")
     assert not modified_since("invalid", "2024-03-15")
@@ -800,8 +800,8 @@ def test_timestamp_comparisons_and_conditional_refresh(store):
 def test_santa_cruz_letter_search_is_evidence_only_for_discovery(store):
     import json
 
-    from src.ingest.opinions.crawl import seed
-    from src.ingest.opinions.discover import letter_index_url
+    from src.ingest.opinions.collect.crawl_queue import seed
+    from src.ingest.opinions.collect.listing_discovery import letter_index_url
 
     site = SITES["ucsantacruz"]
     seed(store, site, 2010, 2026)
@@ -843,7 +843,7 @@ def test_incomplete_category_migration_never_proves_absence(
 ):
     import json
 
-    from src.ingest.opinions.months import category_audit_url, month_url
+    from src.ingest.opinions.collect.quiet_month_checks import category_audit_url, month_url
 
     site = SITES[school]
     month = "2014-09"
@@ -903,7 +903,7 @@ def test_incomplete_category_migration_never_proves_absence(
 def test_migrated_board_indexes_only_nominate_candidates(store, key, kind):
     import json
 
-    from src.ingest.opinions.discover import editorial_index_url
+    from src.ingest.opinions.collect.listing_discovery import editorial_index_url
 
     site = SITES[key]
     url = editorial_index_url(site, 1, kind)
@@ -959,8 +959,8 @@ def test_sitemap_uses_primary_location_despite_nested_media_urls():
 def test_legacy_phrase_discovery_is_not_a_section_classification(store):
     import json
 
-    from src.ingest.opinions.crawl import seed
-    from src.ingest.opinions.discover import migrated_index_url
+    from src.ingest.opinions.collect.crawl_queue import seed
+    from src.ingest.opinions.collect.listing_discovery import migrated_index_url
 
     site = SITES["ucsantacruz"]
     seed(store, site, 2010, 2026)
@@ -1074,7 +1074,7 @@ def test_utaustin_mixed_directory_follows_only_the_opinion_panel(store):
 
 
 def test_emerald_dated_story_cards_stop_before_the_historical_range():
-    from src.ingest.opinions.discover import discover
+    from src.ingest.opinions.collect.listing_discovery import discover
 
     site = SITES["uoregon"]
     path = "/category/opinion/"
@@ -1097,7 +1097,7 @@ def test_emerald_dated_story_cards_stop_before_the_historical_range():
 def test_story_card_supplies_missing_day_regardless_of_crawl_order(store, key, first):
     import json
 
-    from src.ingest.opinions.checks import integrity
+    from src.ingest.opinions.quality.integrity_checks import integrity
 
     site = SITES[key]
     page = article(key, date_tag="")
@@ -1212,7 +1212,7 @@ def test_public_senior_index_corroborates_old_edition_link(store):
 
 
 def test_caption_review_covers_only_the_reviewed_text_and_credited_writer(store):
-    from src.ingest.opinions.store import digest
+    from src.ingest.opinions.storage.progress_store import digest
 
     site = SITES["uoregon"]
     caption = (
@@ -1247,8 +1247,8 @@ def test_caption_review_covers_only_the_reviewed_text_and_credited_writer(store)
 
 
 def test_penn_reaction_grid_is_not_a_separate_article(store):
-    from src.ingest.opinions.discover import penn_columns
-    from src.ingest.opinions.extract import Excluded
+    from src.ingest.opinions.collect.listing_discovery import penn_columns
+    from src.ingest.opinions.parsing.article_extraction import Excluded
 
     site = SITES["upenn"]
     url = site.url("/article/2021/03/new-garden")
@@ -1279,8 +1279,8 @@ def test_penn_reaction_grid_is_not_a_separate_article(store):
 
 
 def test_penn_dated_landing_page_requires_only_an_intro_and_grid_labels():
-    from src.ingest.opinions.discover import penn_columns
-    from src.ingest.opinions.extract import Excluded
+    from src.ingest.opinions.collect.listing_discovery import penn_columns
+    from src.ingest.opinions.parsing.article_extraction import Excluded
 
     site = SITES["upenn"]
     url = site.url("/article/2021/05/roundup")
@@ -1307,7 +1307,7 @@ def test_penn_dated_landing_page_requires_only_an_intro_and_grid_labels():
 
 
 def test_penn_topic_page_requires_an_explicit_column_index():
-    from src.ingest.opinions.discover import penn_columns
+    from src.ingest.opinions.collect.listing_discovery import penn_columns
 
     site = SITES["upenn"]
     url = site.url("/special-edition/garden")
@@ -1469,13 +1469,13 @@ def test_existing_untitled_subsection_enriched_by_reader_letters_index(store):
 
 
 def test_riverside_zero_with_unavailable_listing_requires_two_complete_indexes(store):
-    from src.ingest.opinions.months import (
+    from src.ingest.opinions.collect.quiet_month_checks import (
         candidate_months,
         category_audit_url,
         month_url,
         seed_month_checks,
     )
-    from src.ingest.opinions.sites import api_url
+    from src.ingest.opinions.config.newspaper_sites import api_url
 
     site = SITES["ucr"]
     path = next(iter(site.sections))
@@ -1547,8 +1547,8 @@ def test_riverside_zero_with_unavailable_listing_requires_two_complete_indexes(s
 def test_penn_two_block_grids_require_matching_title_and_no_extra_prose(
     title, opening, closing, tag
 ):
-    from src.ingest.opinions.discover import penn_columns
-    from src.ingest.opinions.extract import Excluded
+    from src.ingest.opinions.collect.listing_discovery import penn_columns
+    from src.ingest.opinions.parsing.article_extraction import Excluded
 
     site = SITES["upenn"]
     markup = f"""<article class="full-article"><h1>{title}</h1>
@@ -1571,7 +1571,7 @@ def test_penn_two_block_grids_require_matching_title_and_no_extra_prose(
 def test_penn_date_search_requires_explicit_agreement(store):
     import json
 
-    from src.ingest.opinions.discover import penn_date_url
+    from src.ingest.opinions.collect.listing_discovery import penn_date_url
 
     site = SITES["upenn"]
     meta = (
@@ -1628,7 +1628,7 @@ def test_penn_date_search_requires_explicit_agreement(store):
 
 
 def test_oregon_sparse_and_untagged_months_stay_open(store):
-    from src.ingest.opinions.months import category_audit_url, month_url
+    from src.ingest.opinions.collect.quiet_month_checks import category_audit_url, month_url
 
     site = SITES["uoregon"]
     for month in ["2013-10", "2019-06"]:

@@ -3,9 +3,9 @@
 import pytest
 from test_extract import CONTENT, article
 
-from src.ingest.opinions.extract import Excluded, ParseError, extract
-from src.ingest.opinions.formats import media_only
-from src.ingest.opinions.sites import SITES
+from src.ingest.opinions.parsing.article_extraction import Excluded, ParseError, extract
+from src.ingest.opinions.parsing.media_formats import media_only
+from src.ingest.opinions.config.newspaper_sites import SITES
 
 
 @pytest.mark.parametrize(

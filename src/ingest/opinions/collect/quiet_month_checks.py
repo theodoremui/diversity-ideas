@@ -4,8 +4,8 @@ import json
 from datetime import date, datetime, timedelta
 from urllib.parse import urlencode
 
-from .extract import ParseError
-from .sites import api_url, today, year_month_day
+from ..parsing.article_extraction import ParseError
+from ..config.newspaper_sites import api_url, today, year_month_day
 
 # Require an all-post category check after a migration or when the independent
 # enumeration comes from the post sitemaps instead of a section listing.

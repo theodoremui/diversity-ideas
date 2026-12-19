@@ -1,3 +1,1 @@
-from .scraper import Scraper
-
-__all__ = ["Scraper"]
+"""Collection code for the campus opinion and news archive."""

@@ -8,11 +8,11 @@ from statistics import median
 
 import pyarrow.parquet as pq
 
-from . import FIRST, LAST, PROJECT
-from .baseline import index_dates
-from .reports import inventory_reports
-from .sites import SITES
-from .store import Store, checksum, space
+from .. import FIRST, LAST, PROJECT
+from .baseline_dates import index_dates
+from ..quality.coverage_reports import inventory_reports
+from ..config.newspaper_sites import SITES
+from ..storage.progress_store import Store, checksum, space
 
 POINTER = re.compile(
     rb"version https://git-lfs.github.com/spec/v1\s+oid sha256:([0-9a-f]{64})\s+size (\d+)\s*"

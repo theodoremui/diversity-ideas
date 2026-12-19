@@ -9,8 +9,8 @@ from collections import Counter
 
 import pyarrow.parquet as pq
 
-from . import PROJECT
-from .extract import (
+from .. import PROJECT
+from ..parsing.article_extraction import (
     NON_TEXT,
     Excluded,
     ParseError,
@@ -22,9 +22,9 @@ from .extract import (
     parsed_date,
     separate_notices,
 )
-from .inventory import lfs_files
-from .sites import SITES, year_month_day
-from .store import digest, pack, space
+from ..baseline.parquet_inventory import lfs_files
+from ..config.newspaper_sites import SITES, year_month_day
+from ..storage.progress_store import digest, pack, space
 
 SUPPORTED = ("yale", "ucsb", "ucsantacruz", "swarthmore", "ucdavis")
 RECOVERY_REVISION = {"ucsb": "v3", "yale": "v3"}

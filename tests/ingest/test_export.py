@@ -4,12 +4,12 @@ import pyarrow.parquet as pq
 import pytest
 from test_extract import article
 
-from src.ingest.opinions.backup import backup, copy_verified
-from src.ingest.opinions.checks import check_frontier, duplicate_index
-from src.ingest.opinions.export import validate, verify_snapshot
-from src.ingest.opinions.extract import extract
-from src.ingest.opinions.sites import SITES
-from src.ingest.opinions.store import Store
+from src.ingest.opinions.storage.snapshot_backup import backup, copy_verified
+from src.ingest.opinions.quality.integrity_checks import check_frontier, duplicate_index
+from src.ingest.opinions.storage.snapshot_export import validate, verify_snapshot
+from src.ingest.opinions.parsing.article_extraction import extract
+from src.ingest.opinions.config.newspaper_sites import SITES
+from src.ingest.opinions.storage.progress_store import Store
 
 
 def add(store, school, i, body, canonical=None):
@@ -123,7 +123,7 @@ def test_updated_canonical_repoints_other_aliases(populated):
         "SELECT id,url FROM articles WHERE school='cornell'"
     ).fetchone()
     record = populated.article(original["id"])
-    from src.ingest.opinions.store import digest
+    from src.ingest.opinions.storage.progress_store import digest
 
     canonical = SITES["cornell"].url("/article/2018/04/revised")
     record["canonical_url"] = canonical
@@ -199,7 +199,7 @@ def test_aggregate_audit_reconciles_private_rows(populated):
 
 
 def test_stored_date_must_be_reproducible_from_the_evidence(populated):
-    from src.ingest.opinions.checks import integrity
+    from src.ingest.opinions.quality.integrity_checks import integrity
 
     key = populated.db.execute(
         "SELECT id FROM articles WHERE school='ucsd' LIMIT 1"
@@ -293,7 +293,7 @@ def test_baseline_discrepancies_reach_private_audit_and_quality_report(populated
 
 
 def test_length_comparison_accounts_for_subtitle_and_notices():
-    from src.ingest.opinions.checks import compare_length
+    from src.ingest.opinions.quality.integrity_checks import compare_length
 
     a = {
         "body": "a" * 1400,
@@ -309,7 +309,7 @@ def test_length_comparison_accounts_for_subtitle_and_notices():
 
 
 def test_private_manifest_carries_use_notices_without_copying_directives(populated):
-    from src.ingest.opinions.store import digest, stamp
+    from src.ingest.opinions.storage.progress_store import digest, stamp
 
     raw = "User-agent: *\nAllow: /\n# Policy: no AI model training on our content, and other restrictions"
     host = SITES["cornell"].domain

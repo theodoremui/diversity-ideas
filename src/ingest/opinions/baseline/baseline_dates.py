@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pyarrow.parquet as pq
 
-from .sites import SITES, year_month_day
-from .store import checksum
+from ..config.newspaper_sites import SITES, year_month_day
+from ..storage.progress_store import checksum
 
 LONG_DAY = r"([A-Z][a-z]+ \d{1,2}, 20\d\d)"
 CLOCK = r"(?:1[012]|[1-9]):[0-5]\d(?:am|pm)"
