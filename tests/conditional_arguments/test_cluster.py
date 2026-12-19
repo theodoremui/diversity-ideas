@@ -12,10 +12,27 @@ from types import SimpleNamespace
 import nbformat
 import pytest
 
-from scripts.experiment_1 import package
+from scripts.experiment_1 import package, parallel
 from src.conditional_arguments import cluster, models, preflight, runtime, sources
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def record_worker(run, mode, gpu, progress, calls):
+    progress.write_text(json.dumps(dict(gpu=gpu, seeds=[call.seed for call in calls])))
+    return len(calls)
+
+
+def test_parallel_stage_spawns_disjoint_workers(tmp_path, monkeypatch):
+    monkeypatch.setattr(parallel, "fill_worker", record_worker)
+    monkeypatch.setenv("E1_LOGS", str(tmp_path))
+    monkeypatch.setenv("SLURM_JOB_ID", "123")
+    calls = [parallel.Call("qwen", "A synthetic request", seed) for seed in range(5)]
+    parallel.fill_stage(tmp_path, "pilot", ["2", "5"], "drafts", calls + calls[:1])
+    outputs = sorted(tmp_path.glob("calls-123-drafts-*.jsonl"))
+    assert [json.loads(path.read_text()) for path in outputs] == [
+        dict(gpu="2", seeds=[0, 1, 2]), dict(gpu="5", seeds=[3, 4])
+    ]
 
 
 def test_bundle_includes_only_expected_material(tmp_path):
@@ -31,12 +48,13 @@ def test_bundle_includes_only_expected_material(tmp_path):
         assert not record["includes_articles"]
         assert names == set(record["sha256"]) | {"experiment_1_source.json"}
         assert not any(n.startswith(("data/", ".env", ".git/")) for n in names)
+        assert "scripts/experiment_1/parallel.py" in names
         books = [n for n in names if n.endswith(".ipynb")]
         assert len(books) == 8
         for name in books:
             book = json.load(archive.extractfile(name))
             assert not any(c.get("outputs") for c in book["cells"])
-        for name in ("env.sh", "submit.sh", "setup.sh", "job.sh"):
+        for name in ("env.sh", "submit.sh", "setup.sh", "job.sh", "parallel.sh"):
             script = archive.getmember("scripts/experiment_1/" + name)
             assert script.mode == 0o700
             subprocess.run(["bash", "-n"], input=archive.extractfile(script).read(), check=True)

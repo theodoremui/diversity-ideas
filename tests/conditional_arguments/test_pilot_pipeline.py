@@ -4,6 +4,7 @@ import json
 import socket
 import sys
 from collections import Counter
+from contextlib import contextmanager
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -11,6 +12,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from scripts.experiment_1 import parallel
 from src.conditional_arguments import (
     calibration,
     cases,
@@ -247,6 +249,21 @@ def synthetic_pilot(monkeypatch, tmp_path):
 def test_eight_event_pilot(synthetic_pilot):
     run, settings, model = synthetic_pilot
 
+    @contextmanager
+    def check_scheduled_calls(planned):
+        expected = Counter(planned)
+
+        def checked(role, prompt, *, seed, request_id=None, chat_format="native", saved=None):
+            call = parallel.Call(role, prompt, seed, request_id, chat_format)
+            assert expected[call] > 0, f"Unscheduled model request for {role}"
+            expected[call] -= 1
+            return model(
+                role, prompt, seed=seed, request_id=request_id, chat_format=chat_format, saved=saved
+            )
+
+        yield checked
+        assert not +expected
+
     def read(name):
         return pd.read_parquet(run / f"{name}.parquet")
 
@@ -281,17 +298,22 @@ def test_eight_event_pilot(synthetic_pilot):
     assert len(plan) == 1024 and plan.seed.nunique() == 1024
     assert len(requests.preview(plan, "pilot")) == 4
     model.writers = {r.attempt_id: r for r in read("attempts").itertuples()}
-    drafts = requests.write_batch(run, model)
+    with check_scheduled_calls(parallel.draft_calls(plan)) as checked:
+        drafts = requests.write_batch(run, checked)
     pd.testing.assert_frame_equal(requests.write_batch(run, model), drafts)
     assert all(model.calls[name] == 256 for name in models.WRITERS.values())
     requests.check_collection(run, settings)
 
     # 04. Exercise the live parser with opaque IDs, including both calibration methods.
-    ballots, labels = votes.editorial_panel(run, accepted, "pilot", model, SEED)
+    documents = votes.documents_from(run)
+    with check_scheduled_calls(parallel.judge_calls(documents, accepted, SEED)) as checked:
+        ballots, labels = votes.editorial_panel(run, accepted, "pilot", checked, SEED)
     assert len(read("judgments")) == 3072
     assert len(ballots) == 9216 and ballots.valid.all()
     assert len(labels) == 3072 and not labels.unresolved.any()
-    errors = calibration.calibrate(run, accepted, "pilot", model, SEED)
+    planned_calibration = parallel.calibration_calls(plan, ballots, documents, accepted, "pilot", SEED)
+    with check_scheduled_calls(planned_calibration) as checked:
+        errors = calibration.calibrate(run, accepted, "pilot", checked, SEED)
     assert len(read("templates_documents")) == 2048
     assert len(read("templates_judgments")) == 6144
     # Three conditions have 4 eligible originals each and the fourth has 6.
@@ -313,7 +335,12 @@ def test_eight_event_pilot(synthetic_pilot):
 
     # 06. A new claim occurs equally often under both briefs. Rescore the full set.
     simulation.v2_simulation().to_parquet(run / "v2_simulation.parquet", index=False)
-    expanded, rescored = expansion.expand(run, "pilot", model, SEED)
+    pool = expansion._pool(run, SEED)
+    with check_scheduled_calls(parallel.grouping_calls(accepted, pool, SEED)) as checked:
+        expanded_cases, _, _ = expansion.group_claims(accepted, pool, checked, SEED)
+    rescoring = parallel.judge_calls(documents, expanded_cases, SEED, expanded=True)
+    with check_scheduled_calls([*parallel.grouping_calls(accepted, pool, SEED), *rescoring]) as checked:
+        expanded, rescored = expansion.expand(run, "pilot", checked, SEED)
     assert all(len(c["reasons"]) == 4 for c in expanded) and len(rescored) == 4096
     diag, checks, adjusted = report.review(run, SEED, "pilot")
     assert diag.unlisted.eq(1 / 8).all() and not adjusted.unstable.any()
@@ -383,3 +410,18 @@ def test_eight_event_pilot(synthetic_pilot):
     before = model.calls.copy()
     pd.testing.assert_frame_equal(measure.rebuild(run), effects)
     assert model.calls == before
+
+
+def test_parallel_expanded_panel_matches_reference_blocks(tmp_path):
+    inventory = [dict(reason_id=str(i), definition=f"Reason {i}.") for i in range(17)]
+    cases = [dict(event_id="test", reasons=inventory)]
+    docs = pd.DataFrame([dict(attempt_id="one", event_id="test", text="A draft.", status="complete")])
+    actual = []
+
+    def record(role, prompt, *, seed, saved=None):
+        actual.append(parallel.Call(role, prompt, seed))
+        return dict(text="{}", input_tokens=12, output_tokens=2, seconds=0.01)
+
+    votes.judge_panel(tmp_path, docs, cases, record, seed=SEED, prefix="expanded_")
+    planned = list(parallel.judge_calls(docs, cases, SEED, expanded=True))
+    assert len(planned) == 6 and Counter(planned) == Counter(actual)
