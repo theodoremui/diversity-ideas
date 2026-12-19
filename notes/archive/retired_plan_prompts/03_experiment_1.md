@@ -19,7 +19,7 @@ Use the earlier checkpoint as the baseline within each family. Repeat the full c
 
 ## How to build and run the tutorials
 
-Place the notebooks in `notebooks/archive/fact_shift/experiment_1/`. Write the reusable Python functions in `src/fact_shift/` and their pytest tests in `tests/fact_shift/`. Use one function for each calculation across the pilot and the main study. Plain Python records, pandas tables, NumPy, SciPy and Matplotlib cover the analysis. Keep model calls behind a small function that accepts a request and returns text plus generation metadata. A local substitute can return saved examples during tests.
+Place the notebooks in `notebooks/fact_shift/experiment_1/`. Write the reusable Python functions in `src/fact_shift/` and their pytest tests in `tests/fact_shift/`. Use one function for each calculation across the pilot and the main study. Plain Python records, pandas tables, NumPy, SciPy and Matplotlib cover the analysis. Keep model calls behind a small function that accepts a request and returns text plus generation metadata. A local substitute can return saved examples during tests.
 
 | Notebook | What the reader does | Main output |
 |---|---|---|

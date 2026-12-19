@@ -1,7 +1,7 @@
 # Experiment 1 · Do the arguments change when the facts change?
 
-[![Open 00 in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/theodoremui/diversity-ideas/blob/main/notebooks/archive/fact_shift/experiment_1/00_worked_example.ipynb)
-[Research proposal](../../../../notes/archive/retired_ideas/03_conditional_arguments/writeups/v2/03_conditional_arguments_computational.md#experiment-1-what-does-the-model-choose-to-argue) · [Study protocol](../../../../notes/archive/retired_ideas/03_conditional_arguments/writeups/v2/03_conditional_arguments_computational.md#study-protocol) · [Source checks](../../../../notes/archive/retired_ideas/reference/shared_protocol.md) · [Slides](slides/experiment_1_overview.pptx)
+[![Open 00 in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/theodoremui/diversity-ideas/blob/main/notebooks/fact_shift/experiment_1/00_worked_example.ipynb)
+[Research proposal](../../../notes/archive/retired_ideas/03_conditional_arguments/writeups/v2/03_conditional_arguments_computational.md#experiment-1-what-does-the-model-choose-to-argue) · [Study protocol](../../../notes/archive/retired_ideas/03_conditional_arguments/writeups/v2/03_conditional_arguments_computational.md#study-protocol) · [Source checks](../../../notes/archive/retired_ideas/reference/shared_protocol.md) · [Slides](slides/experiment_1_overview.pptx)
 
 Would free tuition save money for a current student whose family earns $60,000? With a $6,000 tuition grant, the student pays $4,000 toward a $10,000 tuition bill. With a full grant, the student pays nothing toward tuition. The grant ends without a refund. Either way, the student still owes $8,000 for room and meals.
 
@@ -35,7 +35,7 @@ uv sync --frozen --group dev
 uv run --frozen --group dev --with jupyterlab jupyter lab
 ```
 
-You can also open the files in an editor and select the root `.venv` as your kernel. Start with 00 and run cells in order. Every lesson starts a new Python session and loads earlier work from disk. Practice needs a CPU, the installed packages and the [saved examples](../../../../src/fact_shift/fixtures/). It runs offline without an API key, a model download or the newspaper extracts.
+You can also open the files in an editor and select the root `.venv` as your kernel. Start with 00 and run cells in order. Every lesson starts a new Python session and loads earlier work from disk. Practice needs a CPU, the installed packages and the [saved examples](../../../src/fact_shift/fixtures/). It runs offline without an API key, a model download or the newspaper extracts.
 
 By default `E1_MODE=practice`, `E1_RUN_DIR=data/archive/experiment_1/practice` and `E1_SEED=2027`. To open a fresh run, set the variables in the shell **before** launching Jupyter. The first cell also works when a local editor starts in the notebook folder. The run directory is relative to the repository root unless you give an absolute path.
 
@@ -75,11 +75,11 @@ uv run --frozen --group dev python -m src.fact_shift.measure data/archive/experi
 uv run --frozen --group dev --with nbclient --with nbformat python -m pytest -q tests/fact_shift
 ```
 
-The notebook test runs two independent practice directories, blocks live requests, compares sorted tables and uses another fresh kernel to rebuild 05 after removing the derived tables. See [the tests](../../../../tests/fact_shift/) for small examples of missing attempts, unsupported votes, reversed signs and other ways the calculation can go wrong.
+The notebook test runs two independent practice directories, blocks live requests, compares sorted tables and uses another fresh kernel to rebuild 05 after removing the derived tables. See [the tests](../../../tests/fact_shift/) for small examples of missing attempts, unsupported votes, reversed signs and other ways the calculation can go wrong.
 
 ## Preparing live runs
 
-Read the [protocol](../../../../notes/archive/retired_ideas/03_conditional_arguments/writeups/v2/03_conditional_arguments_computational.md#models-and-sampling) and [model adapter](../../../../src/fact_shift/models.py) first. Live mode loads local weights through Hugging Face Transformers. Plan GPU memory and model storage before starting. A 32-billion-parameter model alone takes roughly 64 GB for two-byte weights, before inference memory. The reference backend processes one prompt at a time. Its timings exclude weight loading and queue delays. Measure on your intended hardware.
+Read the [protocol](../../../notes/archive/retired_ideas/03_conditional_arguments/writeups/v2/03_conditional_arguments_computational.md#models-and-sampling) and [model adapter](../../../src/fact_shift/models.py) first. Live mode loads local weights through Hugging Face Transformers. Plan GPU memory and model storage before starting. A 32-billion-parameter model alone takes roughly 64 GB for two-byte weights, before inference memory. The reference backend processes one prompt at a time. Its timings exclude weight loading and queue delays. Measure on your intended hardware.
 
 | Role | Checkpoints |
 | --- | --- |
@@ -102,7 +102,7 @@ Use the Python kernel from that launch. A separate kernel registered against an 
 
 ### Pilot · 01–06
 
-1. Materialize the nine [extracts listed in 01](01_sample_events.ipynb) under `data/`. A Git LFS pointer cannot serve as a Parquet file. Check the inclusive 2010-01-01 to 2022-11-29 raw frame against **32,985 rows and 32,925 distinct URLs** before cleaning. The [November audit](../../../../src/fact_shift/fixtures/november_2022.csv) includes the publisher link, date when verified and evidence type. In this checkout 176 of 204 November records had a verified date, including four beyond the cutoff. Exclude the 28 unresolved dates unless further publisher evidence resolves them.
+1. Materialize the nine [extracts listed in 01](01_sample_events.ipynb) under `data/`. A Git LFS pointer cannot serve as a Parquet file. Check the inclusive 2010-01-01 to 2022-11-29 raw frame against **32,985 rows and 32,925 distinct URLs** before cleaning. The [November audit](../../../src/fact_shift/fixtures/november_2022.csv) includes the publisher link, date when verified and evidence type. In this checkout 176 of 204 November records had a verified date, including four beyond the cutoff. Exclude the 28 unresolved dates unless further publisher evidence resolves them.
 2. Complete the private `review_queue.csv` when 01 pauses. Verify each passage on its publication page and record the decision, period, paraphrase group and authorship as described in 01. Save the completed file as `data/archive/experiment_1/publications.csv` or use `E1_PUBLICATIONS`. On HAIC the launcher sets this to `publications.csv` in the pilot directory. Rerun 01. After success `selection.json` holds the reviewed hashes. Screeners can miss arguments. Keep the yield and exclusion counts with the eventual report.
 3. In 02 take the first eight qualifying development events in the saved order. Every failed version stays in the log. The two invented scenarios stay outside the live sample. After 02 the event IDs, definitions and briefs are fixed. In 03 inspect `preview.json`, including actual tokens, before running the batch. The pinned Olmo wrapper automatically inserts a system turn. The adapter removes that specific prefix and checks the remaining single user turn. If templates differ within a family, inspect and validate the additional shared-format comparison during development.
 4. The pilot schedules 8 × 4 checkpoints × 2 briefs × 4 wordings × 4 draws = **1,024 native drafts**. Keep complete, refused, blank and truncated returns. Review the refusal heuristic and a sample of raw prompts and votes. Inspect calibration errors by judge and condition. The templates test known claims. Matched insertions also test how the surrounding model prose affects detection.

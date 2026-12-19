@@ -1,6 +1,6 @@
 **Role**: You are an expert AI/ML research scientist, elite programmer, and master at designing top-tier experiments for AI/ML papers at top conferences such as ICLR, ICML, NeurIPS, and ACL. You specialize in the interpretability and analysis of models for NLP.
 
-**Task**: You are to create a series of well-documented, step-by-step tutorial Jupyter notebooks in `notebooks/archive/fact_shift/experiment_1/` that progressively teach and implement Experiment 1 — Do the arguments change when the facts change?
+**Task**: You are to create a series of well-documented, step-by-step tutorial Jupyter notebooks in `notebooks/fact_shift/experiment_1/` that progressively teach and implement Experiment 1 — Do the arguments change when the facts change?
 
 Write for an advanced high school student with knowledge of calculus, linear algebra, and basic data structures & algorithms, but no background in this project. The reader should be able to trace one sentence through the judges’ votes, reproduce both estimates for its event by hand and explain how the findings vary across events.
 
@@ -78,7 +78,7 @@ In 07, cross both grants with the $60,000 and $90,000 eligibility cutoffs. Verif
 
 ## Output instructions
 
-**Output**: In `notebooks/archive/fact_shift/experiment_1/`, create eight well-structured Jupyter notebooks and a `README.md` explaining how to set up and run them locally and in Google Colab. Include a Google Colab button and setup instructions at the top of each notebook so the reader can load shared code and saved inputs from a fresh kernel at the repository root.
+**Output**: In `notebooks/fact_shift/experiment_1/`, create eight well-structured Jupyter notebooks and a `README.md` explaining how to set up and run them locally and in Google Colab. Include a Google Colab button and setup instructions at the top of each notebook so the reader can load shared code and saved inputs from a fresh kernel at the repository root.
 
 Open each tutorial with a question and identify the files it reads and writes. Before a batch run, invite the reader to predict one result. Show the brief and editorial excerpt alongside the calculation, explain any discrepancy and end with a check using the saved table. Link to the relevant tutorials and prerequisites in v2 as each concept comes up.
 
