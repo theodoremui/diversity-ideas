@@ -40,8 +40,8 @@ def original(key):
 
 @pytest.mark.parametrize("key", ["yale", "ucsb", "swarthmore", "ucdavis"])
 def test_historical_data_always_separate(tmp_path, key):
-    data = tmp_path / "data"
-    data.mkdir()
+    data = tmp_path / "data/legacy_2023/opinion"
+    data.mkdir(parents=True)
     path = data / (
         f"{key}-opinions.parquet"
         if key in {"swarthmore", "ucdavis"}
@@ -125,8 +125,8 @@ def test_aggie_legacy_requires_matching_headline_and_opinion_evidence():
     ],
 )
 def test_aggie_credit_only_cartoon_preserves_http_evidence(tmp_path, credit):
-    data = tmp_path / "data"
-    data.mkdir()
+    data = tmp_path / "data/legacy_2023/opinion"
+    data.mkdir(parents=True)
     site = SITES["ucdavis"]
     title = "Cartoon: New seeds"
     row = original(site.key) | {
@@ -193,8 +193,8 @@ def test_historical_rejects_unverified_dates_and_permissions():
 
 
 def test_historical_requires_unchanged_source(tmp_path):
-    data = tmp_path / "data"
-    data.mkdir()
+    data = tmp_path / "data/legacy_2023/opinion"
+    data.mkdir(parents=True)
     path = data / "yale-opinion.parquet"
     row = original("yale")
     pq.write_table(pa.Table.from_pylist([row]), path)

@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 450" width="980" height="450" font-family="Helvetica, Arial, sans-serif" role="img"><title>What local specificity measures</title><desc>A student column with two of five sentences naming campus-specific things scores 0.40; a generic rewrite scores 0.00.</desc><defs></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="30.0" y="38.0" font-size="20" text-anchor="start" font-weight="bold" fill="#1f2937">Local specificity: the share of sentences with a campus-specific reference</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 450" width="980" height="450" font-family="Helvetica, Arial, sans-serif" role="img"><title>What grounding measures</title><desc>A student column with two of five sentences naming campus-specific things scores 0.40; a generic rewrite scores 0.00.</desc><defs></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="30.0" y="38.0" font-size="20" text-anchor="start" font-weight="bold" fill="#1f2937">Grounding: the share of sentences with a campus-specific reference</text>
 <text x="30.0" y="62.0" font-size="14" text-anchor="start" font-weight="normal" fill="#6b7280">Illustrative sentences, not archive text</text>
 <rect x="30.0" y="85.0" width="445.0" height="300.0" rx="8" fill="#f8fafc" stroke="#e5e7eb" stroke-width="1.5"/>
 <text x="50.0" y="115.0" font-size="16" text-anchor="start" font-weight="bold" fill="#1f2937">A student's column</text>
 <rect x="42.0" y="130.0" width="421.0" height="34.0" rx="6" fill="#ccfbf1" stroke="none" stroke-width="1.5"/>
 <circle cx="56" cy="147" r="5" fill="#0f766e"/>
-<text x="70.0" y="152.0" font-size="15"><tspan fill="#1f2937" font-weight="normal">The </tspan><tspan fill="#0f766e" font-weight="bold">counseling center</tspan><tspan fill="#1f2937" font-weight="normal"> wait list hit three weeks.</tspan></text>
+<text x="70.0" y="152.0" font-size="15"><tspan fill="#1f2937" font-weight="normal">The </tspan><tspan fill="#0f766e" font-weight="bold">Cornell Health</tspan><tspan fill="#1f2937" font-weight="normal"> wait list hit three weeks.</tspan></text>
 <text x="70.0" y="192.0" font-size="15"><tspan fill="#1f2937" font-weight="normal">Mental health matters for every student.</tspan></text>
 <rect x="42.0" y="210.0" width="421.0" height="34.0" rx="6" fill="#ccfbf1" stroke="none" stroke-width="1.5"/>
 <circle cx="56" cy="227" r="5" fill="#0f766e"/>
@@ -21,5 +21,5 @@
 <text x="545.0" y="312.0" font-size="15"><tspan fill="#1f2937" font-weight="normal">Students deserve better care.</tspan></text>
 <text x="525.0" y="365.0" font-size="16" text-anchor="start" font-weight="bold" fill="#6b7280">Score: 0.00  (0 of 5 sentences)</text>
 <circle cx="38" cy="415" r="5" fill="#0f766e"/>
-<text x="52.0" y="420.0" font-size="14" text-anchor="start" font-weight="normal" fill="#6b7280">Sentence with a local reference. A name counts as local if it recurs in that campus's</text>
-<text x="52.0" y="440.0" font-size="14" text-anchor="start" font-weight="normal" fill="#6b7280">news that year and is rare at other campuses. Bios, taglines and repeated blocks are removed first.</text></svg>
+<text x="52.0" y="420.0" font-size="14" text-anchor="start" font-weight="normal" fill="#6b7280">Sentence with a local reference. A name counts as local if it recurs in the campus's news in the</text>
+<text x="52.0" y="440.0" font-size="14" text-anchor="start" font-weight="normal" fill="#6b7280">three years around it and is rare at other campuses. Bios, taglines and repeated blocks are removed first.</text></svg>

@@ -8,11 +8,11 @@ import sqlite3
 import sys
 from pathlib import Path
 
-from . import DEFAULT_ROOT, FIRST, LAST
+from . import DEFAULT_ROOT, DESKS, FIRST, LAST, NEWS_ROOT
 from .collect.crawl_queue import gate, run
 from .archives.historical_text import SUPPORTED
 from .baseline.parquet_inventory import inventory
-from .config.newspaper_sites import SITES
+from .config.newspaper_sites import SITES, active_desk, load_sites, select_desk
 from .storage.progress_store import GIB, StoragePause, Store
 
 
@@ -42,10 +42,72 @@ def status(store, schools):
             print(f"Paused {r[0]} — {r[1]}")
 
 
+# The news desk shares the collector, queue and export with opinion.
+NEWS_ACTIONS = {
+    "pilot",
+    "collect",
+    "status",
+    "resume",
+    "validate",
+    "verify",
+    "backup",
+    "scout",
+    "rescope",
+}
+
+
+def desk_option(cli):
+    cli.add_argument(
+        "--desk",
+        choices=DESKS,
+        default="opinion",
+        help="section to collect; news uses data/corpus/news_2010_2026 by default",
+    )
+
+
+def check_desk(store, desk):
+    """Keep news and opinion results in separate roots."""
+    marked = store.get("desk")
+    if marked is None:
+        if desk == "opinion":
+            return
+        if store.db.execute("SELECT 1 FROM urls LIMIT 1").fetchone():
+            raise ValueError(
+                f"{store.root} already holds opinion results. Use a separate --root for news."
+            )
+        if not store.read_only:
+            with store.db:
+                store.set("desk", desk)
+    elif marked != desk:
+        raise ValueError(f"{store.root} holds the {marked} desk. Pass --desk {marked}.")
+
+
+def fast_rate(text):
+    rate = float(text)
+    if not 0 < rate <= 2:
+        raise argparse.ArgumentTypeError("rate must be above 0 and at most 2")
+    return rate
+
+
 def parser():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument(
-        "--root", type=Path, default=DEFAULT_ROOT, help="private archive location"
+        "--root",
+        type=Path,
+        default=None,
+        help="private archive location (defaults to the desk's own root)",
+    )
+    desk_option(cli)
+    cli.add_argument(
+        "--fast",
+        action="store_true",
+        help="ignore robots.txt crawl delays and pace by --rate instead",
+    )
+    cli.add_argument(
+        "--rate",
+        type=fast_rate,
+        default=1.0,
+        help="requests per second per publisher with --fast (default 1, at most 2)",
     )
     commands = cli.add_subparsers(dest="action", required=True)
     inv = commands.add_parser(
@@ -124,6 +186,19 @@ def parser():
     empty.add_argument("school", choices=sorted(SITES))
     empty.add_argument("month")
     empty.add_argument("source", help="archive citation supporting the finding")
+    rescope_cmd = commands.add_parser(
+        "rescope",
+        help="exclude saved news articles that the current scope rule rejects (offline)",
+    )
+    rescope_cmd.add_argument(
+        "--school",
+        action="append",
+        choices=sorted(SITES),
+        help="repeat to select several papers (default: every news paper)",
+    )
+    rescope_cmd.add_argument(
+        "--dry-run", action="store_true", help="count the changes without writing"
+    )
     commands.add_parser("validate", help="validate and export a checksummed snapshot")
     verify = commands.add_parser(
         "verify", help="verify a snapshot or backup against its manifest"
@@ -135,11 +210,51 @@ def parser():
         "backup", help="copy and verify the validated snapshot on a mounted drive"
     )
     backup.add_argument("mount", type=Path)
+    scout = commands.add_parser(
+        "scout",
+        help="propose a paper's news sections and pilots from its live site",
+    )
+    scout.add_argument(
+        "--school",
+        action="append",
+        required=True,
+        choices=sorted(load_sites("opinion")),
+        help="repeat to scout several papers, one at a time",
+    )
+    scout.add_argument(
+        "--write",
+        action="store_true",
+        help="add each finished block to newspapers.yaml",
+    )
     return cli
 
 
 def main(argv=None):
+    # Choose the desk first so that --school lists only its papers.
+    early = argparse.ArgumentParser(add_help=False)
+    desk_option(early)
+    desk = early.parse_known_args(argv)[0].desk
+    if desk != active_desk():
+        select_desk(desk)
     args = parser().parse_args(argv)
+    if args.fast:
+        from .collect import publisher_client
+
+        publisher_client.FAST = 1 / args.rate
+    if args.root is None:
+        args.root = NEWS_ROOT if desk == "news" else DEFAULT_ROOT
+    if desk != "opinion" and args.action not in NEWS_ACTIONS:
+        print(f"{args.action} applies to the opinion desk only.", file=sys.stderr)
+        return 2
+    if args.action == "scout":
+        if desk != "news":
+            print("scout proposes news blocks. Pass --desk news.", file=sys.stderr)
+            return 2
+        from .collect.news_scout import run_scout
+
+        # The scout keeps its robots and pacing records in a throwaway store
+        # in the system's temporary folder, never in the archive.
+        return 1 if asyncio.run(run_scout(args.school, write=args.write)) else 0
     try:
         if args.action == "verify":
             from .storage.snapshot_export import verify_snapshot
@@ -147,9 +262,17 @@ def main(argv=None):
             folder = args.snapshot or args.root / "current"
             print(f"Verified snapshot {verify_snapshot(folder.expanduser())}")
             return 0
+        # A crawl for named papers locks only those papers, so collectors for
+        # different papers can share one archive folder.
+        scoped = args.action in {"pilot", "collect", "resume", "rescope"} and getattr(
+            args, "school", None
+        )
         with Store(
-            args.root, read_only=args.action in {"status", "validate", "backup"}
+            args.root,
+            read_only=args.action in {"status", "validate", "backup"},
+            schools=args.school if scoped else None,
         ) as store:
+            check_desk(store, desk)
             if args.action == "inventory":
                 inventory(store, fetch=not args.offline)
             elif args.action == "status":
@@ -195,6 +318,19 @@ def main(argv=None):
                 from .archives.clipping_recovery import verify_empty
 
                 verify_empty(store, args.school, args.month, args.source)
+            elif args.action == "rescope":
+                if desk != "news":
+                    raise ValueError("rescope applies to the news desk. Pass --desk news.")
+                from .collect.news_rescope import rescope
+
+                changes = rescope(
+                    store, args.school or list(SITES), dry_run=args.dry_run
+                )
+                verb = "would exclude" if args.dry_run else "excluded"
+                for school, counts in changes.items():
+                    total = sum(counts.values())
+                    detail = "; ".join(f"{n} {r}" for r, n in sorted(counts.items()))
+                    print(f"{school:<14} {verb} {total}" + (f" ({detail})" if detail else ""))
             elif args.action == "validate":
                 from .storage.snapshot_export import validate
 

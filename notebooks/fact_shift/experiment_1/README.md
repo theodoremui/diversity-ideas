@@ -37,11 +37,11 @@ uv run --frozen --group dev --with jupyterlab jupyter lab
 
 You can also open the files in an editor and select the root `.venv` as your kernel. Start with 00 and run cells in order. Every lesson starts a new Python session and loads earlier work from disk. Practice needs a CPU, the installed packages and the [saved examples](../../../src/fact_shift/fixtures/). It runs offline without an API key, a model download or the newspaper extracts.
 
-By default `E1_MODE=practice`, `E1_RUN_DIR=data/archive/experiment_1/practice` and `E1_SEED=2027`. To open a fresh run, set the variables in the shell **before** launching Jupyter. The first cell also works when a local editor starts in the notebook folder. The run directory is relative to the repository root unless you give an absolute path.
+By default `E1_MODE=practice`, `E1_RUN_DIR=data/corpus/experiment_1/practice` and `E1_SEED=2027`. To open a fresh run, set the variables in the shell **before** launching Jupyter. The first cell also works when a local editor starts in the notebook folder. The run directory is relative to the repository root unless you give an absolute path.
 
 ```bash
 export E1_MODE=practice
-export E1_RUN_DIR=data/archive/experiment_1/rehearsal
+export E1_RUN_DIR=data/corpus/experiment_1/rehearsal
 uv run --frozen --group dev --with jupyterlab jupyter lab
 ```
 
@@ -71,7 +71,7 @@ The practice labels reproduce those counts by construction. The two halves have 
 To recreate the primary tables from saved decisions **without inference**, run the following from the root. Replace the path if you changed it. The command reads `cases.json`, `attempts.parquet`, `drafts.parquet` (only IDs and statuses) and `labels.parquet`. It writes the rates, paired effects and family means.
 
 ```bash
-uv run --frozen --group dev python -m src.fact_shift.measure data/archive/experiment_1/practice
+uv run --frozen --group dev python -m src.fact_shift.analysis.checkpoint_counts data/corpus/experiment_1/practice
 uv run --frozen --group dev --with nbclient --with nbformat python -m pytest -q tests/fact_shift
 ```
 
@@ -79,7 +79,7 @@ The notebook test runs two independent practice directories, blocks live request
 
 ## Preparing live runs
 
-Read the [protocol](../../../notes/archive/retired_ideas/03_conditional_arguments/writeups/v2/03_conditional_arguments_computational.md#models-and-sampling) and [model adapter](../../../src/fact_shift/models.py) first. Live mode loads local weights through Hugging Face Transformers. Plan GPU memory and model storage before starting. A 32-billion-parameter model alone takes roughly 64 GB for two-byte weights, before inference memory. The reference backend processes one prompt at a time. Its timings exclude weight loading and queue delays. Measure on your intended hardware.
+Read the [protocol](../../../notes/archive/retired_ideas/03_conditional_arguments/writeups/v2/03_conditional_arguments_computational.md#models-and-sampling) and [model adapter](../../../src/fact_shift/runs/model_calls.py) first. Live mode loads local weights through Hugging Face Transformers. Plan GPU memory and model storage before starting. A 32-billion-parameter model alone takes roughly 64 GB for two-byte weights, before inference memory. The reference backend processes one prompt at a time. Its timings exclude weight loading and queue delays. Measure on your intended hardware.
 
 | Role | Checkpoints |
 | --- | --- |
@@ -92,7 +92,7 @@ The source and case-building choices above implement the roles left open in the 
 
 ```bash
 export E1_MODE=pilot
-export E1_RUN_DIR=data/archive/experiment_1/pilot-01
+export E1_RUN_DIR=data/corpus/experiment_1/pilot-01
 uv run --frozen --group dev --with jupyterlab --with torch --with accelerate \
   --with transformers==4.57.6 --with sentencepiece --with jinja2 \
   --with mistral-common==1.8.6 jupyter lab
@@ -103,7 +103,7 @@ Use the Python kernel from that launch. A separate kernel registered against an 
 ### Pilot · 01–06
 
 1. Materialize the nine [extracts listed in 01](01_sample_events.ipynb) under `data/`. A Git LFS pointer cannot serve as a Parquet file. Check the inclusive 2010-01-01 to 2022-11-29 raw frame against **32,985 rows and 32,925 distinct URLs** before cleaning. The [November audit](../../../src/fact_shift/fixtures/november_2022.csv) includes the publisher link, date when verified and evidence type. In this checkout 176 of 204 November records had a verified date, including four beyond the cutoff. Exclude the 28 unresolved dates unless further publisher evidence resolves them.
-2. Complete the private `review_queue.csv` when 01 pauses. Verify each passage on its publication page and record the decision, period, paraphrase group and authorship as described in 01. Save the completed file as `data/archive/experiment_1/publications.csv` or use `E1_PUBLICATIONS`. On HAIC the launcher sets this to `publications.csv` in the pilot directory. Rerun 01. After success `selection.json` holds the reviewed hashes. Screeners can miss arguments. Keep the yield and exclusion counts with the eventual report.
+2. Complete the private `review_queue.csv` when 01 pauses. Verify each passage on its publication page and record the decision, period, paraphrase group and authorship as described in 01. Save the completed file as `data/corpus/experiment_1/publications.csv` or use `E1_PUBLICATIONS`. On HAIC the launcher sets this to `publications.csv` in the pilot directory. Rerun 01. After success `selection.json` holds the reviewed hashes. Screeners can miss arguments. Keep the yield and exclusion counts with the eventual report.
 3. In 02 take the first eight qualifying development events in the saved order. Every failed version stays in the log. The two invented scenarios stay outside the live sample. After 02 the event IDs, definitions and briefs are fixed. In 03 inspect `preview.json`, including actual tokens, before running the batch. The pinned Olmo wrapper automatically inserts a system turn. The adapter removes that specific prefix and checks the remaining single user turn. If templates differ within a family, inspect and validate the additional shared-format comparison during development.
 4. The pilot schedules 8 × 4 checkpoints × 2 briefs × 4 wordings × 4 draws = **1,024 native drafts**. Keep complete, refused, blank and truncated returns. Review the refusal heuristic and a sample of raw prompts and votes. Inspect calibration errors by judge and condition. The templates test known claims. Matched insertions also test how the surrounding model prose affects detection.
 5. Run 06 once without `E1_DECISION_FILE`. Compare measured throughput and uncertainty with the planning simulation. Fill a copy of `pilot_criteria.json` with effects worth detecting, error and precision limits, compute hours, review decisions and a rationale. Set `E1_DECISION_FILE` to the copy and rerun 06. Use fractions except for hours. Include the cost of reloading models, grouping, retries and the separate companion exercise when planning time. Missing calibration, weak baseline differences, low yield or excessive errors can block progression. For a revised pilot use fresh events and a new directory, with `E1_PREVIOUS_PILOT` pointing to the preceding pilot. Keep the earlier manifests.
@@ -115,9 +115,9 @@ Keep the pilot directory intact. Launch the same live environment with these set
 
 ```bash
 export E1_MODE=study
-export E1_PILOT_DIR=data/archive/experiment_1/pilot-01
+export E1_PILOT_DIR=data/corpus/experiment_1/pilot-01
 export E1_PLAN="$E1_PILOT_DIR/plan.json"
-export E1_RUN_DIR=data/archive/experiment_1/study-01
+export E1_RUN_DIR=data/corpus/experiment_1/study-01
 ```
 
 Notebook 01 checks the dated procedure before loading the approved pilot order. Notebook 02 excludes all development groups, continues down that order and freezes 64 new cases before any test drafts. Missing or mismatched settings stop the run. Keep every accepted case regardless of the result.
@@ -133,9 +133,9 @@ The Git-ignored run directory is the private record. Preserve the original dated
 For a reader who only needs the main table, export a **new** text-free folder. This copies selected columns, withholds definitions and checks that the rebuilt tables match. Run the second command in a fresh environment to verify the handoff.
 
 ```bash
-uv run --frozen --group dev python -m src.fact_shift.release \
-  data/archive/experiment_1/practice data/archive/experiment_1/reader-copy
-uv run --frozen --group dev python -m src.fact_shift.measure data/archive/experiment_1/reader-copy
+uv run --frozen --group dev python -m src.fact_shift.release.replication_folder \
+  data/corpus/experiment_1/practice data/corpus/experiment_1/reader-copy
+uv run --frozen --group dev python -m src.fact_shift.analysis.checkpoint_counts data/corpus/experiment_1/reader-copy
 ```
 
 Check redistribution permissions before sharing even the reduced files. Article bodies, quoted passages, bylines, private review notes and caches may require restricted access. Publish URLs, sections, versions and exclusion reasons where permitted. For the fuller audit, share cleared fictional prompts, labels, quotations and model outputs, documenting omissions. Provide model IDs and commit hashes and direct readers to the original model terms for weights and tokenizers. Keep a list of withheld materials and how an authorized reader can obtain them.

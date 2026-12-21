@@ -707,7 +707,13 @@ GUARDIAN_ROLE = (
     r"|(?:Associate |Senior )?(?:Managing |Opinion |News |Features |Sports |Copy )?Editor"
     r"|Editor[- ]in[- ]Chief|Editorial Assistant)"
 )
-GUARDIAN_CONTACT = rf"Readers can contact ({GUARDIAN_NAME}) at \[email protected\]\.?"
+# Migrated pages vary: a missing space, a doubled period, a bare domain, an
+# empty address, or a second writer.
+GUARDIAN_ADDRESS = r" ?(?:\[email protected\]|[\w.-]*ucsd\.edu)?"
+GUARDIAN_CONTACT = (
+    rf"Readers can contact ({GUARDIAN_NAME}) at{GUARDIAN_ADDRESS}"
+    rf"(?: and ({GUARDIAN_NAME}) at{GUARDIAN_ADDRESS})?\.{{0,2}}"
+)
 GUARDIAN_QUICK = re.compile(r"^Quick\s*Takes\b", re.IGNORECASE)
 GUARDIAN_GUEST = re.compile(
     r"^(?:Editor[’']s note: )?This(?: piece| article)? is a guest submission\b",
@@ -1476,7 +1482,8 @@ def merge_sections(site, record, sections):
         ):
             record["subsection"] = section
     byline = record["byline"] or ""
-    kind = genre(
+    kind = record_genre(
+        site,
         record["title"],
         record["subsection"] or record["section"],
         byline,
@@ -1493,7 +1500,7 @@ def merge_sections(site, record, sections):
         record.get("publisher_notes", ()),
         record["review_flags"],
     )
-    if site.key == "uoregon":
+    if site.key == "uoregon" and site.desk == "opinion":
         signed_emerald_genre(record)
 
 
@@ -2467,7 +2474,116 @@ def student_signatures(paragraphs, year):
     return names if len(names) > 1 else []
 
 
+# Publisher labels that put a page on the opinion desk even when a news
+# listing links to it. Cornell's plural "Columns" category is opinion, while
+# the UCSD Guardian's singular "Column" marks weekly news briefs and meeting
+# recaps, so only the plural counts. Keyword tags such as "op-ed" also appear
+# on news stories about op-eds and are not used.
+NEWS_OPINION_LABELS = {"opinion", "opinions", "columns"}
+NEWS_LETTER_SUBSECTIONS = {"letter to the editor", "letters to the editor"}
+
+
+# Short news posts that carry media or a pointer instead of writing. A title
+# such as "Photos:" or "LIVE COVERAGE:" only counts on a short page, because
+# photo essays with long captions and real live blogs use the same titles.
+NEWS_MEDIA_TITLE = re.compile(
+    r"^(?:image|slideshow|gallery|photos?|watch|video(?: recap)?|live coverage)\s*[:|–—-]",
+    re.IGNORECASE,
+)
+NEWS_REDIRECT_STUB = re.compile(
+    r"^(?:You should be redirected\b|Redirecting to main article\b)", re.IGNORECASE
+)
+NEWS_MEDIA = re.compile(
+    r"https?://\S+|\[(?:embed|gallery|contact-form|video)[^\]]*\]"
+    r"|\bon Vimeo\b|\bGallery • \d+ Photos\b",
+    re.IGNORECASE,
+)
+NEWS_SHORT_WORDS = 40
+NEWS_SHORT_TITLED_WORDS = 100
+
+
+def news_scope_exclusion(record):
+    """Return why a news-desk record is out of scope, or "" if it is in scope.
+
+    The same rule runs when a page is extracted and when saved records are
+    rescoped, so a rescoped archive matches a fresh crawl.
+    """
+    body = " ".join(record.get("paragraphs") or ())
+    words = len(body.split())
+    if NEWS_REDIRECT_STUB.match(body):
+        return "redirect stub without article text"
+    if NEWS_MEDIA_TITLE.match(record.get("title") or "") and words < NEWS_SHORT_TITLED_WORDS:
+        return "media post without article text"
+    if NEWS_MEDIA.search(body) and len(NEWS_MEDIA.sub(" ", body).split()) < NEWS_SHORT_WORDS:
+        return "media post without article text"
+    labels = {clean(x).casefold() for x in record.get("section_labels") or ()}
+    if labels & NEWS_OPINION_LABELS:
+        return "publisher opinion label on news desk"
+    if (record.get("subsection") or "").casefold() in NEWS_LETTER_SUBSECTIONS:
+        return "signed letter to the editor on news desk"
+    return ""
+
+
+def record_genre(site, title, subsection, byline, notices=()):
+    """News articles share one genre. Opinion formats come from the page."""
+    if site.desk == "news":
+        return "news"
+    return genre(title, subsection, byline, notices)
+
+
+def classify_news(site, soup, info, title, label):
+    """Keep the publisher's labels for an article found in a news listing.
+
+    The listing is the evidence of scope, as a section index is for opinion.
+    No label is inferred from the text, and labels from other desks stay in
+    section_labels so that the analysis can filter them later.
+    """
+    keywords = info.get("keywords") or []
+    if isinstance(keywords, str):
+        keywords = keywords.split(",")
+    if not isinstance(keywords, list):
+        keywords = []
+    section = info.get("articleSection", "")
+    labels = [
+        clean(t) for t in ([section] if not isinstance(section, list) else section)
+    ]
+    labels.extend(
+        text(x)
+        for x in soup.select(
+            'article.full-article .kicker a, article header a[href*="/category/"], .td-category a, .sno-story-wrap a[rel="category tag"]'
+        )
+    )
+    labels.extend(
+        clean(x.get("content")) for x in soup.select('meta[property="article:section"]')
+    )
+    for el in soup.select("article.post, article.post-item-single")[:1]:
+        labels.extend(
+            c[9:].replace("-", " ")
+            for c in el.get("class", [])
+            if c.startswith("category-")
+        )
+    if site.layout == "snworks":
+        labels.extend(clean(x) for x in keywords if isinstance(x, str))
+    labels = unique(
+        x
+        for x in labels
+        # SNworks fills articleSection with this placeholder on older pages.
+        if x.lower() not in {"homepage", "featured", "home"}
+    )
+    if NON_TEXT.match(title):
+        raise Excluded("non-written format")
+    names = {v.casefold(): v for v in site.sections.values()}
+    targeted = [names[x.casefold()] for x in labels if x.casefold() in names]
+    section = site.section
+    sub = next((x for x in targeted if x != section), "")
+    if not sub and label and label != section:
+        sub = label
+    return section, sub, unique(labels + [label])
+
+
 def classify(site, soup, info, title, label, origin, flags, canonical, byline):
+    if site.desk == "news":
+        return classify_news(site, soup, info, title, label)
     keywords = info.get("keywords") or []
     if isinstance(keywords, str):
         keywords = keywords.split(",")
@@ -2970,7 +3086,7 @@ def build_record(
         else:
             for note in publisher_notes:
                 if match := re.fullmatch(GUARDIAN_CONTACT, note):
-                    authors = [match[1]]
+                    authors = [name for name in match.groups() if name]
                     flags.append("author_in_publisher_note")
                     break
     if (
@@ -3072,7 +3188,7 @@ def build_record(
             flags.append(flag)
     if site.key == "ucdavis" and not authors and not byline and source_matches:
         authors = aggie_contributors(paragraphs, publisher_notes, flags)
-    kind = genre(title, subsection or section, byline, publisher_notes)
+    kind = record_genre(site, title, subsection or section, byline, publisher_notes)
     if (
         site.key == "utaustin"
         and kind == "letter"
@@ -3149,8 +3265,10 @@ def build_record(
         "rights_notice": rights or None,
         "duplicate_group": None,
     }
-    if site.key == "uoregon":
+    if site.key == "uoregon" and site.desk == "opinion":
         signed_emerald_genre(record)
+    if site.desk == "news" and (reason := news_scope_exclusion(record)):
+        raise Excluded(reason)
     return record
 
 

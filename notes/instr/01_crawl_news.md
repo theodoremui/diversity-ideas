@@ -8,7 +8,7 @@ Use one of the keys in `src/ingest/opinions/config/newspapers.yaml`. Collect onl
 Suggested order, one run each: cornell, dartmouth, upenn, utaustin, ucdavis, ucsd, uoregon, ucr, then swarthmore, ucsb, ucsantacruz.
 
 ## Why this data is needed
-The research plan is `notes/ideas/09_collapse_wild/09_collapse_wild.md`. Each campus's news section is used in two ways:
+The research plan is `notes/ideas/09_collapse_wild/09_proposal.md`. Each campus's news section is used in two ways:
 1. It supplies that campus's list of local names for each year.
 2. It is the comparison group for the campus's opinion section, in the same month.
 
@@ -20,7 +20,7 @@ The comparison only works if news is collected exactly the way the opinion archi
 The opinion archive was built by `src/ingest/opinions/`. Read `src/ingest/opinions/README.md` first, then the config, the collectors and the parsers.
 - **Extend the package. Do not copy it.** Add news support as a small, tested extension: a news section mapping for SCHOOL only (later runs add the other papers), a section or genre value of `news`, and whatever command option is needed to select it. If an earlier run already added news support, reuse it and only add SCHOOL's mapping.
 - **Reuse the same machinery for news:** the HTTP client, robots handling, delays, queue, parsers, paragraph extraction, `publisher_notes` handling, duplicate rules and snapshot export.
-- **Keep news output separate from the opinion snapshot.** Write it under its own private root: `uv run python -m src.ingest.opinions --root data/archive/news_2010_2026 ...`. Do not modify or revalidate `data/archive/opinions_2010_2026/`.
+- **Keep news output separate from the opinion snapshot.** Write it under its own private root: `uv run python -m src.ingest.opinions --root data/corpus/news_2010_2026 ...`. Do not modify or revalidate `data/corpus/opinions_2010_2026/`.
 - **Keep opinion behaviour unchanged.** The offline test suite must still pass: `uv run --frozen python -m pytest -q tests/ingest`. It had 718 passing tests before your change. Add tests for the news extension.
 
 ## What counts as news

@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.fact_shift.inference import (
+from src.fact_shift.analysis.event_intervals import (
     association,
     covariance_directions,
     half_effects,
@@ -10,7 +10,7 @@ from src.fact_shift.inference import (
     quadrants,
     t_interval,
 )
-from src.fact_shift.measure import match_rows
+from src.fact_shift.analysis.checkpoint_counts import match_rows
 
 
 def test_event_interval_and_campus_check():
@@ -109,7 +109,7 @@ def test_axes_are_not_quadrants():
 
 def test_different_inventory_lengths_use_equal_event_weight(tiny_panel):
     """Extra silent reasons change the distance but cannot buy additional event votes."""
-    from src.fact_shift.measure import effects, rates
+    from src.fact_shift.analysis.checkpoint_counts import effects, rates
 
     base = match_rows(*tiny_panel)
     frames = []

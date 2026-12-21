@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pyarrow.parquet as pq
 
+from .. import LEGACY
 from ..config.newspaper_sites import SITES, year_month_day
 from ..storage.progress_store import checksum
 
@@ -153,7 +154,7 @@ def evidence(row, dateline=None, section=None):
 def headers(project, source):
     if source["school"] not in HEADERS:
         return {}
-    path = Path(project) / "data" / source["file"]
+    path = Path(project) / LEGACY / source["file"]
     if not path.is_file() or checksum(path) != source["sha256"]:
         raise ValueError("Inventory source changed before calendar check")
     samples = {}

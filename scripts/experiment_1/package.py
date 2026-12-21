@@ -12,8 +12,8 @@ import tempfile
 import time
 from pathlib import Path
 
-from src.fact_shift.runtime import BASE, PACKAGE, TUTORIAL, code_files
-from src.fact_shift.sources import NAMES
+from src.fact_shift.runs.run_provenance import BASE, PACKAGE, TUTORIAL, code_files
+from src.fact_shift.sampling.article_screening import LEGACY, NAMES
 
 
 def members(with_data):
@@ -36,7 +36,7 @@ def members(with_data):
         Path(".gitignore"),
     ]
     if with_data:
-        paths.extend(Path("data") / f"{name}.parquet" for name in NAMES)
+        paths.extend(LEGACY / f"{name}.parquet" for name in NAMES)
     return sorted(paths)
 
 

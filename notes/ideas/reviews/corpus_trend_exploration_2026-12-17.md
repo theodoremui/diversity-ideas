@@ -1,6 +1,6 @@
 # Can the student opinion corpus support a main-track finding paper?
 
-*Exploration record, 17 December 2026. All numbers come from the validated archive at `data/archive/opinions_2010_2026/current/` (31,276 articles, 11 papers, 2010 to 2026). Analyses dropped articles under 150 words and stripped trailing author bios. Editorial-board pieces were excluded where noted.*
+*Exploration record, 17 December 2026. All numbers come from the validated archive at `data/corpus/opinions_2010_2026/current/` (31,276 articles, 11 papers, 2010 to 2026). Analyses dropped articles under 150 words and stripped trailing author bios. Editorial-board pieces were excluded where noted.*
 
 ## The question
 

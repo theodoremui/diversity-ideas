@@ -5,7 +5,7 @@
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=4
 #SBATCH --time=1-00:00:00
-#SBATCH --output=data/archive/experiment_1/logs/%x-%j.log
+#SBATCH --output=data/corpus/experiment_1/logs/%x-%j.log
 set -euo pipefail
 cd "${SLURM_SUBMIT_DIR:?Use sbatch from the repository root}"
 source scripts/experiment_1/env.sh
@@ -20,4 +20,4 @@ echo "Job $SLURM_JOB_ID on $(hostname), run $E1_RUN_DIR, step $*"
 if [[ "${1:-}" == fetch ]]; then
     export HF_HUB_OFFLINE=0
 fi
-exec .venv/bin/python -u -m src.fact_shift.cluster "$@"
+exec .venv/bin/python -u -m src.fact_shift.runs.cluster_runner "$@"

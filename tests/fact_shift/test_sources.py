@@ -6,8 +6,8 @@ from copy import deepcopy
 import pandas as pd
 import pytest
 
-from src.fact_shift import sources as s
-from src.fact_shift.models import LocalModel
+from src.fact_shift.sampling import article_screening as s
+from src.fact_shift.runs.model_calls import LocalModel
 
 
 def test_same_decision_boundary_and_order(tmp_path):

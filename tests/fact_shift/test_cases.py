@@ -7,8 +7,8 @@ from copy import deepcopy
 import pandas as pd
 import pytest
 
-from src.fact_shift import cases as c
-from src.fact_shift.models import LocalModel
+from src.fact_shift.sampling import fictional_cases as c
+from src.fact_shift.runs.model_calls import LocalModel
 
 
 @pytest.fixture
@@ -249,7 +249,7 @@ def test_live_resume_reuses_completed_reviews_and_commits_together(row, tmp_path
         for i in range(8)
     ]
     pd.DataFrame(entries).to_parquet(order, index=False)
-    from src.fact_shift import runtime
+    from src.fact_shift.runs import run_provenance as runtime
 
     evidence = tmp_path / "reviews.csv"
     monkeypatch.setenv("E1_PUBLICATIONS", str(evidence))

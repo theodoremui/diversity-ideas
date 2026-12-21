@@ -155,10 +155,26 @@ def unpack(data):
 
 
 class Store:
-    def __init__(self, root: Path, *, read_only=False):
+    def __init__(self, root: Path, *, read_only=False, schools=None):
         self.root = root.resolve()
         self.path = self.root / "progress.sqlite"
         self.read_only = read_only
+        # A writer for named papers shares the folder with writers for other
+        # papers. A writer without names (validate aside) owns the folder.
+        self.schools = sorted(set(schools)) if schools else None
+        self.locks = []
+
+    def _lock(self, name, mode, message):
+        handle = (self.root / name).open("a")
+        try:
+            fcntl.flock(handle, mode | fcntl.LOCK_NB)
+        except BlockingIOError:
+            handle.close()
+            for held in self.locks:
+                held.close()
+            self.locks = []
+            raise RuntimeError(message) from None
+        self.locks.append(handle)
 
     def __enter__(self):
         if self.read_only:
@@ -166,24 +182,45 @@ class Store:
         else:
             self.root.mkdir(mode=0o700, parents=True, exist_ok=True)
             space(self.root, 8 * 1024**2)
-            self.lock = (self.root / ".writer.lock").open("a")
-            try:
-                fcntl.flock(self.lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError:
-                self.lock.close()
-                raise RuntimeError(
-                    "Another archive writer is running. Use status to inspect it."
-                ) from None
-            self.db = sqlite3.connect(self.path)
+            if self.schools is None:
+                self._lock(
+                    ".writer.lock",
+                    fcntl.LOCK_EX,
+                    "Another archive writer is running. Use status to inspect it.",
+                )
+            else:
+                self._lock(
+                    ".writer.lock",
+                    fcntl.LOCK_SH,
+                    "A whole-archive command is running. Use status to inspect it.",
+                )
+                for key in self.schools:
+                    self._lock(
+                        f".writer-{key}.lock",
+                        fcntl.LOCK_EX,
+                        f"Another writer is already running for {key}.",
+                    )
+            # Writers for different papers take turns on short transactions.
+            self.db = sqlite3.connect(self.path, timeout=120)
             self.db.execute("PRAGMA journal_mode=WAL")
             self.db.execute("PRAGMA synchronous=FULL")
             self.db.executescript(SCHEMA)
             if self.db.execute("PRAGMA user_version").fetchone()[0] < 1:
                 self.db.executescript(HISTORICAL_VIEW)
             with self.db:
-                self.db.execute(
-                    "UPDATE urls SET status='queued',attempts=max(0,attempts-1),reason='interrupted' WHERE status='working'"
+                # Only this writer's papers can hold work left by a crash.
+                # Another paper's in-progress rows belong to a live writer.
+                reset = (
+                    "UPDATE urls SET status='queued',attempts=max(0,attempts-1),"
+                    "reason='interrupted' WHERE status='working'"
                 )
+                if self.schools is None:
+                    self.db.execute(reset)
+                else:
+                    marks = ",".join("?" * len(self.schools))
+                    self.db.execute(
+                        f"{reset} AND school IN ({marks})", self.schools
+                    )
                 self.db.execute(
                     "INSERT OR IGNORE INTO meta VALUES('created',?)", (stamp(),)
                 )
@@ -192,8 +229,9 @@ class Store:
 
     def __exit__(self, *unused):
         self.db.close()
-        if not self.read_only:
-            self.lock.close()
+        for held in self.locks:
+            held.close()
+        self.locks = []
 
     def get(self, key, default=None):
         row = self.db.execute("SELECT value FROM meta WHERE key=?", (key,)).fetchone()

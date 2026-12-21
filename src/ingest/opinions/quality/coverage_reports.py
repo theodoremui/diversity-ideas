@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 
 from ..baseline.baseline_dates import source_dates
 from ..archives.dpla_catalog import issue_counts
-from ..config.newspaper_sites import SITES, year_month_day, years
+from ..config.newspaper_sites import SITES, active_desk, year_month_day, years
 from ..storage.progress_store import unpack
 
 
@@ -417,7 +417,9 @@ def render_html(annual, monthly, quality, limitations, cutoff, sampled):
                     f" Print checks remain open for {', '.join(pending_months)} "
                     "despite zero online results."
                 )
-    title = "Campus opinion archive"
+    desk = active_desk()
+    title = f"Campus {desk} archive"
+    papers = "16 newspapers" if desk == "opinion" else f"{len(SITES)} newspapers"
     css = """
     *{box-sizing:border-box}body{margin:0;background:#f6f5ef;color:#192e34;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
     main{margin:0 auto;max-width:1600px;padding:3.5vw}h1,h2{font-family:Georgia,serif;font-weight:normal;line-height:1.1}
@@ -455,7 +457,7 @@ def render_html(annual, monthly, quality, limitations, cutoff, sampled):
         f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1"><title>{title} · 2010–2026</title><style>{css}</style></head>
     <body><main><header><small>{phase} &nbsp; / &nbsp; January 2010 – December 2026</small>
-    <h1>{title}</h1><p>Coverage through {escape(cutoff)}. Counts reflect extracted articles across 16 newspapers.
+    <h1>{title}</h1><p>Coverage through {escape(cutoff)}. Counts reflect extracted articles across {papers}.
     Gaps remain where retrieval or verification was incomplete. Only aggregates are shown.</p></header>
     <div class="stats">"""
     ]
@@ -470,7 +472,9 @@ def render_html(annual, monthly, quality, limitations, cutoff, sampled):
     parts.append(
         """</div><h2>Publication years</h2>
     <p>Select any cell to inspect its months. A dash means zero for the selected measure.
-    Only an independent archive check can establish a month without opinion articles.</p>
+    Only an independent archive check can establish a month without """
+        + desk
+        + """ articles.</p>
     <div id="measures" class="views" role="group" aria-label="Compare annual coverage" hidden>"""
         + "".join(
             f'<button type="button" aria-pressed="{str(i == 0).lower()}" aria-controls="annual" '
@@ -616,6 +620,26 @@ def render_html(annual, monthly, quality, limitations, cutoff, sampled):
     return "".join(parts)
 
 
+def extraction_methods(db):
+    """Share of accepted articles by extraction rule, per paper and year."""
+    totals = Counter()
+    rules = Counter()
+    for r in db.execute("SELECT school,year,data FROM articles"):
+        method = unpack(r["data"])["extraction_method"]
+        totals[r["school"], r["year"]] += 1
+        rules[r["school"], r["year"], method] += 1
+    return [
+        {
+            "institution": k,
+            "year": y,
+            "extraction_method": method,
+            "articles": n,
+            "share": round(n / totals[k, y], 4),
+        }
+        for (k, y, method), n in sorted(rules.items())
+    ]
+
+
 def write_reports(store, path, groups, audited):
     path.mkdir(exist_ok=True)
     cutoff = (
@@ -668,6 +692,11 @@ def write_reports(store, path, groups, audited):
     sampled = sum(row["sampled"] for row in summary)
     for name, table in zip(("coverage", "monthly", "quality", "limitations"), tables):
         write_csv(path / f"{name}.csv", table)
+    write_csv(
+        path / "extraction_methods.csv",
+        extraction_methods(store.db),
+        ["institution", "year", "extraction_method", "articles", "share"],
+    )
     (path / "coverage.html").write_text(
         render_html(*tables, cutoff, sampled), encoding="utf-8"
     )

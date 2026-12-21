@@ -1,0 +1,56 @@
+"""Offline unit tests for src/collapse_wild (no archive data needed)."""
+import numpy as np
+import pandas as pd
+
+from src.collapse_wild import designs as D
+from src.collapse_wild.cleaning import classify_furniture, writer_key
+from src.collapse_wild.grounding import candidate_hits, normalize_name, strip_quotes
+from src.collapse_wild.reading_rule import claim, enumerate_table
+
+
+def test_furniture_examples_from_notebook():
+    assert classify_furniture("Anuli Ononye is a junior in the College of Arts and Sciences. She can be reached at "
+                              "aoo44@cornell.edu. Womansplaining runs every other Wednesday this semester.") == 'bio'
+    assert classify_furniture("The above editorial reflects the opinions of The Cornell Daily Sun.") == 'standing_note'
+    assert classify_furniture("My roommate is a junior in the hotel school, and she told me the dining halls had "
+                              "run out of food.") is None
+
+
+def test_names_and_matching():
+    assert normalize_name('President Kotlikoff') == 'kotlikoff'
+    assert normalize_name("the Student Assembly") == 'student assembly'
+    assert normalize_name('2019') is None
+    assert writer_key("Emma Smith ’23") == 'emma smith'
+    hits = candidate_hits(["The student assembly met with Kotlikoff's staff."], {'student assembly', 'kotlikoff'})
+    assert hits[0] == {'student assembly', 'kotlikoff'}
+
+
+def test_quotes_removed_from_news_prose():
+    assert 'Day Hall' not in strip_quotes('“We met at Day Hall,” she said.')
+
+
+def test_periods():
+    assert D.period_of('2022F', '2022-12') is None
+    assert D.period_of('2020F', '2020-10') == 'remote'
+    assert D.period_of('2024S', '2024-03') == 'less'
+    assert D.period_of('2024F', '2024-10') == 'transition'
+    assert D.period_of('2025S', '2025-02') == 'more'
+    assert D.period_of('2022F', '2022-11') == 'pre'
+
+
+def test_flci_recovers_linear_trend_effect():
+    sems = [f'{y}{h}' for y in range(2016, 2020) for h in 'SF'] + ['2021F', '2022S', '2022F', '2023S', '2023F', '2024S']
+    ref = sems.index('2022F')
+    b = pd.Series({f'es_{s}': 0.02 * (i - ref) + (-0.05 if i > ref else 0) for i, s in enumerate(sems) if s != '2022F'})
+    V = pd.DataFrame(np.eye(len(b)) * 1e-8, index=b.index, columns=b.index)
+    c, up, lo, info = D.flci_sd(b, V, sems, 0.0)
+    assert abs(c + 0.05) < 1e-6
+    c, up, lo, info = D.flci_sd(b, V, sems, 0.005)
+    assert abs(info['bias'] - 0.005 * 10 / 3) < 1e-4
+
+
+def test_reading_table_is_complete():
+    n, hits, unreachable = enumerate_table()
+    assert n == 22500 and not unreachable and sum(hits) == n
+    s = dict(first_stage='rise', T1a='decline', T1b='decline', T2='not', T6='neither', D2='decline', D3='neither')
+    assert claim(s)[0] == 4

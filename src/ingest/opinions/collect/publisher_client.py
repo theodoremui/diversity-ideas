@@ -19,6 +19,21 @@ AGENT = "DiversityIdeasResearch"
 USER_AGENT = f"{AGENT}/1.0 (+https://github.com/theodoremui/diversity-ideas; academic opinion archive)"
 TRANSIENT = {408, 425, 429, 500, 502, 503, 504, 520, 522, 524}
 ROBOTS_TTL = 12 * 3600
+# Fast mode (--fast, paced by --rate) uses this gap per publisher and ignores robots.txt
+# Crawl-delay and Request-rate. Server Retry-After waits, block detection and
+# the slower archive.org pace still apply. Zero keeps the normal pacing.
+FAST = 0.0
+FAST_GAP = 1.0
+
+
+def fast(site):
+    return bool(FAST) and site.domain != "web.archive.org"
+
+
+def pace(site, delay):
+    if fast(site):
+        return FAST
+    return max(3, site.delay, delay)
 
 
 @dataclass
@@ -157,7 +172,7 @@ class Client:
             )
 
     async def paced(self, site, url, headers, delay=3):
-        delay = max(3, site.delay, delay)
+        delay = pace(site, delay)
         budget = self.store.db.execute(
             "SELECT * FROM budgets WHERE domain=?", (site.domain,)
         ).fetchone()
@@ -173,7 +188,10 @@ class Client:
             server_wait = retry_seconds(page.headers.get("retry-after"), self.clock())
             return page
         finally:
-            self.reserve(site, delay, server_wait)
+            # Fast mode counts the gap from when the request was sent, so the
+            # time spent receiving and saving a page overlaps the wait.
+            if not fast(site) or server_wait:
+                self.reserve(site, delay, server_wait)
 
     async def policy(self, site, url):
         host = urlsplit(url).hostname
@@ -222,7 +240,7 @@ class Client:
                 )
             if error:
                 raise FetchError(error, code=response.status, stop=True)
-            self.reserve(site, max(site.delay, rules(raw)[1]))
+            self.reserve(site, pace(site, rules(raw)[1]))
         parser, delay = rules(raw)
         if not parser.can_fetch(url, AGENT):
             raise FetchError(

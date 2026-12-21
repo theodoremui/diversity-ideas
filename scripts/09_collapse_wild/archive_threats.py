@@ -11,7 +11,7 @@
 import pandas as pd, numpy as np, glob, re, collections, pickle, os, sys, time
 from pathlib import Path
 R = str(Path(__file__).resolve().parents[2])
-A = R + '/data/archive/opinions_2010_2026/current/articles'
+A = R + '/data/corpus/opinions_2010_2026/current/articles'
 OUT = os.environ.get('THREATS_OUT', R + '/data/derived/09_collapse_wild/')
 os.makedirs(OUT, exist_ok=True)
 t0 = time.time()
@@ -70,8 +70,8 @@ sm = a[a.year>=2016].groupby(['institution','year']).agg(wayback=('wayback','mea
 print('share from Wayback copies:'); print(sm.pivot(index='institution',columns='year',values='wayback').round(2).to_string())
 print('share not using the campus\'s main extractor:'); print(sm.pivot(index='institution',columns='year',values='other_extractor').round(2).to_string())
 
-# ---------- coverage from published aggregate reports ----------
-cov = pd.read_csv(R+'/docs/opinions/coverage.csv')
+# ---------- coverage from the current snapshot's aggregate report ----------
+cov = pd.read_csv(R+'/data/corpus/opinions_2010_2026/current/reports/coverage.csv')
 cov = cov[cov.institution.isin(a.institution.unique()) & (cov.year>=2016)]
 cov['complete'] = cov.articles/(cov.articles+cov.unresolved_dated_urls).replace(0,np.nan)
 log('coverage: accepted / (accepted + unresolved dated URLs)')
@@ -157,7 +157,7 @@ legmap = {'cornell':'cornell-opinion','dartmouth':'dartmouth-opinion','upenn':'u
 pairs = []
 for c,f in legmap.items():
     try:
-        L = pd.read_parquet(f'{R}/data/{f}.parquet', columns=['url','body','year'])
+        L = pd.read_parquet(f'{R}/data/legacy_2023/opinion/{f}.parquet', columns=['url','body','year'])
     except Exception as ex:
         log('skip unreadable legacy file', f, type(ex).__name__); continue
     L = L[L.body.notna() & (L.year>=2017) & (L.year<=2022)]
@@ -197,7 +197,7 @@ print('overall mean legacy - archive_clean: %.3f; share of pairs differing by >0
 print('share of pairs differing by >0.05, by campus:', (r.assign(big=r.d_legacy_vs_clean.abs()>0.05).groupby('c').big.mean().round(2)).to_dict())
 
 # ---------- PART 4: positive control for the repeated-block detector on Princeton legacy text ----------
-P = pd.read_parquet(R+'/data/princeton-opinion.parquet', columns=['body','year'])
+P = pd.read_parquet(R+'/data/legacy_2023/opinion/princeton-opinion.parquet', columns=['body','year'])
 P = P[P.body.notna() & (P.year>=2016) & (P.year<=2024)].reset_index(drop=True)
 blocks = [[normp(x) for x in re.split(r'\n\s*\n', b) if len(normp(x).split())>=6] for b in P.body]
 cnt = collections.Counter(x for bl in blocks for x in set(bl))

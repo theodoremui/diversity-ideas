@@ -13,9 +13,14 @@ from pathlib import Path
 
 import pandas as pd
 
-from src.fact_shift import (
-    calibration, cluster, expansion, models, preflight, requests, runtime, votes,
-)
+from src.fact_shift.labeling import assertion_calibration as calibration
+from src.fact_shift.runs import cluster_runner as cluster
+from src.fact_shift.labeling import claim_expansion as expansion
+from src.fact_shift.runs import model_calls as models
+from src.fact_shift.runs import preflight_checks as preflight
+from src.fact_shift.sampling import request_schedule as requests
+from src.fact_shift.runs import run_provenance as runtime
+from src.fact_shift.labeling import reader_votes as votes
 
 
 @dataclass(frozen=True)

@@ -5,8 +5,8 @@ import json
 import pandas as pd
 import pytest
 
-from src.fact_shift.models import LocalModel
-from src.fact_shift.votes import (
+from src.fact_shift.runs.model_calls import LocalModel
+from src.fact_shift.labeling.reader_votes import (
     JUDGES,
     judge_panel,
     judge_request,
@@ -158,7 +158,7 @@ def test_full_panel_shuffles_once_per_judge_and_counts_repetition_once(tmp_path)
 
 
 def test_exact_json_object_in_one_code_block_is_unambiguous():
-    from src.fact_shift.votes import decode
+    from src.fact_shift.labeling.reader_votes import decode
 
     assert decode('```json\n{"labels": []}\n```') == {"labels": []}
     for text in (

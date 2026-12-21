@@ -3,10 +3,10 @@ import json
 import pandas as pd
 import pytest
 
-from src.fact_shift import runtime
-from src.fact_shift.measure import rebuild
-from src.fact_shift.release import export_tables, load_practice
-from src.fact_shift.requests import check_collection
+from src.fact_shift.runs import run_provenance as runtime
+from src.fact_shift.analysis.checkpoint_counts import rebuild
+from src.fact_shift.release.replication_folder import export_tables, load_practice
+from src.fact_shift.sampling.request_schedule import check_collection
 
 
 def test_portable_practice_and_redacted_rebuild(tmp_path):

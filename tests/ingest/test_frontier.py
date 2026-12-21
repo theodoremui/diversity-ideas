@@ -279,8 +279,8 @@ def test_space_safeguards(tmp_path):
 
 
 def test_lfs_staging_checksum_and_idempotence(store, tmp_path):
-    data = tmp_path / "data"
-    data.mkdir()
+    data = tmp_path / "data/legacy_2023/opinion"
+    data.mkdir(parents=True)
     p = data / "swarthmore-opinions.parquet"
     f = tmp_path / "source"
     pq.write_table(
@@ -1695,3 +1695,60 @@ def test_outage_preserves_only_jobs_that_never_reached_the_publisher(tmp_path, o
             assert store.lookup(site.key, page.url)["status"] == "accepted"
             assert store.lookup(site.key, second)["status"] == "queued"
             assert store.lookup(site.key, stale)["status"] == "failed"
+
+
+def test_untried_pages_go_before_retries(store):
+    # A page that keeps failing must not use up the pause limit before the
+    # rest of the queue gets a turn (the Highlander's news index, Dec 2026).
+    site = SITES["ucsd"]
+    first = f"{site.base}/category/news/"
+    later = [f"{site.base}/category/news/sub-{n}/" for n in range(3)]
+    with store.change() as db:
+        for url in [first, *later]:
+            store.enqueue(site, url, kind="listing", priority=0 if url == first else 2)
+        db.execute("UPDATE urls SET attempts=1 WHERE url=?", (first,))
+    seen = []
+
+    async def fake_step(store, client, site, row, start, end, since=""):
+        seen.append(row["url"])
+        with store.change() as db:
+            db.execute("UPDATE urls SET status='done' WHERE id=?", (row["id"],))
+        return "done", None
+
+    client = SimpleNamespace(clock=lambda: 10_000)
+    with (
+        patch("src.ingest.opinions.collect.crawl_queue.step", fake_step),
+        patch("src.ingest.opinions.collect.crawl_queue.prepare_batch", lambda s, site, row: row),
+    ):
+        asyncio.run(run_site(store, client, site, limit=4))
+    assert seen == [*later, first]
+
+
+def test_penn_daybreak_newsletters_are_excluded_not_failed(store):
+    site = SITES["upenn"]
+    cases = (
+        ("2025/10/daily-penn-daybreak-oct-7-2025", "https://us2.campaign-archive.com/?u=" + "a" * 25 + "&id=" + "b" * 10, "excluded"),
+        ("2024/09/daily-penn-daybreak-sept-5", "https://mailchi.mp/thedp/thursday-morning-new-dean", "excluded"),
+        ("2024/01/daily-penn-newsletter-jan-29", "https://mailchi.mp/thedp/monday-morning-dining", "excluded"),
+        ("2025/09/daily-penn-daybreak-sept-29-2025", "https://us2.admin.mailchimp.com/campaigns/wizard/neapolitan?id=6062231", "excluded"),
+        ("2026/03/voices-of-penn-mar-27", "https://us2.campaign-archive.com/?u=" + "c" * 25 + "&id=" + "d" * 10, "excluded"),
+        # A story about the newsletter, or a redirect somewhere else, still fails.
+        ("2020/05/graduating-during-a-pandemic-penn-daily", "https://mailchi.mp/thedp/x", "failed"),
+        ("2024/09/daily-penn-daybreak-sept-6", "https://example.com/elsewhere", "failed"),
+    )
+    for path, link, expected in cases:
+        url = site.url("/article/" + path)
+        with store.change():
+            store.enqueue(site, url)
+        failure = FetchError("off-site or looping redirect", code=302, redirects=(link,))
+        assert problem(store, site, store.lookup(site.key, url), failure, 123) == expected, path
+    # A newsletter page that loads on the site with no article text.
+    url = site.url("/article/2025/09/daily-penn-daybreak-sept-11-2025")
+    with store.change():
+        store.enqueue(site, url)
+    page = Page(url, 200, b"<html></html>", {})
+    outcome = problem(
+        store, site, store.lookup(site.key, url), ParseError("missing or truncated body"), 123, page
+    )
+    assert outcome == "excluded"
+    assert store.lookup(site.key, url)["reason"] == "Daily Penn email newsletter, not an article"

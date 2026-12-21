@@ -4,13 +4,13 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.fact_shift.adjustment import (
+from src.fact_shift.analysis.error_adjustment import (
     adjusted,
     target_adjustments,
     tipping_points,
 )
-from src.fact_shift.measure import match_rows
-from src.fact_shift.report import alternatives, check_summary, diagnostics
+from src.fact_shift.analysis.checkpoint_counts import match_rows
+from src.fact_shift.analysis.panel_report import alternatives, check_summary, diagnostics
 
 
 def test_counts_diagnostics_and_coverage(tiny_panel):

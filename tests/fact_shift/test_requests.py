@@ -6,9 +6,9 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from src.fact_shift import models
-from src.fact_shift.models import SAMPLING, WRITERS, LocalModel, replay
-from src.fact_shift.requests import (
+from src.fact_shift.runs import model_calls as models
+from src.fact_shift.runs.model_calls import SAMPLING, WRITERS, LocalModel, replay
+from src.fact_shift.sampling.request_schedule import (
     INSTRUCTION,
     request,
     save_schedule,
@@ -17,7 +17,7 @@ from src.fact_shift.requests import (
     status_of,
     write_batch,
 )
-from src.fact_shift.votes import judge_request
+from src.fact_shift.labeling.reader_votes import judge_request
 
 
 def cases(n=1):
@@ -192,7 +192,7 @@ def test_native_difference_gets_separate_shared_run(monkeypatch):
     ],
 )
 def test_reconciliation_rejects_corrupt_timing_or_status(change):
-    from src.fact_shift.requests import reconcile
+    from src.fact_shift.sampling.request_schedule import reconcile
 
     plan = make_plan().iloc[:1]
     draft = plan[["attempt_id", "prompt_hash"]].assign(

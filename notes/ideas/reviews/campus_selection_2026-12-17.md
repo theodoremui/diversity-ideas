@@ -4,7 +4,7 @@ This note decides which student newspapers to collect from 2010 to 2026 for the 
 
 ## 1. What we already have
 
-The newest archive snapshot on the external drive (`/Volumes/TheodoreMui/opinions_2010_2026/0134305b...`) is the same snapshot the repo's `data/archive/opinions_2010_2026/current` points to. The other eleven snapshots on the drive are older copies. Nothing else on the drive holds newspaper text.
+The newest archive snapshot on the external drive (`/Volumes/TheodoreMui/opinions_2010_2026/0134305b...`) is the same snapshot the repo's `data/corpus/opinions_2010_2026/current` points to. The other eleven snapshots on the drive are older copies. Nothing else on the drive holds newspaper text.
 
 The repo's `data/` folder also holds legacy Parquet files from Jan 2026 with full article bodies:
 

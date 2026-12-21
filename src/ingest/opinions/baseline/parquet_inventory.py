@@ -8,7 +8,7 @@ from statistics import median
 
 import pyarrow.parquet as pq
 
-from .. import FIRST, LAST, PROJECT
+from .. import FIRST, LAST, LEGACY, LFS_PATH, PROJECT
 from .baseline_dates import index_dates
 from ..quality.coverage_reports import inventory_reports
 from ..config.newspaper_sites import SITES
@@ -56,7 +56,7 @@ def lfs_files(store, inputs, project, fetch, *, reuse_inventory=True):
             pending.append((path, sha, nbytes))
     if pending and fetch:
         space(store.root, temporary=2 * sum(n for _, _, n in pending))
-        paths = ",".join(str(p.relative_to(project)) for p, _, _ in pending)
+        paths = ",".join(str(LFS_PATH / p.name) for p, _, _ in pending)
         try:
             subprocess.run(
                 [
@@ -124,7 +124,7 @@ def read_legacy(path: Path, name: str, site):
 
 def inventory(store: Store, *, project=PROJECT, fetch=True):
     inputs = sorted(
-        p for p in (project / "data").glob("*.parquet") if p.stem.split("-")[0] in SITES
+        p for p in (project / LEGACY).glob("*.parquet") if p.stem.split("-")[0] in SITES
     )
     resolved = lfs_files(store, inputs, project, fetch)
     for path, (obj, sha, source) in resolved.items():

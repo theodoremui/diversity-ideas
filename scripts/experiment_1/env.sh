@@ -1,11 +1,11 @@
 # Source from the repository root in Bash. Nothing downloads or submits here.
-if [[ ! -f src/fact_shift/runtime.py || ! -f uv.lock ]]; then
+if [[ ! -f src/fact_shift/runs/run_provenance.py || ! -f uv.lock ]]; then
     echo 'Run source scripts/experiment_1/env.sh at the repository root.' >&2
     return 1
 fi
 umask 077
 export E1_ROOT="$PWD"
-export E1_BASE="$E1_ROOT/data/archive/experiment_1"
+export E1_BASE="$E1_ROOT/data/corpus/experiment_1"
 export E1_MODE="${E1_MODE:-pilot}"
 export E1_RUN_DIR="${E1_RUN_DIR:-$E1_BASE/$E1_MODE-01}"
 if [[ "$E1_MODE" == pilot ]]; then

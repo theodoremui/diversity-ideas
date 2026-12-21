@@ -65,6 +65,37 @@ papers:
       /section/lettersfrom: Letters From
       /section/meet-our-columnists: Meet Our Columnists
     archive: https://guides.library.cornell.edu/researchingcornell/news
+    # News desk, reviewed on the live site menu on December 18, 2026. Run with
+    # --desk news. The News index starts in September 2015, when the Sun's
+    # section tags begin. Older migrated posts carry only an Uncategorized tag,
+    # except a few re-uploaded stories that the News index still lists.
+    news:
+      pilot:
+        - /article/2016/03/cornell-university-assembly-requests-information-on-cost-of-carbon-neutrality
+        - /article/2017/10/student-assembly-urges-cornell-to-allow-international-students-to-access-emergency-aid
+        - /article/2026/12/cornell-investigates-two-reported-sexual-assaults-bans-student-involved-from-campus
+      sections:
+        # The News menu and every item beneath it. Subsections are listed
+        # separately in case a story lacks the parent News tag.
+        /section/news: News
+        /section/city: City
+        /section/administration: Administration
+        /section/campus: Campus
+        /section/elections: Elections
+        /section/investigations: Investigations
+        /section/in-data: In Data
+        /section/cornell-chi-phi-lawsuit: Cornell Chi Phi Lawsuit
+        # A separate staff desk that reports campus research.
+        /section/science: Science & Tech
+      excluded:
+        /section/news-analysis: Listed under the Opinion menu, and the opinion run did not collect it either. News Analysis stories tagged News still arrive with that label.
+        /section/weather: Forecasts under Science & Tech, not reporting. Stories also tagged Science & Tech still arrive with their labels.
+        /section/sports: Sports desk and its eight team subsections are out of scope.
+        /section/arts: Arts & Culture desk and its subsections are out of scope.
+        /section/lifestyle: Lifestyle features desk and its subsections, including Campus Life, Academics, Greek Life and Dining & Housing Investigations, are out of scope.
+        /section/multimedia: Multimedia, comics, photo galleries, podcasts, videos and games are not written news.
+        /section/opinion: Collected separately by the opinion desk.
+        /section/life-at-the-sun: Newsroom promotion under About, not news.
   dartmouth:
     archive: https://researchguides.dartmouth.edu/darthist/start
     # The Opinion index jumps from March to October. Check the boundary months
@@ -85,6 +116,29 @@ papers:
       /section/staff-columns: Staff Columns
       /section/senior-columns: Senior Columns
       /section/verbum-ultimums: Verbum Ultimums
+    # News desk, reviewed on the live site menu on December 19, 2026. Run with
+    # --desk news. The menu is flat, with no subsections under News. The News
+    # index runs back to 1993, so it covers the whole 2010 to 2026 range.
+    news:
+      pilot:
+        - /article/2011/02/ivery-to-resign-as-assistant-dean-of-student-life
+        - /article/2019/11/changes-in-financial-aid-awards-force-some-students-to-leave-dartmouth
+        - /article/2026/11/dua-dsg-allocates-31800-for-co-op-gift-cards-textbook-initiative-and-student-issues-survey
+      sections:
+        /section/news: News
+        # A short top-menu index of administration coverage since 2023, listed
+        # separately in case a story lacks the News tag.
+        /section/college: College
+        # Student surveys and data reporting, like Cornell's In Data.
+        /section/data: Data
+      excluded:
+        /section/opinion: Collected separately by the opinion desk.
+        /section/sports: Sports desk is out of scope.
+        /section/arts: Arts desk is out of scope.
+        /section/mirror: The Mirror, the weekly features magazine, is out of scope.
+        /section/multimedia: Multimedia, photo galleries and videos are not written news.
+        /section/cartoon: Cartoons are not written news.
+        /section/podcast: Podcasts are not written news.
   harvard:
     name: The Harvard Crimson
     college: Harvard
@@ -173,6 +227,42 @@ papers:
       /section/opinion-columns: Opinion Columns
       /section/staff-editorials: Staff Editorials
       /section/guest-opinion-columns: Guest Opinion Columns
+    # News desk, proposed by the scout on December 19, 2026 from the
+    # site menu. Review it before running the pilot.
+    # News index: 2,991 pages, oldest story 1970-01.
+    # About 12,936 requests for 2016 to 2026 and 7,161 more for 2010 to 2015.
+    news:
+      pilot:
+        - /article/2013/11/miss-america-apahw-penn
+        - /article/2018/09/upenn-penn-philadelphia-wawa-new-store-drexel-university
+        - /article/2026/12/penn-year-in-review-2026
+      sections:
+        /section/news: News
+        /section/academics: Academics  # under News
+        /section/administration: Administration
+        /section/admissions: Admissions
+        /section/business: Business
+        /section/data: Data
+        /section/identities: Identities  # under News
+        /section/philadelphia: Philadelphia  # under News
+        /section/politics: Politics
+        /section/health: Science & Health
+        /section/student-life: Student Life  # under News
+      excluded:
+        /section/pr-blog: Probably the Penn Relays blog, a track meet, so sports.
+        /section/sports: Sports desk is out of scope. Covers 21 subsections.
+        /section/opinion: Collected separately by the opinion desk.
+        /section/editorials: Collected separately by the opinion desk.
+        /section/columns: Collected separately by the opinion desk.
+        /section/guest-columns: Collected separately by the opinion desk.
+        /section/letters-to-the-editor: Collected separately by the opinion desk.
+        /section/crosswords: Multimedia, audio, comics and games are not written news. Covers 3 subsections.
+        /section/multimedia: Multimedia, audio, comics and games are not written news. Covers 2 subsections.
+        /section/sponsored-content: Newsroom pages, advertising and corrections are not news reporting.
+        /section/mens_lacrosse: Sports desk is out of scope.
+        /section/womens_lacrosse: Sports desk is out of scope.
+        /section/mens_tennis: Sports desk is out of scope.
+        /section/womens-tennis: Sports desk is out of scope.
   yale:
     name: Yale Daily News
     college: Yale
@@ -274,6 +364,69 @@ papers:
       8346: Top 10s
       21763: Under the Lens
     sitemap: /sitemap_index.xml
+    # News desk, proposed by the scout on December 19, 2026 from the
+    # category list. Review it before running the pilot.
+    # News index: oldest story 2012-01.
+    # About 1,815 requests for 2016 to 2026 and 971 more for 2010 to 2015.
+    # Category IDs for a later API route: {1: News, 771: ASUCR, 3075: The Lab, 6437: News In Brief, 15069: COVID-19, 3063: Crime Watch, 7909: Politics, 15068: COVID-19, 12066: 2018-2019 ASUCR Elections, 12071: Elections Guide 2018, 8199: Highlander Exclusive, 15321: 2019-2020 ASUCR Elections, 8894: 2017-2018 ASUCR Elections, 18458: Campus Affairs and Events, 18460: Research Discoveries, 15320: 2019-2020 ASUCR Elections, 12073: Executive Cabinet, 12074: President, 12075: Referenda, 12072: Senators}
+    news:
+      pilot:
+        - /6065/asucr-update-outdoor-classroom-in-community-garden-approved/
+        - /37023/asucr-and-taps-meet-to-discuss-solutions-to-ongoing-parking-problems/
+        - /97832/inland-empire-homelessness-forum-voices-concerns-and-solutions/
+      sections:
+        /category/news/: News
+        /category/news/asucr-senate/: ASUCR
+        /category/news/the-lab-news/: The Lab
+        /category/news/news-in-brief/: News In Brief
+        /category/news/covid-19-news/: COVID-19
+        /category/news/crime-watch/: Crime Watch
+        /category/news/politics/: Politics
+        /category/covid-19/: COVID-19
+        /category/news/2018-2019-asucr-elections/: 2018-2019 ASUCR Elections
+        /category/electionsguide2018/: Elections Guide 2018
+        /category/news/highlander-exclusive/: Highlander Exclusive  # under News
+        /category/news/2019-2020-asucr-elections-news/: 2019-2020 ASUCR Elections
+        /category/news/2017-2018-asucr-elections/: 2017-2018 ASUCR Elections
+        /category/news/campus-affairs-and-events/: Campus Affairs and Events
+        /category/news/research-discoveries/: Research Discoveries
+        /category/2019-2020-asucr-elections/: 2019-2020 ASUCR Elections
+        /category/electionsguide2018/executivecabinet/: Executive Cabinet  # under Elections Guide 2018
+        /category/electionsguide2018/president/: President  # under Elections Guide 2018
+        /category/electionsguide2018/referenda/: Referenda  # under Elections Guide 2018
+        /category/electionsguide2018/senators/: Senators  # under Elections Guide 2018
+        # Small categories left out: Artist Spotlight (20), In Retrospect (18), Things We Enjoyed ... (18), Off The Record (13), Listicle (10), Swift Musings (8), Bibliowhat (7), Playlists (7), Highlander Journal (6), Live Event (6), Festivals (5), On the Radar (5), Radar Sessions (5), Under the Radar (5), Cytherial Factor (3), In Defense (3), The Weekly Dossier (3), Year in Review (3), Ladies vs. Gentlemen (2), Anime (2), Esports (2), Piece of Me (1), Quiz (1), Radar Rankings (1)
+      excluded:
+        /category/radar/: Radar is the arts and entertainment desk. Covers its subsections.
+        /category/april-fools/: April Fools satire, not news.
+        /category/opinions/: Collected separately by the opinion desk. Covers 12 subsections.
+        /category/features/: Features, lifestyle and magazine sections are out of scope. Covers 38 subsections.
+        /category/sports/: Sports desk is out of scope. Covers 17 subsections.
+        /category/radar/moviereviews/: Arts and culture desk is out of scope.
+        /category/opinions/editorials/: Collected separately by the opinion desk.
+        /category/radar/musicreviews/: Arts and culture desk is out of scope.
+        /category/radar/tv-reviews/: Multimedia, audio, comics and games are not written news.
+        /category/comics/: Multimedia, audio, comics and games are not written news.
+        /category/opinions/rperspectives/: Collected separately by the opinion desk.
+        /category/multimedia/: Multimedia, audio, comics and games are not written news.
+        /category/radar/video-game-reviews/: Multimedia, audio, comics and games are not written news.
+        /category/news/highlander-newsroom-multimedia/: Multimedia, audio, comics and games are not written news.
+        /category/opinions/letter-to-the-editor/: Collected separately by the opinion desk.
+        /category/podcast/: Multimedia, audio, comics and games are not written news.
+        /category/radar/building-culture/: Arts and culture desk is out of scope.
+        /category/radar/the-book-nook/: Arts and culture desk is out of scope.
+        /category/radar/fashion/: Features, lifestyle and magazine sections are out of scope.
+        /category/radar/theatre/: Arts and culture desk is out of scope.
+        /category/radar/album-review/: Arts and culture desk is out of scope.
+        /category/comic/: Multimedia, audio, comics and games are not written news.
+        /category/radar/reading-film-101/: Arts and culture desk is out of scope.
+        /category/advertise/: Newsroom pages, advertising and corrections are not news reporting.
+        /category/lifestyle/: Features, lifestyle and magazine sections are out of scope. Covers 2 subsections.
+        /category/radar/film-review/: Arts and culture desk is out of scope.
+        /category/dear-features/: Features, lifestyle and magazine sections are out of scope.
+        /category/electionsguide2018/endorsement/: Collected separately by the opinion desk.
+        /category/radar/fashion-guide-radar/: Features, lifestyle and magazine sections are out of scope.
+        /category/radar/game-review/: Multimedia, audio, comics and games are not written news.
   ucsantacruz:
     archive: https://guides.library.ucsc.edu/ucsc-campus-history/articles
     name: City on a Hill Press
@@ -417,6 +570,50 @@ papers:
         - as a columnist
         - this column
         - guest op-ed
+    # News desk, proposed by the scout on December 19, 2026 from the
+    # category list. Review it before running the pilot.
+    # News index: oldest story 2000-10.
+    # About 1,520 requests for 2016 to 2026 and 1,954 more for 2010 to 2015.
+    # Category IDs for a later API route: {7: News, 23: Science, 8441: News in Brief, 7499: Israel-Palestine Conflict}
+    news:
+      pilot:
+        - /2012/12/06/medical-school-researchers-find-new-processes-for-cancer-cell-movement/
+        - /2019/12/01/school-medicine-initiates-new-phage-therapy-study/
+        - /2026/11/30/stop-the-us-war-machine-students-protest-alleged-ucsd-investment-in-military-technology/
+      sections:
+        /category/news/: News
+        /category/science/: Science
+        /category/news-in-brief/: News in Brief
+        /category/news/israel-palestine-conflict/: Israel-Palestine Conflict  # under News
+      excluded:
+        /category/media/: Print edition files, not article pages. Covers 3 subsections.
+        /category/uncategorized/: Uncategorized posts carry no desk label.
+        /category/opinion/: Collected separately by the opinion desk.
+        /category/arts/: Arts and culture desk is out of scope. Covers 1 subsection.
+        /category/sports/: Sports desk is out of scope.
+        /category/features/: Features, lifestyle and magazine sections are out of scope.
+        /category/featured/: Homepage layout and promotion tags, not a desk.
+        /category/lifestyle/: Features, lifestyle and magazine sections are out of scope.
+        /category/placement/sub-1/: Homepage layout and promotion tags, not a desk.
+        /category/placement/headline/: Homepage layout and promotion tags, not a desk.
+        /category/films-tv/: Multimedia, audio, comics and games are not written news.
+        /category/editorials/: Collected separately by the opinion desk.
+        /category/placement/sub-2/: Homepage layout and promotion tags, not a desk.
+        /category/latest/: Homepage layout and promotion tags, not a desk.
+        /category/placement/column/: Collected separately by the opinion desk.
+        /category/op-ed/: Collected separately by the opinion desk.
+        /category/legacy-comics/: Multimedia, audio, comics and games are not written news.
+        /category/photo-essays/: Multimedia, audio, comics and games are not written news.
+        /category/media/24-to-25-papers/: Print edition files, not article pages.
+        /category/media/25-to-26-papers/: Print edition files, not article pages.
+        /category/media/2026-2027-newspapers/: Print edition files, not article pages.
+        /category/lifestyle-tries/: Features, lifestyle and magazine sections are out of scope.
+        /category/comics/: Multimedia, audio, comics and games are not written news.
+        /category/editors-picks/: Homepage layout and promotion tags, not a desk.
+        /category/op-ed/community-statements/: Collected separately by the opinion desk.
+        /category/letter-from-the-editor/: Collected separately by the opinion desk.
+        /category/showcase/: Homepage layout and promotion tags, not a desk.
+        /category/letters-to-the-editor/: Collected separately by the opinion desk.
   uoregon:
     archive: https://oregonnews.uoregon.edu/lccn/2004260239/
     sitemap: /wp-sitemap.xml
@@ -462,3 +659,43 @@ papers:
       /category/30-column/: 30 Column
       /category/texan-en-espanol/opinion-texan-en-espanol/: Opinión
     archive: https://guides.lib.utexas.edu/dailytexan/search
+    # News desk, proposed by the scout on December 19, 2026 from the
+    # site menu. Review it before running the pilot.
+    # News index: 1,483 pages, oldest story 2001-09.
+    # About 10,465 requests for 2016 to 2026 and 8,814 more for 2010 to 2015.
+    news:
+      pilot:
+        - /2010/03/22/iranian-celebration-nowruz-welcomes-new-year-to-austin/
+        - /2017/04/21/less-than-half-of-2016-17-housing-applicants-currently-live-on-campus/
+        - /2026/12/10/university-appoints-permanent-college-of-liberal-arts-dean/
+      sections:
+        /category/news/: News
+        /category/news/campus/: Campus
+        /category/news/city/: City
+        /category/news/crime/: Crime
+        /category/science-and-technology/: Research
+        /category/news/state/: State
+        /category/news/system/: System  # under News
+        /category/news/university/: University
+        /category/data/: Data
+      excluded:
+        /category/texan-en-espanol/: Spanish-language desk and translations of English stories. They would skew the English local-name measure. Covers 6 subsections.
+        /category/projects/: Long-form multimedia projects, not routine news.
+        /category/multimedia/shorts/: Short videos under Multimedia, not written news.
+        /category/multimedia/special-projects/: Multimedia special projects, not routine news.
+        /category/obituaries/: Obituaries are routine notices, left out by choice.
+        /category/sports/: Sports desk is out of scope. Covers 9 subsections.
+        /category/life-n-arts/: Arts and culture desk is out of scope. Covers 6 subsections.
+        /category/opinion/: Collected separately by the opinion desk.
+        /category/opinion/editorials/: Collected separately by the opinion desk.
+        /category/opinion/columns/: Collected separately by the opinion desk.
+        /category/opinion/viewpoints/: Collected separately by the opinion desk.
+        /category/dt-mag/: Print edition files, not article pages.
+        /category/multimedia/photo/: Multimedia, audio, comics and games are not written news. Covers 1 subsection.
+        /category/multimedia/podcasts/: Multimedia, audio, comics and games are not written news.
+        /category/video/: Multimedia, audio, comics and games are not written news.
+        /category/multimedia/comics/: Multimedia, audio, comics and games are not written news.
+        /category/texan-en-espanol/opinion-texan-en-espanol/: Collected separately by the opinion desk.
+        /category/texan-en-espanol/multimedia-en-espanol/: Multimedia, audio, comics and games are not written news.
+        /category/classifieds/: Newsroom pages, advertising and corrections are not news reporting.
+        /category/30-column/: Collected separately by the opinion desk.
