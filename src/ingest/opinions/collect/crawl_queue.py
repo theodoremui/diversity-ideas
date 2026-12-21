@@ -63,6 +63,7 @@ from .wordpress_api import (
 
 PERIODS = ("early", "middle", "recent")
 TRIES = 4
+LISTING_TITLE = "listing title"
 
 
 def pilot_version(site):
@@ -74,6 +75,11 @@ def pilot_version(site):
         del fields["archive_search"]
     if not fields["archive_months"]:
         del fields["archive_months"]
+    # Opinion pilots predate desks. Keep their evidence valid.
+    if fields["desk"] == "opinion":
+        del fields["desk"]
+    if not fields["excluded"]:
+        del fields["excluded"]
     return PILOT_VERSION + "-" + digest(json.dumps(fields, sort_keys=True))[:16]
 
 
@@ -157,16 +163,21 @@ def gate(store, site):
     gaps = [r["detail"] or r["result"] for r in rows if r["result"] != "passed"]
     if gaps:
         return "pilot gap: " + ", ".join(sorted(set(gaps)))
-    if len({r["genre"] for r in rows if r["genre"]}) < 2:
+    # Every news article has the genre news. Opinion needs two formats.
+    if site.desk == "opinion" and len({r["genre"] for r in rows if r["genre"]}) < 2:
         return "pilot needs a second genre"
     return "passed"
 
 
 def seed(store, site, start, end, incremental=False):
+    # Searches, indexes and supplements below find opinion pieces in
+    # uncategorized archives. A news desk uses only its section listings.
+    opinion = site.desk == "opinion"
     with store.change():
         if site.access == "inventory":
             return
-        guardian.seed_openings(store, site, start)
+        if opinion:
+            guardian.seed_openings(store, site, start)
         for idx, (path, section) in enumerate(site.sections.items()):
             first = path
             if site.key == "upenn" and path in PENN_LONG_SECTIONS:
@@ -234,7 +245,7 @@ def seed(store, site, start, end, incremental=False):
                     priority=2,
                     refresh=incremental,
                 )
-        if site.key == "ucsantacruz" and site.access == "full":
+        if opinion and site.key == "ucsantacruz" and site.access == "full":
             for phrase in MIGRATED_PHRASES:
                 store.enqueue(
                     site,
@@ -253,7 +264,7 @@ def seed(store, site, start, end, incremental=False):
                 priority=2,
                 refresh=incremental,
             )
-        if site.key in dated.KINDS and site.access == "full":
+        if opinion and site.key in dated.KINDS and site.access == "full":
             for year in years(start, end):
                 for month in dated.periods(site, year):
                     store.enqueue(
@@ -293,7 +304,8 @@ def seed(store, site, start, end, incremental=False):
 
 def legacy_recovery(store, site, start, end, blocked=""):
     """Try unmatched URLs only after independent discovery and migration matching."""
-    records = store.db.execute(
+    # The legacy extracts hold opinion articles only.
+    records = [] if site.desk != "opinion" else store.db.execute(
         """SELECT l.file,l.url,l.alias FROM legacy l WHERE l.school=?
         AND year BETWEEN ? AND ? AND NOT EXISTS
         (SELECT 1 FROM urls u WHERE u.school=l.school AND u.alias=l.alias AND
@@ -480,9 +492,12 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
             )
             return "done"
         if row["kind"] == "article":
-            edition = aggie_edition(site, page)
-            mixed = penn_opinion_edition(site, page)
-            columns = mixed or penn_columns(site, page) or texan_opinions(site, page)
+            opinion = site.desk == "opinion"
+            edition = opinion and aggie_edition(site, page)
+            mixed = opinion and penn_opinion_edition(site, page)
+            columns = opinion and (
+                mixed or penn_columns(site, page) or texan_opinions(site, page)
+            )
             if edition or columns:
                 if row["article_id"]:
                     raise ParseError("article now redirects to a column index")
@@ -515,8 +530,11 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
                     (site.key, row["url"]),
                 ).fetchone()
             a = (
-                guardian.letter(store, site, row, page, retrieved)
-                or print_sections.from_print(store, site, row, page, retrieved)
+                (opinion and guardian.letter(store, site, row, page, retrieved))
+                or (
+                    opinion
+                    and print_sections.from_print(store, site, row, page, retrieved)
+                )
                 or extract(
                     site,
                     page,
@@ -535,7 +553,7 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
                 (site.key, row["url"]),
             )
             merge_sections(site, a, (r[0] for r in labels))
-            if enqueue_supplement(store, site, row, page, a):
+            if opinion and enqueue_supplement(store, site, row, page, a):
                 return "done"
             status = store.save_article(a, row["url"])
             if (
@@ -650,6 +668,12 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
                         sort_keys=True,
                     ),
                 )
+            if link.title and link.kind == "article" and site.desk != "opinion":
+                # The missing-article test compares the listed headlines of
+                # captured and unfetched articles. Keep the latest listing.
+                store.note(
+                    site.key, LISTING_TITLE, site.url(link.href, page.url), link.title
+                )
             if link.published:
                 db.execute(
                     "INSERT OR REPLACE INTO listing_dates VALUES (?,?,?,?)",
@@ -746,6 +770,13 @@ def process_page(store, site, row, page, start, end, *, since="", retrieved=None
         return "done"
 
 
+PENN_NEWSLETTER_REASON = "Daily Penn email newsletter, not an article"
+PENN_NEWSLETTER_NOTE = (
+    "A Daily Penn newsletter redirected to Mailchimp or loaded without article "
+    "text. Newsletter-only material remains unverified."
+)
+
+
 def problem(store, site, row, exc, now, page=None):
     network = isinstance(exc, FetchError)
     attempt = row["attempts"] + 1
@@ -768,14 +799,10 @@ def problem(store, site, row, exc, now, page=None):
     status = (
         "excluded" if isinstance(exc, Excluded) else "queued" if retry else "failed"
     )
-    newsletter = (
-        not row["article_id"]
-        and network
-        and penn_newsletter(site, row, code, redirects)
-    )
+    newsletter = not row["article_id"] and penn_newsletter(site, row, code, redirects)
     if newsletter:
         status = "excluded"
-        error = "off-site Voices of Penn newsletter"
+        error = PENN_NEWSLETTER_REASON
     next_at = now + backoff(attempt, exc.wait) if retry else 0
     if row["article_id"] and not retry:
         status = "accepted"  # Preserve the validated version if a refresh fails.
@@ -805,7 +832,7 @@ def problem(store, site, row, exc, now, page=None):
                 site.key,
                 "archive gap",
                 row["url"],
-                "A Voices of Penn newsletter redirected off site. Newsletter-only material remains unverified.",
+                PENN_NEWSLETTER_NOTE,
             )
     return status
 
@@ -889,32 +916,36 @@ async def run_site(
     store, client, site, *, start=FIRST, end=LAST, pilot=False, limit=None, since=""
 ):
     count = 0
-    recovered = pilot
-    checked = pilot
-    supplemented = pilot
+    # Legacy recovery, month checks and supplements are opinion-only.
+    news = site.desk != "opinion"
+    recovered = pilot or news
+    checked = pilot or news
+    supplemented = pilot or news
     recent = []
     totals = Counter()
     while limit is None or count < limit:
         where = "school=? AND status='queued'" + (" AND priority=-1" if pilot else "")
         row = None
+        # Untried pages go before retries, so one page that keeps failing
+        # cannot use up the pause limit before the rest get a turn.
         # Interleave the Sun's older articles with its recent section queue
         # so migration errors surface before the whole search has finished.
         if not pilot and site.key == "cornell" and count % 3 == 2:
             row = store.db.execute(
                 f"""SELECT * FROM urls WHERE {where} AND priority=14
-                    AND next_at<=? ORDER BY id LIMIT 1""",
+                    AND next_at<=? ORDER BY attempts>0,id LIMIT 1""",
                 (site.key, client.clock()),
             ).fetchone()
         if not pilot and not row and count % (3 if site.key == "cornell" else 4):
             row = store.db.execute(
                 f"""SELECT * FROM urls WHERE {where} AND priority IN (10,11)
-                  AND next_at<=? ORDER BY priority,id LIMIT 1""",
+                  AND next_at<=? ORDER BY attempts>0,priority,id LIMIT 1""",
                 (site.key, client.clock()),
             ).fetchone()
         if not row:
             row = store.db.execute(
                 f"""SELECT * FROM urls WHERE {where} AND next_at<=?
-                    ORDER BY priority,id LIMIT 1""",
+                    ORDER BY attempts>0,priority,id LIMIT 1""",
                 (site.key, client.clock()),
             ).fetchone()
         if not row:
@@ -986,30 +1017,40 @@ async def run(
 ):
     space(store.root, temporary=len(schools) * MAX_PAGE)
     pilot = action == "pilot"
-    wider = False
-    if action == "resume":
-        start, end = int(store.get("start", FIRST)), int(store.get("end", LAST))
-        since = store.get("since", "")
-    else:
-        if action == "collect":
-            wider = start < int(store.get("start", FIRST)) or end > int(
-                store.get("end", LAST)
+    # Each paper keeps its own year range, so collectors for different papers
+    # in one folder cannot overwrite each other's. Archives made before this
+    # change fall back to the folder-wide range.
+    spans = {}
+    for key in schools:
+        saved = json.loads(store.get(f"range:{key}", "null") or "null") or [
+            int(store.get("start", FIRST)),
+            int(store.get("end", LAST)),
+            store.get("since", ""),
+        ]
+        if action == "resume":
+            spans[key] = (int(saved[0]), int(saved[1]), saved[2], False)
+        else:
+            wider = action == "collect" and (
+                start < int(saved[0]) or end > int(saved[1])
             )
-        since = f"{start}-01-01" if wider else f"{end}-10-01" if incremental else ""
-    years(start, end)
+            since = (
+                f"{start}-01-01" if wider else f"{end}-10-01" if incremental else ""
+            )
+            spans[key] = (start, end, since, wider)
+        years(*spans[key][:2])
     if not pilot:
         for key in schools:
             if gate(store, SITES[key]) == "pilot required":
                 raise RuntimeError(f"{key} needs a pilot before collection")
         with store.change():
-            store.set("start", start)
-            store.set("end", end)
-            store.set("since", since)
+            for key, (first, last, since, _) in spans.items():
+                store.set(f"range:{key}", json.dumps([first, last, since]))
             if action == "collect" or not store.get("schools"):
                 store.set("schools", json.dumps(schools))
     runnable = []
     for key in schools:
         site = SITES[key]
+        start, end, since, wider = spans[key]
         if pilot:
             prepare_pilot(store, site, retry)
             if site.access != "full":
@@ -1057,11 +1098,11 @@ async def run(
                     store,
                     client,
                     site,
-                    start=start,
-                    end=end,
+                    start=spans[site.key][0],
+                    end=spans[site.key][1],
                     pilot=pilot,
                     limit=limit,
-                    since=since,
+                    since=spans[site.key][2],
                 )
             )
             for site in runnable
@@ -1075,9 +1116,9 @@ async def run(
     if (
         not pilot
         and set(schools) == set(SITES)
-        and since == f"{LAST}-10-01"
-        and start == FIRST
-        and end == LAST
+        and all(
+            span[:3] == (FIRST, LAST, f"{LAST}-10-01") for span in spans.values()
+        )
         and not store.db.execute(
             "SELECT 1 FROM urls WHERE status IN ('queued','working') LIMIT 1"
         ).fetchone()

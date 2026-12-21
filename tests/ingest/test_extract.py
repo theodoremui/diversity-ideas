@@ -1918,6 +1918,28 @@ def test_guardian_credit_and_contact_are_separate_from_prose():
     assert not ordinary["authors"] and ordinary["body"].startswith("By planting")
 
 
+def test_guardian_contact_variants_from_migrated_pages():
+    site = SITES["ucsd"]
+    cases = {
+        "Readers can contact Alex Lee at[email protected].": ["Alex Lee"],
+        "Readers can contact Alex Lee at [email protected]..": ["Alex Lee"],
+        "Readers can contact Alex Lee-Ford at ucsd.edu.": ["Alex Lee-Ford"],
+        "Readers can contact Alex Lee at": ["Alex Lee"],
+        "Readers can contact Alex Lee at [email protected] and Sam Doe at [email protected].": [
+            "Alex Lee",
+            "Sam Doe",
+        ],
+    }
+    for notice, names in cases.items():
+        out = extract(site, article("ucsd", contents=CONTENT + f"<p>{notice}</p>", author=""))
+        assert out["authors"] == names, notice
+        assert out["paragraphs"] == [START, END] and out["publisher_notes"] == [notice]
+    # An ordinary sentence that starts the same way stays in the article.
+    loose = "Readers can contact the council at its office for more details."
+    out = extract(site, article("ucsd", contents=CONTENT + f"<p>{loose}</p>", author=""))
+    assert not out["authors"] and out["paragraphs"][-1] == loose
+
+
 def test_only_unique_standalone_riverside_argument_headings_survive():
     quote = "Can we really say we support the garden if we refuse to help?"
 

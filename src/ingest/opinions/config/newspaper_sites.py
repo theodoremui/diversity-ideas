@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 
 import yaml
 
-from .. import FIRST, LAST
+from .. import DESKS, FIRST, LAST
 
 CONFIG = Path(__file__).with_name("newspapers.yaml")
 CONFIG_HASH = sha256(CONFIG.read_bytes()).hexdigest()
@@ -65,6 +65,10 @@ class Site:
     archive: str = ""
     month_checks_from: str = ""
     delay: float = 3
+    # The opinion desk is the default. A news desk keeps its own sections,
+    # pilot articles and the paths it deliberately leaves out, with reasons.
+    desk: str = "opinion"
+    excluded: dict[str, str] = field(default_factory=dict)
 
     @property
     def base(self):
@@ -164,10 +168,58 @@ class Site:
         return path
 
 
-def load_sites() -> dict[str, Site]:
-    data = yaml.safe_load(CONFIG.read_bytes())
+# Settings that describe how the opinion section was found. A news desk
+# starts without them and lists its own sections and pilot articles.
+OPINION_ONLY = (
+    "sections",
+    "pilot",
+    "api_categories",
+    "editorial_index",
+    "archive_search",
+    "archive_months",
+    "rendered_batch",
+    "sitemap",
+    "month_checks_from",
+)
+NEWS_FIELDS = {"sections", "pilot", "excluded"}
+
+
+def desk_settings(key, props, desk):
+    """Return a paper's settings for one desk, or None if it has no such desk."""
+    props = dict(props)
+    news = props.pop("news", None)
+    if desk == "opinion":
+        return props
+    if not news:
+        return None
+    if not isinstance(news, dict) or set(news) - NEWS_FIELDS:
+        raise ValueError(f"Invalid news settings for {key}")
+    sections = news.get("sections")
+    excluded = news.get("excluded") or {}
+    if (
+        not isinstance(sections, dict)
+        or not sections
+        or not isinstance(excluded, dict)
+        or set(sections) & set(excluded)
+        or not all(isinstance(v, str) and v for v in excluded.values())
+    ):
+        raise ValueError(f"Invalid news sections for {key}")
+    for name in OPINION_ONLY:
+        props.pop(name, None)
+    props.update(news, desk="news")
+    return props
+
+
+def load_sites(desk: str = "opinion", config: Path = CONFIG) -> dict[str, Site]:
+    """Load one desk's papers. The scout passes a draft file to check it."""
+    if desk not in DESKS:
+        raise ValueError(f"Unknown desk {desk}")
+    data = yaml.safe_load(config.read_bytes())
     sites = {}
-    for key, props in data["papers"].items():
+    for key, paper in data["papers"].items():
+        props = desk_settings(key, paper, desk)
+        if props is None:
+            continue
         attrs = {**data["layouts"][props["layout"]], **props}
         attrs["pilot"] = tuple(attrs.get("pilot", []))
         site = Site(key=key, **attrs)
@@ -214,6 +266,20 @@ def api_url(site, index):
 
 
 SITES = load_sites()
+ACTIVE = ["opinion"]
+
+
+def select_desk(desk: str) -> dict[str, Site]:
+    """Swap the shared site table in place so every module sees one desk."""
+    sites = load_sites(desk)
+    SITES.clear()
+    SITES.update(sites)
+    ACTIVE[0] = desk
+    return SITES
+
+
+def active_desk() -> str:
+    return ACTIVE[0]
 
 
 def years(start=FIRST, end=LAST):

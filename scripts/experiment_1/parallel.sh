@@ -7,7 +7,7 @@
 #SBATCH --mem=384G
 #SBATCH --gres=gpu:4
 #SBATCH --time=2-12:00:00
-#SBATCH --output=data/archive/experiment_1/logs/%x-%j.log
+#SBATCH --output=data/corpus/experiment_1/logs/%x-%j.log
 set -euo pipefail
 cd "${SLURM_SUBMIT_DIR:?Submit from the repository root}"
 source scripts/experiment_1/env.sh

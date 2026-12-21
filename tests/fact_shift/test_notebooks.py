@@ -9,12 +9,12 @@ import pandas as pd
 import pytest
 from nbclient import NotebookClient
 
-from src.fact_shift import runtime
+from src.fact_shift.runs import run_provenance as runtime
 
 ROOT = Path(__file__).resolve().parents[2]
 BOOKS = sorted((ROOT / runtime.TUTORIAL).glob("0*.ipynb"))
 GUARD = """
-from src.fact_shift import models
+from src.fact_shift.runs import model_calls as models
 def offline(*args, **kwargs):
     raise AssertionError('Unexpected access outside the practice substitute')
 models.LocalModel.generate = offline
@@ -137,7 +137,7 @@ def test_directory_reuse(tmp_path):
 
 
 def test_changed_copy_stops_before_selecting_held_out_arguments(tmp_path):
-    from src.fact_shift.cases import freeze_cases
+    from src.fact_shift.sampling.fictional_cases import freeze_cases
 
     files = ["events.parquet", "source_manifest.parquet"]
     for name in files:

@@ -1,6 +1,6 @@
 import pytest
 
-from src.fact_shift.measure import distance
+from src.fact_shift.analysis.checkpoint_counts import distance
 
 
 @pytest.mark.parametrize(
@@ -32,7 +32,7 @@ def test_bad_inputs(first, second):
 
 
 def test_signed_comparisons(tiny_panel):
-    from src.fact_shift.measure import effects, gaps, match_rows, rates
+    from src.fact_shift.analysis.checkpoint_counts import effects, gaps, match_rows, rates
 
     rows = match_rows(*tiny_panel)
     table = rates(rows)
@@ -64,7 +64,7 @@ def test_rebuild_from_disk_without_text(tiny_panel, tmp_path):
 
     import pandas as pd
 
-    from src.fact_shift.measure import rebuild
+    from src.fact_shift.analysis.checkpoint_counts import rebuild
 
     cases, plan, drafts, labels = tiny_panel
     (tmp_path / "cases.json").write_text(json.dumps(cases))

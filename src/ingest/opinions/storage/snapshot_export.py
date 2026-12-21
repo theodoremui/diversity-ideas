@@ -25,7 +25,7 @@ from ..quality.integrity_checks import (
     integrity,
 )
 from ..quality.coverage_reports import write_reports
-from ..config.newspaper_sites import CONFIG, CONFIG_HASH, SITES
+from ..config.newspaper_sites import CONFIG, CONFIG_HASH, SITES, active_desk
 from .progress_store import Store, checksum, digest, space, stamp, unpack
 
 S = pa.string()
@@ -111,6 +111,16 @@ TABLES = {
     "failures": URL_QUERY
     + " WHERE status='failed' OR (status='accepted' AND reason!='') ORDER BY school,url",
     "pending": URL_QUERY + " WHERE status IN ('queued','working') ORDER BY school,url",
+    # Every article URL that is not yet captured, with its listing headline
+    # where the desk records one, its listing date and the reason.
+    "unfetched": """SELECT u.school AS institution,u.url,u.status,u.reason,
+       u.code AS http_status,u.section,u.attempts,u.discovered,u.retrieved,
+       (SELECT min(published) FROM listing_dates d WHERE d.school=u.school AND d.url=u.url)
+         AS listing_date,
+       (SELECT detail FROM notes n WHERE n.school=u.school AND n.url=u.url
+         AND n.category='listing title') AS listing_title
+       FROM urls u WHERE u.kind='article' AND u.status IN ('failed','queued','working')
+       ORDER BY u.school,u.url""",
     "discoveries": "SELECT * FROM discoveries ORDER BY school,parent,url,section,original",
     "listing_dates": "SELECT * FROM listing_dates ORDER BY school,url,parent",
     "events": "SELECT * FROM events ORDER BY timestamp,school,url,rowid",
@@ -427,6 +437,7 @@ def materialize(store, stage):
             dict(r) for r in store.db.execute("SELECT * FROM sources ORDER BY file")
         ],
         "private": True,
+        **({"desk": active_desk()} if active_desk() != "opinion" else {}),
     }
 
 

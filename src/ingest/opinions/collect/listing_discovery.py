@@ -36,6 +36,8 @@ class Link:
     exclusion: str = ""
     search_clock: str = ""
     headline_hash: str = ""
+    # The headline as the listing shows it. Only the news desk stores it.
+    title: str = ""
 
 
 @dataclass
@@ -242,6 +244,7 @@ def listing(site: Site, page: Page, series: str, index: int, label: str):
             section,
             published=published,
             exclusion=exclusion,
+            title=text(node),
         )
     result.links = list(seen.values())
     result.inspected = len(seen)
@@ -968,21 +971,35 @@ def penn_grid_intro(soup, site, paragraphs):
     )
 
 
+# The Daily Pennsylvanian lists its email newsletters (Daybreak, the earlier
+# "newsletter", and Voices of Penn) as dated article URLs that redirect to
+# Mailchimp or load without article text.
+PENN_NEWSLETTER_PATH = (
+    r"/article/\d{4}/\d{2}/(?:daily-penn-(?:daybreak|newsletter|voices-of-penn)"
+    r"|voices-of-penn)-[a-z]+-\d{1,2}(?:-\d{4})?/?"
+)
+PENN_NEWSLETTER_TARGETS = (
+    r"https://us2\.campaign-archive\.com/\?u=[a-f0-9]{25}&id=[a-f0-9]{10}",
+    r"https://mailchi\.mp/thedp/[a-z0-9-]+",
+    r"https://us2\.admin\.mailchimp\.com/campaigns/[\w/-]+\?id=\d+",
+)
+
+
 def penn_newsletter(site, row, code, redirects):
     """Recognize the publisher's dated newsletter route without following it."""
-    return bool(
+    if not (
         site.key == "upenn"
         and row["kind"] == "article"
-        and code in {301, 302, 303, 307, 308}
+        and re.fullmatch(PENN_NEWSLETTER_PATH, urlsplit(row["url"]).path)
+    ):
+        return False
+    if not redirects:
+        # The page loads on the site but holds no article text.
+        return code == 200
+    return (
+        code in {301, 302, 303, 307, 308}
         and len(redirects) == 1
-        and re.fullmatch(
-            r"/article/\d{4}/\d{2}/daily-penn-voices-of-penn-[a-z]+-\d{1,2}/?",
-            urlsplit(row["url"]).path,
-        )
-        and re.fullmatch(
-            r"https://us2\.campaign-archive\.com/\?u=[a-f0-9]{25}&id=[a-f0-9]{10}",
-            redirects[0],
-        )
+        and any(re.fullmatch(target, redirects[0]) for target in PENN_NEWSLETTER_TARGETS)
     )
 
 

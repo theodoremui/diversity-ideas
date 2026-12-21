@@ -1,10 +1,10 @@
 import pandas as pd
 import pytest
 
-from src.fact_shift.models import WRITERS, LocalModel
-from src.fact_shift.requests import INSTRUCTION, SUPPORT, schedule
-from src.fact_shift.tuition import answer_key, briefs, group_results, key
-from src.fact_shift.votes import judge_panel
+from src.fact_shift.runs.model_calls import WRITERS, LocalModel
+from src.fact_shift.sampling.request_schedule import INSTRUCTION, SUPPORT, schedule
+from src.fact_shift.sampling.tuition_companion import answer_key, briefs, group_results, key
+from src.fact_shift.labeling.reader_votes import judge_panel
 
 
 def test_twelve_savings():

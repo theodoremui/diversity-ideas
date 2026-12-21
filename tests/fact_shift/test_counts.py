@@ -1,6 +1,6 @@
 import pytest
 
-from src.fact_shift.measure import effects, match_rows, rates
+from src.fact_shift.analysis.checkpoint_counts import effects, match_rows, rates
 
 
 def test_one_count_per_attempt(tiny_panel):

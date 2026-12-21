@@ -9,7 +9,7 @@ from collections import Counter
 
 import pyarrow.parquet as pq
 
-from .. import PROJECT
+from .. import LEGACY, PROJECT
 from ..parsing.article_extraction import (
     NON_TEXT,
     Excluded,
@@ -223,7 +223,7 @@ def recover_historical(store, schools, *, project=PROJECT, fetch=True):
         site = SITES[key]
         suffix = "opinions" if key in {"swarthmore", "ucdavis"} else "opinion"
         filename = f"{key}-{suffix}.parquet"
-        path = project / "data" / filename
+        path = project / LEGACY / filename
         source = store.db.execute(
             "SELECT * FROM sources WHERE file=? AND error=''", (path.name,)
         ).fetchone()

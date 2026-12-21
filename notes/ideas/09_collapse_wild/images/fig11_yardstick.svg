@@ -1,47 +1,53 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1210 448" width="1210" height="448" font-family="Helvetica, Arial, sans-serif" role="img"><title>Converting a change into an implied share of AI use</title><desc>Real columns are rewritten in three assistance modes and planted at known rates; the measured drop per mode gives three calibration lines that convert an observed change into an implied share of each kind of use.</desc><defs><marker id="a9ca3af" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9ca3af"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="30.0" y="38.0" font-size="20" text-anchor="start" font-weight="bold" fill="#1f2937">Planted columns turn a measured change into an implied share of AI use</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1210 470" width="1210" height="470" font-family="Helvetica, Arial, sans-serif" role="img"><title>A calibrated share of content-generating use</title><desc>Real columns are rewritten in realistic modes of use and planted at known rates; the drop in novelty per mode gives calibration lines, and under stated assumptions a content-generating line turns an observed change into a calibrated share of content-generating use.</desc><defs><marker id="a9ca3af" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9ca3af"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="30.0" y="38.0" font-size="20" text-anchor="start" font-weight="bold" fill="#1f2937">Rewritten columns turn a change in novelty into a calibrated share of use</text>
 <text x="30.0" y="62.0" font-size="14" text-anchor="start" font-weight="normal" fill="#6b7280">Illustrative slopes</text>
 <rect x="30.0" y="185.0" width="150.0" height="64.0" rx="8" fill="#e5e7eb" stroke="#4b5563" stroke-width="1.5"/>
 <text x="105.0" y="211.0" font-size="15" text-anchor="middle" font-weight="bold" fill="#4b5563">Real columns</text>
 <text x="105.0" y="230.3" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">before 2022</text>
-<rect x="240.0" y="93.0" width="200.0" height="60.0" rx="8" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5"/>
-<text x="340.0" y="117.0" font-size="15" text-anchor="middle" font-weight="bold" fill="#b91c1c">Generate</text>
-<text x="340.0" y="136.3" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">from a brief</text>
-<polyline points="182.0,217.0 210.0,217.0 210.0,123.0 238.0,123.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round" marker-end="url(#a9ca3af)"/>
-<polyline points="442.0,123.0 480.0,123.0 480.0,217.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round"/>
-<rect x="240.0" y="187.0" width="200.0" height="60.0" rx="8" fill="#ffedd5" stroke="#c2410c" stroke-width="1.5"/>
-<text x="340.0" y="211.0" font-size="15" text-anchor="middle" font-weight="bold" fill="#c2410c">Draft</text>
-<text x="340.0" y="230.3" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">from writer's notes</text>
-<polyline points="182.0,217.0 210.0,217.0 210.0,217.0 238.0,217.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round" marker-end="url(#a9ca3af)"/>
-<polyline points="442.0,217.0 480.0,217.0 480.0,217.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round"/>
-<rect x="240.0" y="281.0" width="200.0" height="60.0" rx="8" fill="#d1fae5" stroke="#047857" stroke-width="1.5"/>
-<text x="340.0" y="305.0" font-size="15" text-anchor="middle" font-weight="bold" fill="#047857">Polish</text>
-<text x="340.0" y="324.3" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">writer's own draft</text>
-<polyline points="182.0,217.0 210.0,217.0 210.0,311.0 238.0,311.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round" marker-end="url(#a9ca3af)"/>
-<polyline points="442.0,311.0 480.0,311.0 480.0,217.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round"/>
+<rect x="240.0" y="75.0" width="200.0" height="60.0" rx="8" fill="#ffedd5" stroke="#c2410c" stroke-width="1.5"/>
+<text x="340.0" y="99.0" font-size="15" text-anchor="middle" font-weight="bold" fill="#c2410c">Notes + record</text>
+<text x="340.0" y="118.3" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">search results added</text>
+<polyline points="182.0,217.0 210.0,217.0 210.0,105.0 238.0,105.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round" marker-end="url(#a9ca3af)"/>
+<polyline points="442.0,105.0 480.0,105.0 480.0,217.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round"/>
+<rect x="240.0" y="150.0" width="200.0" height="60.0" rx="8" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5"/>
+<text x="340.0" y="174.0" font-size="15" text-anchor="middle" font-weight="bold" fill="#b91c1c">Notes alone</text>
+<text x="340.0" y="193.3" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">from the writer's notes</text>
+<polyline points="182.0,217.0 210.0,217.0 210.0,180.0 238.0,180.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round" marker-end="url(#a9ca3af)"/>
+<polyline points="442.0,180.0 480.0,180.0 480.0,217.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round"/>
+<rect x="240.0" y="225.0" width="200.0" height="60.0" rx="8" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.5"/>
+<text x="340.0" y="249.0" font-size="15" text-anchor="middle" font-weight="bold" fill="#6d28d9">Partial</text>
+<text x="340.0" y="268.3" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">one or two paragraphs</text>
+<polyline points="182.0,217.0 210.0,217.0 210.0,255.0 238.0,255.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round" marker-end="url(#a9ca3af)"/>
+<polyline points="442.0,255.0 480.0,255.0 480.0,217.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round"/>
+<rect x="240.0" y="300.0" width="200.0" height="60.0" rx="8" fill="#d1fae5" stroke="#047857" stroke-width="1.5"/>
+<text x="340.0" y="324.0" font-size="15" text-anchor="middle" font-weight="bold" fill="#047857">Polish</text>
+<text x="340.0" y="343.3" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">four strengths</text>
+<polyline points="182.0,217.0 210.0,217.0 210.0,330.0 238.0,330.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round" marker-end="url(#a9ca3af)"/>
+<polyline points="442.0,330.0 480.0,330.0 480.0,217.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round"/>
 <polyline points="480.0,217.0 684.0,217.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round" marker-end="url(#a9ca3af)"/>
 <text x="540.0" y="188.0" font-size="13" text-anchor="middle" font-weight="normal" fill="#6b7280">plant at</text>
 <text x="540.0" y="205.0" font-size="13" text-anchor="middle" font-weight="normal" fill="#6b7280">10, 30, 100%</text>
 <line x1="690.0" y1="350.0" x2="1090.0" y2="350.0" stroke="#4b5563" stroke-width="1.5"/>
 <line x1="690.0" y1="350.0" x2="690.0" y2="110.0" stroke="#4b5563" stroke-width="1.5"/>
-<text x="890.0" y="392.0" font-size="14" text-anchor="middle" font-weight="normal" fill="#4b5563">share of columns written with AI</text>
-<text x="668.0" y="300.0" font-size="14" text-anchor="middle" font-weight="normal" fill="#4b5563" transform="rotate(-90 668 300)">drop in local specificity</text>
+<text x="890.0" y="392.0" font-size="14" text-anchor="middle" font-weight="normal" fill="#4b5563">share of columns with content-generating help</text>
+<text x="668.0" y="300.0" font-size="14" text-anchor="middle" font-weight="normal" fill="#4b5563" transform="rotate(-90 668 300)">drop in novelty</text>
 <line x1="690.0" y1="350.0" x2="690.0" y2="356.0" stroke="#4b5563" stroke-width="1.5"/>
 <text x="690.0" y="372.0" font-size="13" text-anchor="middle" font-weight="normal" fill="#6b7280">0%</text>
 <line x1="890.0" y1="350.0" x2="890.0" y2="356.0" stroke="#4b5563" stroke-width="1.5"/>
 <text x="890.0" y="372.0" font-size="13" text-anchor="middle" font-weight="normal" fill="#6b7280">50%</text>
 <line x1="1090.0" y1="350.0" x2="1090.0" y2="356.0" stroke="#4b5563" stroke-width="1.5"/>
 <text x="1090.0" y="372.0" font-size="13" text-anchor="middle" font-weight="normal" fill="#6b7280">100%</text>
-<line x1="690.0" y1="350.0" x2="1090.0" y2="130.0" stroke="#b91c1c" stroke-width="3"/>
-<text x="1102.0" y="135.0" font-size="15" text-anchor="start" font-weight="bold" fill="#b91c1c">generate</text>
-<line x1="799.1" y1="290.0" x2="799.1" y2="350.0" stroke="#b91c1c" stroke-width="1.5" stroke-dasharray="3 3"/>
-<circle cx="799.1" cy="290.0" r="5" fill="#b91c1c"/>
-<line x1="690.0" y1="350.0" x2="1090.0" y2="230.0" stroke="#c2410c" stroke-width="3"/>
-<text x="1102.0" y="235.0" font-size="15" text-anchor="start" font-weight="bold" fill="#c2410c">draft</text>
-<line x1="890.0" y1="290.0" x2="890.0" y2="350.0" stroke="#c2410c" stroke-width="1.5" stroke-dasharray="3 3"/>
-<circle cx="890.0" cy="290.0" r="5" fill="#c2410c"/>
+<line x1="690.0" y1="350.0" x2="1090.0" y2="130.0" stroke="#c2410c" stroke-width="3"/>
+<text x="1102.0" y="135.0" font-size="15" text-anchor="start" font-weight="bold" fill="#c2410c">search</text>
+<line x1="690.0" y1="350.0" x2="1090.0" y2="190.0" stroke="#b91c1c" stroke-width="3"/>
+<text x="1102.0" y="195.0" font-size="15" text-anchor="start" font-weight="bold" fill="#b91c1c">notes</text>
+<line x1="690.0" y1="350.0" x2="1090.0" y2="270.0" stroke="#6d28d9" stroke-width="3"/>
+<text x="1102.0" y="275.0" font-size="15" text-anchor="start" font-weight="bold" fill="#6d28d9">partial</text>
 <line x1="690.0" y1="350.0" x2="1090.0" y2="330.0" stroke="#047857" stroke-width="3"/>
 <text x="1102.0" y="335.0" font-size="15" text-anchor="start" font-weight="bold" fill="#047857">polish</text>
+<line x1="799.1" y1="290.0" x2="799.1" y2="350.0" stroke="#b91c1c" stroke-width="1.5" stroke-dasharray="3 3"/>
+<circle cx="799.1" cy="290.0" r="6" fill="#b91c1c"/>
+<text x="799.1" y="372.0" font-size="13" text-anchor="middle" font-weight="bold" fill="#b91c1c">calibrated share</text>
 <line x1="690.0" y1="290.0" x2="1090.0" y2="290.0" stroke="#1f2937" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="1090.0" y="310.0" font-size="13" text-anchor="end" font-weight="bold" fill="#1f2937">observed change</text>
-<text x="30.0" y="412.0" font-size="14" text-anchor="start" font-weight="normal" fill="#6b7280">Read across from the observed change to the share of each kind of use that would explain it.</text>
-<text x="30.0" y="432.0" font-size="14" text-anchor="start" font-weight="normal" fill="#6b7280">Polish alone cannot produce a large drop, so a large drop rules it out as the main channel.</text></svg>
+<text x="1090.0" y="280.0" font-size="13" text-anchor="end" font-weight="bold" fill="#1f2937">observed change</text>
+<text x="30.0" y="432.0" font-size="14" text-anchor="start" font-weight="normal" fill="#6b7280">Under the stated assumptions, a content-generating line converts the observed change into a share of columns; a null uses the shallowest.</text>
+<text x="30.0" y="452.0" font-size="14" text-anchor="start" font-weight="normal" fill="#6b7280">Frontier models may remove or add more than the local ones, so the share is called calibrated, not a bound.</text></svg>

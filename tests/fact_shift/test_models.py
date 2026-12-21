@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from src.fact_shift import models
+from src.fact_shift.runs import model_calls as models
 
 
 def example_reply(*args):

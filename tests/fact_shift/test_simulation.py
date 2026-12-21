@@ -4,9 +4,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.fact_shift.measure import match_rows
-from src.fact_shift.pilot import decision, screening_yield
-from src.fact_shift.simulation import (
+from src.fact_shift.analysis.checkpoint_counts import match_rows
+from src.fact_shift.analysis.pilot_decision import decision, screening_yield
+from src.fact_shift.analysis.design_simulation import (
     _pair_counts,
     pilot_simulation,
     profiles,
@@ -104,7 +104,7 @@ def test_pilot_limits_and_explicit_signoff():
 
 @pytest.mark.parametrize("some_insertions", [True, False])
 def test_throughput_budgets_full_insertion_pairs(tmp_path, some_insertions):
-    from src.fact_shift.pilot import throughput
+    from src.fact_shift.analysis.pilot_decision import throughput
 
     for name, calls, seconds in [
         ("drafts", 4, 1),
@@ -126,7 +126,7 @@ def test_throughput_budgets_full_insertion_pairs(tmp_path, some_insertions):
 
 
 def test_insertions_affect_pilot_limits(tmp_path):
-    from src.fact_shift.pilot import calibration_limits
+    from src.fact_shift.analysis.pilot_decision import calibration_limits
 
     frame = pd.DataFrame(
         [

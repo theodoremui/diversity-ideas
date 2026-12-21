@@ -1,7 +1,7 @@
 # Campus opinion archive
 
 Run from the repository root. All private output lives in the ignored directory
-`data/archive/opinions_2010_2026/`. The collector leaves the original Parquets, LFS
+`data/corpus/opinions_2010_2026/`. The collector leaves the original Parquets, LFS
 pointers and Experiment 1 in place. It uses direct HTTP, deterministic parsers
 and local tools. No API key, paid service or model is needed.
 Keep the files private. Check `publisher_notices` in the snapshot manifest
@@ -51,6 +51,39 @@ uv run python -m src.ingest.opinions backup "/Volumes/Your Drive"
 * In January 2027 run `uv run python -m src.ingest.opinions collect --start 2010 --end 2026 --incremental`, then validate and back up again. This revisits listings with an October overlap and follows undated listings to the end. A newer publisher modification timestamp triggers a conditional refresh when validators are available. No scheduled job runs automatically.
 * `validate` freezes a consistent SQLite copy and publishes an immutable checksummed snapshot under `snapshots/`. The `current` link changes only after readback and reconciliation. `articles/<school>/<year>.parquet` contains accepted text. Filter `extraction_status` and inspect `review_flags` before analysis. Missing date components are null. `publisher_notes` stores recognized credits and publication notices separately from body text and word counts. Private `metadata/` includes the manifest, URL dispositions, provenance, duplicates, baseline matches, pending work and audit. Open `reports/coverage.html` locally. Store only aggregates in Git.
 * Temporary downloads are capped at 5 GiB. Collection pauses before the free-space reserve falls below 10 GiB. `backup` requires a separate mounted volume. It copies and verifies the complete current snapshot, including the frozen progress database. To restore, verify the snapshot with `uv run python -m src.ingest.opinions verify PATH_TO_SNAPSHOT`, copy its `progress.sqlite` into a new private root, then use `--root PATH resume` and validate again. Leave backup snapshots unchanged.
+
+## News sections
+
+The same code collects a paper's news section as a comparison group. Add
+`--desk news` before the command. News output goes to its own private root,
+`data/corpus/news_2010_2026/`, and never into the opinion archive.
+
+```sh
+uv run python -m src.ingest.opinions --desk news --root data/corpus/news_2010_2026 pilot --school cornell
+uv run python -m src.ingest.opinions --desk news --root data/corpus/news_2010_2026 collect --school cornell --start 2016 --end 2026
+uv run python -m src.ingest.opinions --desk news --root data/corpus/news_2010_2026 status
+uv run python -m src.ingest.opinions --desk news --root data/corpus/news_2010_2026 validate
+```
+
+* A paper has a news desk only if its entry in `newspapers.yaml` has a `news`
+  block. The block lists the news `sections`, three `pilot` articles and the
+  `excluded` paths with the reason for each. Everything else, including the
+  delay, robots rules and access holds, comes from the paper's own entry.
+* News uses only the section listings. The opinion desk's archive searches,
+  editorial indexes, legacy files, month checks and supplements are skipped.
+* Every news article has the genre `news`. `section` is the desk, `subsection`
+  is the most specific news section the publisher assigned, and
+  `section_labels` keeps every publisher label, including labels from other
+  desks, so the analysis can filter later. Paragraph rules, `publisher_notes`
+  and duplicate rules are the same as for opinion.
+* News listings record each story's headline in the private `notes` table.
+  `metadata/unfetched.parquet` lists every article URL that is not captured,
+  with its listing headline, listing date, status and reason. The aggregate
+  `reports/extraction_methods.csv` gives the share of articles for each
+  extraction rule by year.
+* The root remembers its desk. A news command refuses a root that already
+  holds opinion results, and an opinion command refuses a news root.
+  Inventory, recovery, catalog and Wayback commands are opinion only.
 
 ## Recovery
 

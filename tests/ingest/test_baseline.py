@@ -149,8 +149,8 @@ def test_support_requires_calendar_agreement_and_article_address():
 def test_first_of_month_inventory_retains_all_raw_days_and_tracks_file_revisions(
     tmp_path,
 ):
-    source = tmp_path / "data/princeton-opinion.parquet"
-    source.parent.mkdir()
+    source = tmp_path / "data/legacy_2023/opinion/princeton-opinion.parquet"
+    source.parent.mkdir(parents=True)
     base = {
         "year": 2018,
         "month": 3,

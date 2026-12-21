@@ -10,7 +10,7 @@ From the repository root, replace `your_sunetid` below. Connect to Stanford’s 
 export SUNET=your_sunetid
 export HOST="$SUNET@haic.stanford.edu"
 uv run --frozen --group dev python -m scripts.experiment_1.package
-scp data/archive/experiment_1/haic-private.tar.gz "$HOST:/hai/scratch/$SUNET/"
+scp data/corpus/experiment_1/haic-private.tar.gz "$HOST:/hai/scratch/$SUNET/"
 ssh "$HOST"
 ```
 
@@ -94,17 +94,17 @@ Watch for **Primary tables are ready** in the job log. At that point you can rea
 
 ## 4. Keep the results
 
-The full pilot is in `/hai/scratch/$USER/e1-haic/data/archive/experiment_1/pilot-01/`. Keep this folder intact, including `calls/` for restarts. Logs are in `$E1_LOGS`.
+The full pilot is in `/hai/scratch/$USER/e1-haic/data/corpus/experiment_1/pilot-01/`. Keep this folder intact, including `calls/` for restarts. Logs are in `$E1_LOGS`.
 
 To save a private copy of the main results, run this **on your Mac** from the repository root. The model weights stay on HAIC.
 
 ```bash
 export SUNET=your_sunetid
-RUN="$SUNET@haic.stanford.edu:/hai/scratch/$SUNET/e1-haic/data/archive/experiment_1/pilot-01"
+RUN="$SUNET@haic.stanford.edu:/hai/scratch/$SUNET/e1-haic/data/corpus/experiment_1/pilot-01"
 umask 077
-mkdir -p data/archive/experiment_1/haic-results
+mkdir -p data/corpus/experiment_1/haic-results
 scp -r "$RUN/notebooks" "$RUN/report.md" "$RUN/results.parquet" "$RUN/effects.parquet" \
-  "$RUN/images" data/archive/experiment_1/haic-results/
+  "$RUN/images" data/corpus/experiment_1/haic-results/
 ```
 
 For the pilot decision, 64-event study and separate notebook 07, see [next steps in the README](README.md#pilot--0106).

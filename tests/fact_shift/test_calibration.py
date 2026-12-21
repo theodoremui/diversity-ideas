@@ -5,10 +5,10 @@ import json
 import pandas as pd
 import pytest
 
-from src.fact_shift.calibration import calibrate, error_table, template_pairs
-from src.fact_shift.expansion import group_claims
-from src.fact_shift.models import LocalModel
-from src.fact_shift.votes import judge_panel
+from src.fact_shift.labeling.assertion_calibration import calibrate, error_table, template_pairs
+from src.fact_shift.labeling.claim_expansion import group_claims
+from src.fact_shift.runs.model_calls import LocalModel
+from src.fact_shift.labeling.reader_votes import judge_panel
 
 
 @pytest.fixture
@@ -119,7 +119,7 @@ def test_blind_expansion_merges_paraphrases_and_excludes_denial(case):
 
 
 def test_clean_insertion_needs_all_three_real_readers(case):
-    from src.fact_shift.calibration import insertion_checks
+    from src.fact_shift.labeling.assertion_calibration import insertion_checks
 
     docs = pd.DataFrame([dict(attempt_id="d", event_id="one", text="A sentence.", status="complete")])
     plan = docs[["attempt_id", "event_id"]].assign(

@@ -13,7 +13,11 @@ import nbformat
 import pytest
 
 from scripts.experiment_1 import package, parallel
-from src.fact_shift import cluster, models, preflight, runtime, sources
+from src.fact_shift.runs import cluster_runner as cluster
+from src.fact_shift.runs import model_calls as models
+from src.fact_shift.runs import preflight_checks as preflight
+from src.fact_shift.runs import run_provenance as runtime
+from src.fact_shift.sampling import article_screening as sources
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -59,7 +63,7 @@ def test_bundle_includes_only_expected_material(tmp_path):
             assert script.mode == 0o700
             subprocess.run(["bash", "-n"], input=archive.extractfile(script).read(), check=True)
     extras = set(package.members(True)) - set(package.members(False))
-    assert extras == {Path(f"data/{name}.parquet") for name in sources.NAMES} and len(extras) == 9
+    assert extras == {sources.LEGACY / f"{name}.parquet" for name in sources.NAMES} and len(extras) == 9
 
 
 def test_reject_pointer_and_strip_private_notebook_outputs(tmp_path, monkeypatch):
@@ -204,8 +208,8 @@ def test_submit_forwards_account_resources_and_walltime_without_submitting(tmp_p
     # Provide an isolated checkout and a stand-in that prints each argument on its own line.
     scripts = tmp_path / "scripts"
     scripts.symlink_to(ROOT / "scripts")
-    (tmp_path / runtime.PACKAGE).mkdir(parents=True)
-    (tmp_path / runtime.PACKAGE / "runtime.py").touch()
+    (tmp_path / runtime.PACKAGE / "runs").mkdir(parents=True)
+    (tmp_path / runtime.PACKAGE / "runs/run_provenance.py").touch()
     (tmp_path / "uv.lock").touch()
     standin = tmp_path / "sbatch"
     standin.write_text('#!/bin/bash\nprintf "%s\\n" "$@"\n')

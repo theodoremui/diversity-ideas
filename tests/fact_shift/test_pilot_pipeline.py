@@ -13,22 +13,20 @@ import pandas as pd
 import pytest
 
 from scripts.experiment_1 import parallel
-from src.fact_shift import (
-    calibration,
-    cases,
-    expansion,
-    inference,
-    measure,
-    models,
-    pilot,
-    report,
-    requests,
-    runtime,
-    simulation,
-    sources,
-    verification,
-    votes,
-)
+from src.fact_shift.labeling import assertion_calibration as calibration
+from src.fact_shift.sampling import fictional_cases as cases
+from src.fact_shift.labeling import claim_expansion as expansion
+from src.fact_shift.analysis import event_intervals as inference
+from src.fact_shift.analysis import checkpoint_counts as measure
+from src.fact_shift.runs import model_calls as models
+from src.fact_shift.analysis import pilot_decision as pilot
+from src.fact_shift.analysis import panel_report as report
+from src.fact_shift.sampling import request_schedule as requests
+from src.fact_shift.runs import run_provenance as runtime
+from src.fact_shift.analysis import design_simulation as simulation
+from src.fact_shift.sampling import article_screening as sources
+from src.fact_shift.release import run_audit as verification
+from src.fact_shift.labeling import reader_votes as votes
 
 SEED = 2027
 TARGET = "Some applicants lack a seat."
@@ -229,7 +227,7 @@ def synthetic_pilot(monkeypatch, tmp_path):
     monkeypatch.setattr(sources, "FIXTURES", tmp_path)
     Path("november_2022.csv").write_text("url,record_url,published,evidence\n")
     monkeypatch.setattr(sources, "NAMES", tuple(f"campus{i}-opinion" for i in range(9)))
-    Path("data").mkdir()
+    Path("data/legacy_2023/opinion").mkdir(parents=True)
     for i, name in enumerate(sources.NAMES):
         articles = [
             dict(
@@ -242,7 +240,7 @@ def synthetic_pilot(monkeypatch, tmp_path):
             )
             for j in range(101 + 8 * i, 109 + 8 * i)
         ]
-        pd.DataFrame(articles).to_parquet(f"data/{name}.parquet", index=False)
+        pd.DataFrame(articles).to_parquet(f"data/legacy_2023/opinion/{name}.parquet", index=False)
     return runtime.start("pilot", runtime.BASE / "test-only", SEED)
 
 

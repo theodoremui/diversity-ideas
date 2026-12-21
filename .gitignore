@@ -133,11 +133,14 @@ models/
 .DS_Store
 .DS_Store/
 
-data/archive/
-data/archive/*
+data/corpus/
+data/corpus/*
 data/data/
 data/data/*
 
 # Derived per-article features (kept local, never committed)
 data/derived/
 data/
+
+# Personal Claude Code notes
+CLAUDE.local.md

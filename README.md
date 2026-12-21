@@ -7,7 +7,7 @@ In this project, we use web scraping and natural language processing to measure 
 
 ## Research documentation
 
-The proposal under active development, [proposal 09, Knowledge Collapse in the Wild](notes/ideas/09_collapse_wild/09_collapse_wild.md), is in [notes/ideas](notes/ideas/README.md) with its companion proposal and supporting records. Earlier proposals and notes are in [notes/archive](notes/archive/README.md). Archive coverage reports and research plans are in [docs](docs/README.md).
+The proposal under active development, [proposal 09, Knowledge Collapse in the Wild](notes/ideas/09_collapse_wild/09_proposal.md), is in [notes/ideas](notes/ideas/README.md) with its companion proposal and supporting records. Earlier proposals and notes are in [notes/archive](notes/archive/README.md). Archive coverage reports and research plans are in [docs](docs/README.md).
 
 ## Opinion archive, 2010–2026
 

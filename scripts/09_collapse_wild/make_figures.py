@@ -4,8 +4,8 @@ Usage (from the repository root):
     python scripts/09_collapse_wild/make_figures.py
 
 Writes notes/ideas/09_collapse_wild/images/*.svg. Every figure is a schematic
-except fig08, which plots format counts (share of columns ending with an author
-bio) from the archive audit log. No figure shows a local-specificity score for
+except fig09, which plots format counts (share of columns ending with an author
+bio) from the archive audit log. No figure shows a grounding or novelty score for
 text published after November 2022.
 
 The script checks its own layout: it warns when a line of text is wider than
@@ -171,32 +171,32 @@ def title(f, s, sub=None):
 # =====================================================================
 def fig01_overview():
     f = Fig('fig01_overview', 1120, 330, 'The study in one picture',
-            'Four boxes from left to right: the shock, two routes to loss, what is measured, and how the effect is identified.')
+            'Four boxes from left to right: the shock, two routes to loss and a route that hides them, the two measures, and the three studies.')
     title(f, 'The study in one picture')
-    specs = [('The shock', ['ChatGPT free to all', 'from Nov 30, 2022;', 'campus licenses', 'from Aug 2023'], C['ai'], C['ail']),
-             ('Two routes to loss', ['A: writing drifts to', 'the common center', 'B: less effort, thinner', 'shared knowledge'], C['bad'], C['badl']),
-             ('What we measure', ['share of sentences with', 'a campus-specific name,', "only in the writer's", 'own text'], C['loc'], C['locl']),
-             ('How we identify it', ['opinion vs news,', 'same writers over time,', 'staggered licenses'], C['op'], C['opl'])]
+    specs = [('The shock', ['ChatGPT free to all', 'from Nov 30, 2022;', 'search the default in', 'free tools by 2025'], C['ai'], C['ail']),
+             ('Routes to loss', ['A: drafting drift', 'B: knowledge thinning', 'retrieval can hide', 'both from counts'], C['bad'], C['badl']),
+             ('Two measures', ['grounding: mentions', 'the published record', 'novelty: adds what', 'the record lacks'], C['loc'], C['locl']),
+             ('Three studies', ['1: the measure', 'against people', '2: AI drafting on', 'real columns', '3: a field test'], C['op'], C['opl'])]
     x = 30
     for i, (h, lines, col, fill) in enumerate(specs):
         f.box(x, 85, 235, 160, lines, fill, col, size=15, head=h, head_color=col)
         if i < 3:
             f.arrow([(x + 238, 165), (x + 277, 165)], C['line'])
         x += 280
-    f.text(560, 285, 'Did local knowledge in student opinion writing decline after generative AI arrived,',
+    f.text(560, 285, 'Does student opinion writing keep adding to what the campus paper has published once AI can draft and search,',
            15, 'middle', fill=C['muted'])
-    f.text(560, 307, 'by how much, for which writers, and through which kind of AI use?', 15, 'middle', fill=C['muted'])
+    f.text(560, 307, 'or only restate it? We test the measure against people, what models do to real columns, and the field.', 15, 'middle', fill=C['muted'])
     f.save()
 
 
 # =====================================================================
 def fig05_local_specificity():
-    f = Fig('fig05_local_specificity', 980, 450, 'What local specificity measures',
+    f = Fig('fig05_local_specificity', 980, 450, 'What grounding measures',
             'A student column with two of five sentences naming campus-specific things scores 0.40; a generic rewrite scores 0.00.')
-    title(f, 'Local specificity: the share of sentences with a campus-specific reference',
+    title(f, 'Grounding: the share of sentences with a campus-specific reference',
           'Illustrative sentences, not archive text')
     L, T = C['loc'], C['ink']
-    left = [[('The ', T, 0), ('counseling center', L, 1), (' wait list hit three weeks.', T, 0)],
+    left = [[('The ', T, 0), ('Cornell Health', L, 1), (' wait list hit three weeks.', T, 0)],
             [('Mental health matters for every student.', T, 0)],
             [('Dean Ruiz', L, 1), (' promised two new counselors by spring.', T, 0)],
             [('Other schools have already solved this.', T, 0)],
@@ -220,17 +220,17 @@ def fig05_local_specificity():
                 f.warn.append(f'sentence too wide: {w:.0f}')
         f.text(x0 + 20, 365, 'Score: ' + score, 16, weight='bold', fill=L if local else C['muted'])
     f.add(f'<circle cx="38" cy="415" r="5" fill="{L}"/>')
-    f.text(52, 420, 'Sentence with a local reference. A name counts as local if it recurs in that campus\'s', 14, fill=C['muted'])
-    f.text(52, 440, "news that year and is rare at other campuses. Bios, taglines and repeated blocks are removed first.", 14, fill=C['muted'])
+    f.text(52, 420, 'Sentence with a local reference. A name counts as local if it recurs in the campus\'s news in the', 14, fill=C['muted'])
+    f.text(52, 440, "three years around it and is rare at other campuses. Bios, taglines and repeated blocks are removed first.", 14, fill=C['muted'])
     f.save()
 
 
 # =====================================================================
 def fig02_mechanisms():
-    f = Fig('fig02_mechanisms', 1000, 470, 'Two mechanisms of knowledge collapse',
-            'Left: a bell curve whose rare tails are pulled toward the center. Right: a four-step feedback loop in which AI answers reduce effort, columns, and shared knowledge.')
-    for x0, h, sub in [(20, 'A. Drift toward the common center', 'Peterson 2024'),
-                       (520, 'B. Effort substitution', 'Acemoglu, Kong and Ozdaglar 2026')]:
+    f = Fig('fig02_mechanisms', 1000, 470, 'Two kinds of loss',
+            'Left: a bell curve whose rare tails are pulled toward the center, for drafting drift. Right: a four-step loop for knowledge thinning, in which AI answers reduce effort and learning, contributions thin and the shared stock shrinks.')
+    for x0, h, sub in [(20, 'A. Drafting drift', 'Padmakumar and He 2024; Agarwal et al. 2025'),
+                       (520, 'B. Knowledge thinning', 'Peterson 2024; Acemoglu, Kong and Ozdaglar 2026')]:
         f.rect(x0, 20, 460, 430, C['panel'], C['grid'])
         f.text(x0 + 20, 52, h, 18, weight='bold')
         f.text(x0 + 20, 74, sub, 14, fill=C['muted'])
@@ -245,17 +245,17 @@ def fig02_mechanisms():
     f.path(poly(lambda x: x >= 355), C['locl'], 0, head=False, fill=C['locl'])
     f.path('M' + ' L'.join(f'{x:.1f},{y:.1f}' for x, y in pts), C['news'], 2.5, head=False)
     f.line(55, base, 445, base, C['line'], 1.5)
-    f.text(cx, base - peak - 12, 'common, general content', 14, 'middle', fill=C['news'])
+    f.text(cx, base - peak - 12, 'typical, general content', 14, 'middle', fill=C['news'])
     f.text(100, base + 22, 'rare, local', 14, 'middle', 'bold', C['loc'])
     f.text(400, base + 22, 'rare, local', 14, 'middle', 'bold', C['loc'])
     f.arrow([(160, base + 17), (210, base + 17)], C['ai'], 2.5)
     f.arrow([(340, base + 17), (290, base + 17)], C['ai'], 2.5)
-    f.text(cx, base + 62, 'model help pulls writing toward the center', 14, 'middle', fill=C['ai'])
-    f.text(40, 428, 'Signature: same writers, same output, less local detail', 14, weight='bold')
+    f.text(cx, base + 62, 'model help pulls the text toward the typical', 14, 'middle', fill=C['ai'])
+    f.text(40, 428, 'Signature: columns change, spoken quotes do not', 14, weight='bold')
     # loop
     nodes = {'top': (750, 140, ['AI gives tailored', 'answers']),
-             'right': (880, 245, ['Less personal', 'effort']),
-             'bottom': (750, 350, ['Fewer, thinner', 'columns']),
+             'right': (880, 245, ['Less effort,', 'less learning']),
+             'bottom': (750, 350, ['Thinner', 'contributions']),
              'left': (620, 245, ['Smaller shared', 'knowledge stock'])}
     for k, (x, y, lines) in nodes.items():
         col, fill = (C['ai'], C['ail']) if k == 'top' else (C['bad'], C['badl'])
@@ -266,40 +266,62 @@ def fig02_mechanisms():
     f.path('M620,216 Q620,140 662,140', C['line'], 2)
     f.text(750, 240, 'each cohort', 13, 'middle', fill=C['muted'])
     f.text(750, 258, 'inherits less', 13, 'middle', fill=C['muted'])
-    f.text(540, 428, 'Signature: fewer pieces, guest-writer gap, weaker cohorts', 14, weight='bold')
+    f.text(540, 428, "Signature (Peterson's form): spoken quotes thin too", 14, weight='bold')
     f.save()
 
 
 # =====================================================================
 def fig03_predictions():
-    rows = [('T1', 'Opinion falls relative to news after spring 2023', 'AB', 'Design 1'),
-            ('T2', 'Same writers become less local, output steady', 'A', 'Design 2'),
-            ('T3', 'Bigger drop and fewer pieces from guest writers', 'B', 'Subgroups'),
-            ('T4', 'Writers who start after 2023 begin less local', 'B', 'Cohorts'),
-            ('T5', 'Smaller drop where papers pool more news', 'B', 'Heterogeneity'),
-            ('T6', 'Bigger drop where models know the campus well', 'B', 'Model probe'),
-            ('T7', 'Campus references fall more than lived experience', 'B', 'Two outcomes'),
-            ('T8', 'Weaker after AI bans, stronger after licenses', 'B', 'Design 3')]
-    f = Fig('fig03_predictions', 960, 540, 'Pre-registered predictions and the mechanism behind each',
-            'A table of predictions T1 to T8 with dots marking whether each comes from drift (A), effort substitution (B), or both.')
-    title(f, 'Pre-registered predictions and the mechanism behind each')
-    xa, xb, xt = 600, 700, 770
+    rows = [('B1', 'Novelty agrees with people in all three gate arms', '', 'Study 1, gate'),
+            ('C1', 'Search results crowd out the writer, grounding kept', 'R', 'Study 2'),
+            ('C2', 'Notes drafting, partial adoption lower net novelty', 'A', 'Study 2'),
+            ('C3', 'Polish keeps both counts within 10 percent', '', 'Study 2'),
+            ('C4', 'Novelty tracks human claim survival best', '', 'Study 2'),
+            ('T1a', 'Grounding falls in opinion vs news (less search)', 'Ab', 'Study 3, co-primary'),
+            ('T1b', 'Novelty falls in opinion vs news (less search)', 'Ab', 'Study 3, co-primary'),
+            ('T2', 'Novelty yield falls further once search is the default', 'R', 'Secondary'),
+            ('T3', 'The same writers add less', 'AB', 'Description'),
+            ('T4', 'Occasional writers lose more than regulars', 'AB', 'Description'),
+            ('T5', 'Newcomers start lower than earlier newcomers', 'AB', 'Secondary'),
+            ('T6', "Students' spoken quotes thin vs faculty quotes", 'b', 'Secondary'),
+            ('T7', 'Campuses harder to tell apart, names masked', 'Ab', 'Secondary'),
+            ('E1', 'Corroborated institutional content holds up better', 'R', 'Exploratory'),
+            ('E2', 'Smaller declines where papers pool more', 'B', 'Descriptive'),
+            ('E3', 'Larger declines where models know the campus', 'B', 'Exploratory'),
+            ('E4', 'Weaker after AI bans, stronger after licenses', 'ab', 'Exploratory'),
+            ('E5', 'Newcomers add less when their record holds less', 'B', 'Exploratory'),
+            ('E6', "Less of opinion's new content is corroborated later", '', 'Exploratory')]
+    f = Fig('fig03_predictions', 1080, 1010, 'Predictions and the route behind each',
+            'A table of the benchmark gate B1, the controlled-study checks C1 to C4, predictions T1a to T7 and E1 to E6, with filled dots where drafting drift (A), knowledge thinning (B) or retrieval predicts the result and hollow dots where it does so only in part.')
+    title(f, 'Predictions and the route behind each')
+    xa, xb, xr, xt = 600, 700, 800, 860
     f.text(xa, 92, 'Drift (A)', 14, 'middle', 'bold', C['op'])
-    f.text(xb, 92, 'Effort (B)', 14, 'middle', 'bold', C['bad'])
-    f.text(xt, 92, 'Test', 14, weight='bold', fill=C['muted'])
+    f.text(xb, 92, 'Thinning (B)', 14, 'middle', 'bold', C['bad'])
+    f.text(xr, 92, 'Retrieval', 14, 'middle', 'bold', C['ai'])
+    f.text(xt, 92, 'Study and test', 14, weight='bold', fill=C['muted'])
+    group = lambda tid: 0 if tid[0] in 'BC' else (1 if tid[0] == 'T' else 2)
+    prev = 0
     for i, (tid, s, src, test) in enumerate(rows):
-        y = 130 + i * 46
+        g = group(tid)
+        y = 130 + i * 40 + 14 * g
+        if g != prev:
+            f.line(20, y - 31, 1060, y - 31, C['line'], 1.2, '4 4')
+            prev = g
         if i % 2 == 0:
-            f.rect(20, y - 28, 920, 46, C['panel'], 'none', rx=4)
+            f.rect(20, y - 25, 1040, 40, C['panel'], 'none', rx=4)
         f.text(36, y, tid, 15, weight='bold')
-        f.text(82, y, s, 15)
-        if 'A' in src:
-            f.add(f'<circle cx="{xa}" cy="{y - 5}" r="9" fill="{C["op"]}"/>')
-        if 'B' in src:
-            f.add(f'<circle cx="{xb}" cy="{y - 5}" r="9" fill="{C["bad"]}"/>')
+        ww = f.text(82, y, s, 15)
+        if ww > xa - 100:
+            f.warn.append(f'prediction text too wide: {s}')
+        for key, x, col in [('A', xa, C['op']), ('B', xb, C['bad']), ('R', xr, C['ai'])]:
+            if key in src:
+                f.add(f'<circle cx="{x}" cy="{y - 5}" r="9" fill="{col}"/>')
+            elif key.lower() in src:
+                f.add(f'<circle cx="{x}" cy="{y - 5}" r="8" fill="#ffffff" stroke="{col}" stroke-width="2.5"/>')
         f.text(xt, y, test, 15, fill=C['muted'])
-    f.text(30, 500, 'Within-writer drift with steady volume points to A. Falling volume, a guest-writer gap, weaker cohorts', 14, fill=C['muted'])
-    f.text(30, 520, 'and protection from strong news sections point to B. Both can operate at once.', 14, fill=C['muted'])
+    f.text(30, 946, 'Filled dot: predicted. Hollow dot: predicted only in part or only under a condition (Section 2.6). E6 tracks invented content.', 14, fill=C['muted'])
+    f.text(30, 968, 'B1 and C1 to C4 are fixed in the first freeze. T1a and T1b are co-primary (0.025 each); T2, T5, T6 and T7 form a Holm family.', 14, fill=C['muted'])
+    f.text(30, 990, "T3 and T4 are description and E1 to E6 exploratory. T6 tests only Peterson's form of B.", 14, fill=C['muted'])
     f.save()
 
 
@@ -314,66 +336,74 @@ def _glyph(f, x, y, kind):
 
 
 def fig04_accounts():
-    f = Fig('fig04_accounts', 960, 450, 'Three accounts and their signatures',
-            'A grid of expected changes after 2023 under the collapse, polish and selection accounts.')
-    title(f, 'Three accounts, three signatures in the data', 'Expected change after spring 2023')
-    cols = [('Collapse', C['bad'], C['badl']), ('Polish', C['fix'], C['fixl']), ('Selection', C['vio'], C['viol'])]
-    xs = [470, 650, 830]
-    for (h, col, fill), x in zip(cols, xs):
-        f.box(x - 75, 82, 150, 40, [], fill, col, head=h, head_color=col, size=15)
-    rows = [('Local specificity, opinion vs news', ['down', 'flat', 'flat']),
-            ("Same writers' local specificity", ['down', 'flat', 'flat']),
-            ('AI style markers', ['up', 'up', 'dot']),
-            ('Number of columns and writers', ['down', 'flat', 'down'])]
+    f = Fig('fig04_accounts', 1120, 500, 'Five accounts and their signatures',
+            'A grid of expected changes after spring 2023 in grounding, novelty, student quotes, style markers and volume under drafting drift, knowledge thinning, recycling, polish and selection.')
+    title(f, 'Five accounts, five signatures in the data', 'Expected change after spring 2023, relative to the comparison series')
+    cols = [('Drafting', 'drift', C['op'], C['opl']), ('Knowledge', 'thinning', C['bad'], C['badl']),
+            ('Recycling', 'by search', C['ai'], C['ail']), ('Polish', 'style only', C['fix'], C['fixl']),
+            ('Selection', 'who writes', C['vio'], C['viol'])]
+    xs = [520, 640, 760, 880, 1000]
+    for (h, sub, col, fill), x in zip(cols, xs):
+        f.box(x - 56, 80, 112, 56, [sub], fill, col, head=h, head_color=col, size=14)
+    rows = [('Grounding, opinion vs news', ['down', 'dot', 'flat', 'flat', 'dot']),
+            ('Novelty, opinion vs news', ['down', 'dot', 'down', 'flat', 'dot']),
+            ("Students' spoken quotes", ['flat', 'down', 'dot', 'flat', 'dot']),
+            ('AI style markers', ['up', 'dot', 'up', 'up', 'dot']),
+            ('Number of columns and writers', ['dot', 'dot', 'dot', 'flat', 'dot'])]
     for i, (lab, gl) in enumerate(rows):
-        y = 170 + i * 62
+        y = 180 + i * 56
         if i % 2 == 0:
-            f.rect(20, y - 30, 920, 62, C['panel'], 'none', rx=4)
+            f.rect(20, y - 28, 1080, 56, C['panel'], 'none', rx=4)
         f.text(36, y + 5, lab, 15)
         for x, g in zip(xs, gl):
             _glyph(f, x, y, g)
-        if i == 3:
-            f.text(xs[0] + 22, y + 5, 'under B', 13, fill=C['muted'])
-    y = 430
+    f.text(36, 455, 'Recycling also leaves a mark in time: the novelty yield falls further once search becomes the default.', 14, fill=C['muted'])
+    f.text(36, 477, "Thinner quotes are Peterson's learning channel; the effort channel lowers what columns add, as drift does.", 14, fill=C['muted'])
+    f.text(36, 499, 'Selection by exit lowers volume and leaves columns as local; selection by entry raises volume and thins the average column.', 14, fill=C['muted'])
+    y = 539
     _glyph(f, 50, y - 5, 'down'); f.text(80, y, 'falls', 14, fill=C['muted'])
     _glyph(f, 170, y - 5, 'up'); f.text(200, y, 'rises', 14, fill=C['muted'])
     _glyph(f, 300, y - 5, 'flat'); f.text(335, y, 'no change', 14, fill=C['muted'])
     _glyph(f, 460, y - 5, 'dot'); f.text(476, y, 'not diagnostic', 14, fill=C['muted'])
+    f.h = 562
     f.save()
 
 
 # =====================================================================
 def fig06_pipeline():
-    f = Fig('fig06_pipeline', 1160, 380, 'Scoring one column',
-            'A five-step pipeline from column text to local specificity, with a campus news list feeding the locality test and a list-free check.')
-    title(f, 'Scoring one column')
+    f = Fig('fig06_pipeline', 1160, 420, 'Scoring one column',
+            'A pipeline from column text to two scores: grounding, from same-year campus news lists, and novelty, from statements about documented campus entities that are new to the earlier record.')
+    title(f, 'Scoring one column: two outcomes from the same text')
     steps = [('Column text', ['one opinion', 'article'], C['news'], C['newsl']),
              ("Writer's text only", ['drop bios, taglines,', 'repeated blocks'], C['fix'], C['fixl']),
-             ('Find references', ['entities, coreference,', 'noun phrases'], C['op'], C['opl']),
-             ('Is it local?', ['look up the', 'campus-year list'], C['loc'], C['locl']),
-             ('Local specificity', ['share of sentences', 'with a local name'], C['loc'], C['locl'])]
+             ('Match names', ['case-insensitive', 'match to the lists'], C['op'], C['opl']),
+             ('Grounding test', ['on the same-year', 'campus news list?'], C['loc'], C['locl']),
+             ('Grounding', ['mentions the', 'published record'], C['loc'], C['locl'])]
     for i, (h, lines, col, fill) in enumerate(steps):
         x = 30 + i * 226
         f.box(x, 80, 196, 96, lines, fill, col, size=14, head=h, head_color=col)
         if i < 4:
             f.arrow([(x + 198, 128), (x + 224, 128)], C['line'])
-    f.box(640, 248, 230, 96, ['names that recur in its news', 'but are rare elsewhere'], '#ffffff', C['loc'],
-          size=14, head='Same-year campus news', head_color=C['loc'])
-    f.arrow([(735, 246), (735, 180)], C['loc'])
-    f.box(900, 248, 230, 96, ['a local model labels each name:', 'campus, town, state, national'], '#ffffff', C['muted'],
-          size=14, head='List-free check', head_color=C['muted'])
-    f.arrow([(1015, 246), (1015, 180)], C['muted'], dash='5 4', head=False)
-    f.text(1025, 218, 'cross-check', 13, fill=C['muted'])
-    f.text(30, 280, 'Lists are rebuilt every year, so a', 14, fill=C['muted'])
-    f.text(30, 300, 'new president or a renamed building', 14, fill=C['muted'])
-    f.text(30, 320, 'cannot fake a decline.', 14, fill=C['muted'])
+    f.box(708, 236, 196, 140, ['a statement about a', 'documented entity', 'that the earlier', 'record does not', 'already contain'],
+          C['viol'], C['vio'], size=14, head='Novelty test', head_color=C['vio'])
+    f.box(934, 258, 196, 96, ['puts forward what', 'the record lacks'], C['viol'], C['vio'], size=14,
+          head='Novelty', head_color=C['vio'])
+    f.arrow([(580, 178), (580, 306), (706, 306)], C['line'])
+    f.arrow([(906, 306), (932, 306)], C['line'])
+    f.text(30, 236, 'The news lists are rebuilt every year from a', 14, fill=C['muted'])
+    f.text(30, 256, 'fixed number of stories. The earlier record', 14, fill=C['muted'])
+    f.text(30, 276, 'is the 24 months before the piece, with', 14, fill=C['muted'])
+    f.text(30, 296, 'fixed-size and news-only versions too.', 14, fill=C['muted'])
+    f.text(30, 336, 'A model can invent or retrieve new-looking', 14, fill=C['muted'])
+    f.text(30, 356, 'content, so later news must corroborate it', 14, fill=C['muted'])
+    f.text(30, 376, 'before any claim that novelty held.', 14, fill=C['muted'])
     f.save()
 
 
 # =====================================================================
 def fig07_topic_split():
     f = Fig('fig07_topic_split', 980, 340, 'Splitting the change by topic',
-            'A waterfall: total change in local specificity split into a between-topic part and a within-topic part, the primary estimand.')
+            'A waterfall: the total change, which is primary, split into a between-topic part and a within-topic part.')
     title(f, 'Splitting the change: what students write about, and how locally', 'Sizes are arbitrary: the split is what the study estimates')
     x0, x1, x2 = 420, 660, 900
     f.text(30, 115, 'Total change', 16, weight='bold')
@@ -381,13 +411,13 @@ def fig07_topic_split():
     f.text(30, 185, 'Between-topic part', 16, weight='bold', fill=C['news'])
     f.text(30, 205, 'students write about different subjects', 14, fill=C['muted'])
     f.rect(x0, 165, x1 - x0, 30, '#f3f4f6', C['news'], rx=4)
-    f.text(30, 255, 'Within-topic part (primary)', 16, weight='bold', fill=C['loc'])
+    f.text(30, 255, 'Within-topic part', 16, weight='bold', fill=C['loc'])
     f.text(30, 275, 'same subject, written less locally', 14, fill=C['muted'])
     f.rect(x1, 235, x2 - x1, 30, C['locl'], C['loc'], rx=4)
     f.line(x1, 125, x1, 235, C['line'], 1.2, '4 4')
     f.line(x2, 125, x2, 235, C['line'], 1.2, '4 4')
-    f.text(30, 318, 'National shocks such as the 2024 encampments mostly move the between-topic part. Topics come from', 14, fill=C['muted'])
-    f.text(30, 336, 'a model fit on pre-2022 text only.', 14, fill=C['muted'])
+    f.text(30, 318, 'The total change is primary, because the topic clusters are coarse; the within-topic part is reported beside it.', 14, fill=C['muted'])
+    f.text(30, 336, 'Topic centers are fit on name-masked text from before 2022.', 14, fill=C['muted'])
     f.h = 350
     f.save()
 
@@ -398,10 +428,10 @@ def fig09_bio_rates():
     # Share of columns whose last paragraphs read as an author bio (format counts, all years),
     # from data/derived/09_collapse_wild/archive_threats.log, PART 1.
     series = {
-        'Cornell': [None, None, 1.00, 0.83, 0.86, 0.95, 0.99, 0.98, 0.84, 0.43, 0.13],
-        'Penn': [0.58, 0.66, 0.88, 0.78, 0.80, 0.80, 0.96, 0.92, 0.97, 1.00, 0.91],
-        'UT Austin': [0.91, 0.93, 0.94, 0.84, 0.77, 0.90, 0.92, 0.91, 0.92, 0.94, 0.95],
-        'Dartmouth': [0.03, 0.12, 0.11, 0.11, 0.16, 0.15, 0.19, 0.22, 0.25, 0.28, 0.28],
+        'Cornell': [0.89, 0.80, 0.74, 0.90, 0.93, 0.95, 0.99, 0.95, 0.81, 0.43, 0.13],
+        'Penn': [0.71, 0.86, 0.90, 0.78, 0.78, 0.81, 0.95, 0.93, 0.95, 1.00, 0.88],
+        'UT Austin': [0.86, 0.90, 0.91, 0.75, 0.72, 0.81, 0.85, 0.84, 0.81, 0.76, 0.83],
+        'Dartmouth': [0.03, 0.12, 0.11, 0.11, 0.16, 0.15, 0.19, 0.22, 0.25, 0.28, 0.27],
     }
     others = [[0.04, 0.06, 0.09, 0.02, 0.09, 0.07, 0.04, 0.02, 0.01, 0.05, 0.03],
               [0.13, 0.03, 0.05, 0.11, 0.13, 0.11, 0.09, 0.02, 0.01, 0.03, 0.03],
@@ -412,7 +442,7 @@ def fig09_bio_rates():
               [0.04, 0.02, 0.03, 0.00, 0.08, 0.05, 0.02, 0.03, 0.02, 0.04, 0.04]]
     cols = {'Cornell': '#111827', 'Penn': C['vio'], 'UT Austin': C['ai'], 'Dartmouth': C['loc']}
     f = Fig('fig09_bio_rates', 920, 470, 'Share of columns ending with an author bio',
-            'Line chart, 2016 to 2026. Cornell falls from about 0.95 to 0.13 after 2024; Penn and UT Austin stay near 0.9; Dartmouth rises from 0.03 to 0.28; seven other papers stay low.')
+            'Line chart, 2016 to 2026. Cornell falls from about 0.9 to 0.13 after 2024; Penn and UT Austin stay between 0.7 and 1.0; Dartmouth rises from 0.03 to 0.28; seven other papers stay low.')
     title(f, 'Share of columns that end with an author bio', 'Format counts from the archive audit, all years; no outcome scores. Grey: seven other papers (the 2026 rise is UC Santa Cruz).')
     X0, X1, Y0, Y1 = 90, 730, 400, 100
     sx = lambda yr: X0 + (yr - 2016) / 10 * (X1 - X0)
@@ -443,21 +473,22 @@ def fig09_bio_rates():
 # =====================================================================
 def fig08_archive_threats():
     f = Fig('fig08_archive_threats', 1100, 640, 'Two threats from the archive and the steps that handle them',
-            'Two lanes. Threat 1, text the writer did not write, leads to five steps. Threat 2, changes in how the archive was collected, leads to six steps.')
+            'Two lanes. Threat 1, text the writer did not write, leads to five steps. Threat 2, changes in how the archive was collected and what it lost, leads to seven steps.')
     title(f, 'Two threats from the archive, and the steps that handle them')
     lanes = [(80, 'Threat 1', ['Text the writer', 'did not write', '', 'bios, taglines,', 'recommendation boxes'],
               ['Remove paragraphs repeated in 3+ articles (MinHash)',
-               'Tag end-of-column bios (rules, then a classifier)',
+               'Tag end-of-column bios with fixed rules',
                'Score the removed text as a placebo series',
                'Bound the effect by injecting bios into old columns',
                'Flag names first reported after the column date']),
-             (340, 'Threat 2', ['The archive changes', 'over time', '', 'extraction rules,', 'second sources, coverage'],
-              ['One collection pipeline for opinion and news',
+             (340, 'Threat 2', ['The archive changes', 'over time', '', 'extraction rules,', 'coverage, deletions'],
+              ['One pipeline, one audit and pinned snapshots',
                'Treat extractor switches as placebo events',
                'Bridge samples for any second source',
                'Keep campus-months with 80%+ coverage, then weight',
                'Compare captured and missing articles (Lee bounds)',
-               'Reweight genre and length to pre-2022 shares'])]
+               'Report composition; reweight writer status as a check',
+               'Count missing legacy articles by age; thin newer records'])]
     for y0, head, lines, steps in lanes:
         n = len(steps)
         hh = n * 42 - 8
@@ -479,11 +510,11 @@ def fig08_archive_threats():
 # =====================================================================
 def fig10_designs():
     f = Fig('fig10_designs', 1120, 460, 'Three identification designs',
-            'Three panels: opinion versus news around Nov 2022, a slope chart of the same writers before and after, and a timeline of staggered campus licenses.')
+            'Three panels: opinion versus news around Nov 2022, a slope chart of the same writers before and after, and two cohort lines over writers\' first semesters.')
     W = 345
     heads = [('Design 1: opinion vs news', 'same campus, same month', 'Fails if the sections drift apart', 'for reasons unrelated to AI'),
-             ('Design 2: same writers', 'about 110 columnists span the release', 'Fails if writers change for', 'other reasons as they age'),
-             ('Design 3: staggered licenses', 'added effect of institutional adoption', 'Fails if licensing campuses differ', 'in unmeasured ways')]
+             ('Design 2: same writers', 'description only; about 50 continue', 'Fails if writers change for', 'other reasons as they age'),
+             ('Design 3: newcomer cohorts', 'first semester, same career stage', 'Fails if different kinds of students', 'start writing for other reasons')]
     for i, (h, sub, f1, f2) in enumerate(heads):
         x0 = 20 + i * (W + 22)
         f.rect(x0, 20, W, 370, C['panel'], C['grid'])
@@ -504,7 +535,7 @@ def fig10_designs():
     f.text(a, 150, 'opinion', 14, weight='bold', fill=C['op'])
     f.text(a, 280, 'news', 14, weight='bold', fill=C['news'])
     f.text(b - 4, 178, 'estimate', 13, 'end', 'bold', C['ai'])
-    f.text(a, 322, 'local specificity over time', 13, fill=C['muted'])
+    f.text(a, 322, 'grounding or novelty over time', 13, fill=C['muted'])
     # Design 2
     x0 = 20 + W + 22
     l, r = x0 + 90, x0 + 255
@@ -515,34 +546,33 @@ def fig10_designs():
     f.text(r, 320, 'after', 14, 'middle', fill=C['muted'])
     # Design 3
     x0 = 20 + 2 * (W + 22)
-    t0, t1 = x0 + 130, x0 + 325
-    sx = lambda t: t0 + (t - 2022) / 5 * (t1 - t0)
-    rows = [('Michigan', 2023.6), ('UNC', 2024.1), ('UCSD', 2025.45), ('Dartmouth', 2025.92), ('No license yet', None)]
-    for j, (name, d) in enumerate(rows):
-        y = 125 + j * 36
-        f.text(x0 + 18, y + 5, name, 14)
-        f.line(t0, y, t1, y, C['grid'], 6)
-        if d:
-            f.line(sx(d), y, t1, y, C['news'], 6)
-    for yr in range(2022, 2027):
-        f.text(sx(yr), 320, str(yr), 13, 'middle', fill=C['muted'])
-    f.line(sx(2022.92), 105, sx(2022.92), 300, C['muted'], 1.5, '5 4')
-    f.text(sx(2022.92), 100, 'ChatGPT', 13, 'middle', fill=C['muted'])
-    f.text(565, 420, 'A finding supported by all three designs is far harder to dismiss than any one of them.', 15, 'middle', 'bold')
+    sx = lambda k: x0 + 50 + (k - 1) / 3 * 250
+    f.line(x0 + 40, 290, x0 + 320, 290, C['line'], 1.2)
+    f.add(f'<line x1="{x0 + 30}" y1="104" x2="{x0 + 54}" y2="104" stroke="{C["op"]}" stroke-width="3"/>')
+    f.text(x0 + 62, 109, 'started 2016 to 2019', 14, weight='bold', fill=C['op'])
+    f.add(f'<line x1="{x0 + 30}" y1="128" x2="{x0 + 54}" y2="128" stroke="{C["ai"]}" stroke-width="3" stroke-dasharray="6 4"/>')
+    f.text(x0 + 62, 133, 'started 2023 or later', 14, weight='bold', fill=C['ai'])
+    f.path(f'M{sx(1)},215 L{sx(2)},192 L{sx(3)},175 L{sx(4)},162', C['op'], 3, head=False)
+    f.path(f'M{sx(1)},250 L{sx(2)},238 L{sx(3)},229 L{sx(4)},222', C['ai'], 3, dash='6 4', head=False)
+    for k in range(1, 5):
+        f.text(sx(k), 310, str(k), 13, 'middle', fill=C['muted'])
+    f.text(x0 + 185, 330, 'semester since first column', 13, 'middle', fill=C['muted'])
+    f.text(565, 420, "Two further tests: students' spoken quotes in news (T6) and campus distinctiveness with names masked (T7).", 15, 'middle', 'bold')
     f.text(565, 444, 'Shapes are illustrative, not results.', 13, 'middle', fill=C['muted'])
     f.save()
 
 
 # =====================================================================
 def fig11_yardstick():
-    f = Fig('fig11_yardstick', 1210, 430, 'Converting a change into an implied share of AI use',
-            'Real columns are rewritten in three assistance modes and planted at known rates; the measured drop per mode gives three calibration lines that convert an observed change into an implied share of each kind of use.')
-    title(f, 'Planted columns turn a measured change into an implied share of AI use', 'Illustrative slopes')
+    f = Fig('fig11_yardstick', 1210, 470, 'A calibrated share of content-generating use',
+            'Real columns are rewritten in realistic modes of use and planted at known rates; the drop in novelty per mode gives calibration lines, and under stated assumptions a content-generating line turns an observed change into a calibrated share of content-generating use.')
+    title(f, 'Rewritten columns turn a change in novelty into a calibrated share of use', 'Illustrative slopes')
     f.box(30, 185, 150, 64, ['before 2022'], C['newsl'], C['news'], size=14, head='Real columns', head_color=C['news'])
-    modes = [('Generate', 'from a brief', C['bad'], C['badl']),
-             ('Draft', "from writer's notes", C['ai'], C['ail']),
-             ('Polish', "writer's own draft", C['fix'], C['fixl'])]
-    ys = [123, 217, 311]
+    modes = [('Notes + record', 'search results added', C['ai'], C['ail']),
+             ('Notes alone', "from the writer's notes", C['bad'], C['badl']),
+             ('Partial', 'one or two paragraphs', C['vio'], C['viol']),
+             ('Polish', 'four strengths', C['fix'], C['fixl'])]
+    ys = [105, 180, 255, 330]
     for (h, s, col, fill), y in zip(modes, ys):
         f.box(240, y - 30, 200, 60, [s], fill, col, size=14, head=h, head_color=col)
         f.arrow([(182, 217), (210, 217), (210, y), (238, y)], C['line'])
@@ -553,88 +583,104 @@ def fig11_yardstick():
     X0, X1, Y0, Y1 = 690, 1090, 350, 110
     f.line(X0, Y0, X1, Y0, C['news'], 1.5)
     f.line(X0, Y0, X0, Y1, C['news'], 1.5)
-    f.text(890, 392, 'share of columns written with AI', 14, 'middle', fill=C['news'])
-    f.text(668, 300, 'drop in local specificity', 14, 'middle', fill=C['news'], rotate=-90)
+    f.text(890, 392, 'share of columns with content-generating help', 14, 'middle', fill=C['news'])
+    f.text(668, 300, 'drop in novelty', 14, 'middle', fill=C['news'], rotate=-90)
     for v in (0, 50, 100):
         xx = X0 + v / 100 * (X1 - X0)
         f.line(xx, Y0, xx, Y0 + 6, C['news'], 1.5)
         f.text(xx, Y0 + 22, f'{v}%', 13, 'middle', fill=C['muted'])
-    slopes = [(0.11, 'generate', C['bad']), (0.06, 'draft', C['ai']), (0.01, 'polish', C['fix'])]
+    slopes = [(0.11, 'search', C['ai']), (0.08, 'notes', C['bad']), (0.04, 'partial', C['vio']), (0.01, 'polish', C['fix'])]
     sy = lambda d: Y0 - d / 0.12 * (Y0 - Y1)
     obs = 0.03
     for k, name, col in slopes:
         f.line(X0, Y0, X1, sy(k), col, 3)
         f.text(X1 + 12, sy(k) + 5, name, 15, weight='bold', fill=col)
-        s = obs / k
-        if s <= 1:
-            x = X0 + s * (X1 - X0)
-            f.line(x, sy(obs), x, Y0, col, 1.5, '3 3')
-            f.add(f'<circle cx="{x:.1f}" cy="{sy(obs):.1f}" r="5" fill="{col}"/>')
+    s = obs / slopes[0][0]
+    x = X0 + s * (X1 - X0)
+    f.line(x, sy(obs), x, Y0, C['bad'], 1.5, '3 3')
+    f.add(f'<circle cx="{x:.1f}" cy="{sy(obs):.1f}" r="6" fill="{C["bad"]}"/>')
+    f.text(x, Y0 + 22, 'calibrated share', 13, 'middle', 'bold', C['bad'])
     f.line(X0, sy(obs), X1, sy(obs), C['ink'], 1.5, '6 4')
-    f.text(X1, sy(obs) + 20, 'observed change', 13, 'end', 'bold')
-    f.text(30, 412, 'Read across from the observed change to the share of each kind of use that would explain it.', 14, fill=C['muted'])
-    f.text(30, 432, 'Polish alone cannot produce a large drop, so a large drop rules it out as the main channel.', 14, fill=C['muted'])
-    f.h = 448
+    f.text(X1, sy(obs) - 10, 'observed change', 13, 'end', 'bold')
+    f.text(30, 432, 'Under the stated assumptions, a content-generating line converts the observed change into a share of columns; a null uses the shallowest.', 14, fill=C['muted'])
+    f.text(30, 452, 'Frontier models may remove or add more than the local ones, so the share is called calibrated, not a bound.', 14, fill=C['muted'])
     f.save()
 
 
 # =====================================================================
 def fig12_reading():
-    f = Fig('fig12_reading', 1120, 520, 'Reading the result',
-            'A decision tree: whether opinion became less local than news, then which pattern appears, leading to drift, effort substitution, selection, polish, or a bounded null.')
-    title(f, 'Reading the result')
+    f = Fig('fig12_reading', 1180, 690, 'Reading the result',
+            'A simplified decision tree: whether the first stage rose, then the state of novelty (T1b), grounding (T1a) and the fall in novelty yield (T2), leading to description only, loss on both, recycling, new content lost, fewer references, or a bound.')
+    title(f, 'Reading the result (simplified)')
     q = lambda x, y, lines: f.box(x - 125, y - 30, 250, 60, lines, '#ffffff', C['ink'], size=14)
-    q(560, 100, ['Did opinion become less', 'local than news?'])
-    q(237, 225, ['Which pattern', 'appears?'])
-    q(667, 225, ['Did the number of', 'columns fall?'])
-    q(882, 340, ['Did AI style', 'markers rise?'])
-    LW, LY = 200, 455
-    leaves = [(130, 'Drift (A)', ['same writers less local,', 'output steady'], C['op'], C['opl']),
-              (345, 'Effort (B)', ['guest-writer gap,', 'weaker cohorts'], C['bad'], C['badl']),
-              (560, 'Selection', ['fewer columns,', 'the rest as local'], C['vio'], C['viol']),
-              (775, 'Polish', ['style changed,', 'content did not'], C['fix'], C['fixl']),
-              (990, 'Null with a bound', ['planted tests rule', 'out large AI shares'], C['news'], C['newsl'])]
-    for x, h, lines, col, fill in leaves:
-        f.box(x - LW / 2, LY - 42, LW, 84, lines, fill, col, size=14, head=h, head_color=col)
-    def edge(x1, y1, x2, y2, lab):
+    q(590, 100, ['Did the first stage rise in', 'opinion relative to news?'])
+    q(700, 215, ['Novelty (T1b)', 'in opinion vs news'])
+    q(300, 335, ['Grounding (T1a)', 'in opinion vs news'])
+    q(860, 335, ['Grounding (T1a)', 'in opinion vs news'])
+    q(450, 455, ['Novelty yield fell', 'further (T2)?'])
+    LW = 200
+    leaf = lambda x, y, h, lines, col, fill: f.box(x - LW / 2, y - 42, LW, 84, lines, fill, col, size=14, head=h, head_color=col)
+    leaf(170, 215, 'Description only', ['no causal reading;', 'all as description'], C['news'], C['newsl'])
+    LY = 575
+    leaf(120, LY, 'Loss on both', ['less grounding and', 'less novelty'], C['bad'], C['badl'])
+    leaf(340, LY, 'Recycling', ['yield fell further', 'once search spread'], C['ai'], C['ail'])
+    leaf(560, LY, 'New content lost', ['grounding held;', 'not traced to search'], C['vio'], C['viol'])
+    leaf(790, LY, 'Fewer references', ['less grounding;', 'novelty reported apart'], C['op'], C['opl'])
+    leaf(1030, LY, 'A bound', ['largest decline the', 'data allow (likeliest)'], C['fix'], C['fixl'])
+
+    def edge(x1, y1, x2, y2, lab, lx=None):
         ym = (y1 + y2) / 2
         f.arrow([(x1, y1), (x1, ym), (x2, ym), (x2, y2 - 2)], C['line'])
-        f.text((x1 + x2) / 2, ym - 7, lab, 13, 'middle', 'bold', C['muted'])
-    edge(560, 130, 237, 195, 'yes')
-    edge(560, 130, 667, 195, 'no')
-    edge(237, 255, 130, LY - 42, 'steady volume')
-    edge(237, 255, 345, LY - 42, 'volume falls')
-    edge(667, 255, 560, LY - 42, 'yes')
-    edge(667, 255, 882, 310, 'no')
-    edge(882, 370, 775, LY - 42, 'yes')
-    edge(882, 370, 990, LY - 42, 'no')
+        f.text(lx if lx is not None else (x1 + x2) / 2, ym - 7, lab, 13, 'middle', 'bold', C['muted'])
+    f.arrow([(590, 130), (590, 155), (170, 155), (170, 171)], C['line'])
+    f.arrow([(590, 155), (700, 155), (700, 183)], C['line'])
+    f.text(380, 148, 'no', 13, 'middle', 'bold', C['muted'])
+    f.text(645, 148, 'yes', 13, 'middle', 'bold', C['muted'])
+    edge(700, 245, 300, 305, 'decline')
+    edge(700, 245, 860, 305, 'no decline')
+    edge(300, 365, 120, LY - 42, 'decline')
+    edge(300, 365, 450, 425, 'no decline', lx=390)
+    edge(450, 485, 340, LY - 42, 'yes')
+    edge(450, 485, 560, LY - 42, 'no')
+    edge(860, 365, 790, LY - 42, 'decline')
+    edge(860, 365, 1030, LY - 42, 'otherwise')
+    f.text(30, 648, 'The binding version is the table in Section 6.3 of the experiments document, which also covers rises, conflicts and gated measures.', 14, fill=C['muted'])
+    f.text(30, 670, '"No detectable loss" needs T1a, T1b and T6 all to show no effect; a decline in student quotes (T6) is always its own finding.', 14, fill=C['muted'])
     f.save()
 
 
 # =====================================================================
 def fig13_plan():
-    tasks = [('Pre-registration, measure, harnesses', 18, 19, C['op']),
-             ('Crawl; blinded hand labels', 19, 21, C['news']),
-             ('Entities, topics, markers, rewrites', 22, 23, C['loc']),
-             ('Validation gates, then Designs 1 to 3', 24, 27, C['ai']),
-             ('Writing', 28, 33, C['vio']),
-             ('Polish, anonymize, submit', 34, 35, C['bad'])]
-    f = Fig('fig13_plan', 1000, 380, 'Plan to the Jan 4 deadline',
-            'A Gantt chart of six work blocks from Dec 18, 2026 to Jan 4, 2027.')
+    tasks = [('Cornell build: grounding, decision code', 21, 22),
+             ('Study 2 rewrites, one model at a time', 21, 27),
+             ('Novelty built, committed Dec 25', 21, 25),
+             ('Freeze 1, dry run, OSF deposit', 23, 23),
+             ('Hand labels: development, then test', 23, 27),
+             ('Benchmark and checks C1 to C4', 25, 27),
+             ('UC Davis and Oregon news (author)', 21, 27),
+             ('Freeze 2, dry run, OSF deposit', 27, 27),
+             ('Run starts; pause for post-2022 labels', 27, 28),
+             ('Run resumes: gates, designs, tests', 28, 29),
+             ('Writing; title chosen by Dec 30', 30, 34),
+             ('Anonymize and submit', 35, 35)]
+    f = Fig('fig13_plan', 1000, 590, 'Plan to the Jan 4 deadline',
+            'A Gantt chart of twelve work blocks from Dec 21, 2026 to Jan 4, 2027, with freezes on Dec 23 and Dec 27 and one run on the held-out campuses after the second, which pauses while the post-2022 items of the gate are labeled.')
     title(f, 'Plan to the ARR deadline (Jan 4, 2027)')
-    X0, X1 = 360, 960
-    day = (X1 - X0) / 18
-    sx = lambda d: X0 + (d - 18) * day
-    for d, lab in [(18, 'Dec 18'), (22, 'Dec 22'), (26, 'Dec 26'), (30, 'Dec 30'), (35, 'Jan 4')]:
-        f.line(sx(d), 80, sx(d), 330, C['grid'], 1)
-        f.text(sx(d), 352, lab, 13, 'middle', fill=C['muted'])
-    for i, (lab, a, b, col) in enumerate(tasks):
-        y = 100 + i * 38
+    X0, X1 = 380, 960
+    day = (X1 - X0) / 15
+    sx = lambda d: X0 + (d - 21) * day
+    for d, lab in [(21, 'Dec 21'), (23, 'Dec 23'), (25, 'Dec 25'), (27, 'Dec 27'), (29, 'Dec 29'), (32, 'Jan 1'), (35, 'Jan 4')]:
+        f.line(sx(d), 80, sx(d), 545, C['grid'], 1)
+        f.text(sx(d), 567, lab, 13, 'middle', fill=C['muted'])
+    for i, (lab, a, b) in enumerate(tasks):
+        y = 92 + i * 38
         f.text(30, y + 18, lab, 15)
-        f.rect(sx(a), y + 2, (b - a + 1) * day - 8, 24, '#64748b', 'none', rx=5)
-    f.line(sx(36), 80, sx(36), 330, C['bad'], 2, '5 4')
+        fill = C['bad'] if 'Freeze' in lab else '#64748b'
+        f.rect(sx(a), y + 2, (b - a + 1) * day - 8, 24, fill, 'none', rx=5)
+    f.line(sx(36), 80, sx(36), 545, C['bad'], 2, '5 4')
     f.text(sx(36) - 6, 74, 'deadline, end of Jan 4', 13, 'end', 'bold', C['bad'])
     f.save()
+
 
 
 if __name__ == '__main__':

@@ -57,7 +57,9 @@ def backup(store: Store, mount: Path):
     source = store.root / "current"
     if not source.is_dir():
         raise ValueError("Run validate to create a snapshot before backup")
-    folder = mount / "opinions_2010_2026"
+    folder = mount / (
+        "news_2010_2026" if store.get("desk") == "news" else "opinions_2010_2026"
+    )
     if folder.is_symlink():
         raise ValueError("Backup directory must be on the specified drive")
     folder.mkdir(exist_ok=True)

@@ -724,7 +724,7 @@ def archived_credit(record, dateline):
     if (
         record.get("byline") not in GENERIC
         or (record["authors"] and record["authors"] != [record["byline"]])
-        or record["genre"] not in {"editorial", "opinion", "column"}
+        or record["genre"] not in {"editorial", "opinion", "column", "satire"}
     ):
         return ""
     match = (

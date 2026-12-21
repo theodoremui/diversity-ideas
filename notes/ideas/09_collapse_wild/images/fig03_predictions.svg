@@ -1,43 +1,99 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" font-family="Helvetica, Arial, sans-serif" role="img"><title>Pre-registered predictions and the mechanism behind each</title><desc>A table of predictions T1 to T8 with dots marking whether each comes from drift (A), effort substitution (B), or both.</desc><defs></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="30.0" y="38.0" font-size="20" text-anchor="start" font-weight="bold" fill="#1f2937">Pre-registered predictions and the mechanism behind each</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1010" width="1080" height="1010" font-family="Helvetica, Arial, sans-serif" role="img"><title>Predictions and the route behind each</title><desc>A table of the benchmark gate B1, the controlled-study checks C1 to C4, predictions T1a to T7 and E1 to E6, with filled dots where drafting drift (A), knowledge thinning (B) or retrieval predicts the result and hollow dots where it does so only in part.</desc><defs></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="30.0" y="38.0" font-size="20" text-anchor="start" font-weight="bold" fill="#1f2937">Predictions and the route behind each</text>
 <text x="600.0" y="92.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#2563eb">Drift (A)</text>
-<text x="700.0" y="92.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#b91c1c">Effort (B)</text>
-<text x="770.0" y="92.0" font-size="14" text-anchor="start" font-weight="bold" fill="#6b7280">Test</text>
-<rect x="20.0" y="102.0" width="920.0" height="46.0" rx="4" fill="#f8fafc" stroke="none" stroke-width="1.5"/>
-<text x="36.0" y="130.0" font-size="15" text-anchor="start" font-weight="bold" fill="#1f2937">T1</text>
-<text x="82.0" y="130.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Opinion falls relative to news after spring 2023</text>
-<circle cx="600" cy="125" r="9" fill="#2563eb"/>
-<circle cx="700" cy="125" r="9" fill="#b91c1c"/>
-<text x="770.0" y="130.0" font-size="15" text-anchor="start" font-weight="normal" fill="#6b7280">Design 1</text>
-<text x="36.0" y="176.0" font-size="15" text-anchor="start" font-weight="bold" fill="#1f2937">T2</text>
-<text x="82.0" y="176.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Same writers become less local, output steady</text>
-<circle cx="600" cy="171" r="9" fill="#2563eb"/>
-<text x="770.0" y="176.0" font-size="15" text-anchor="start" font-weight="normal" fill="#6b7280">Design 2</text>
-<rect x="20.0" y="194.0" width="920.0" height="46.0" rx="4" fill="#f8fafc" stroke="none" stroke-width="1.5"/>
-<text x="36.0" y="222.0" font-size="15" text-anchor="start" font-weight="bold" fill="#1f2937">T3</text>
-<text x="82.0" y="222.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Bigger drop and fewer pieces from guest writers</text>
-<circle cx="700" cy="217" r="9" fill="#b91c1c"/>
-<text x="770.0" y="222.0" font-size="15" text-anchor="start" font-weight="normal" fill="#6b7280">Subgroups</text>
-<text x="36.0" y="268.0" font-size="15" text-anchor="start" font-weight="bold" fill="#1f2937">T4</text>
-<text x="82.0" y="268.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Writers who start after 2023 begin less local</text>
-<circle cx="700" cy="263" r="9" fill="#b91c1c"/>
-<text x="770.0" y="268.0" font-size="15" text-anchor="start" font-weight="normal" fill="#6b7280">Cohorts</text>
-<rect x="20.0" y="286.0" width="920.0" height="46.0" rx="4" fill="#f8fafc" stroke="none" stroke-width="1.5"/>
-<text x="36.0" y="314.0" font-size="15" text-anchor="start" font-weight="bold" fill="#1f2937">T5</text>
-<text x="82.0" y="314.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Smaller drop where papers pool more news</text>
-<circle cx="700" cy="309" r="9" fill="#b91c1c"/>
-<text x="770.0" y="314.0" font-size="15" text-anchor="start" font-weight="normal" fill="#6b7280">Heterogeneity</text>
-<text x="36.0" y="360.0" font-size="15" text-anchor="start" font-weight="bold" fill="#1f2937">T6</text>
-<text x="82.0" y="360.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Bigger drop where models know the campus well</text>
-<circle cx="700" cy="355" r="9" fill="#b91c1c"/>
-<text x="770.0" y="360.0" font-size="15" text-anchor="start" font-weight="normal" fill="#6b7280">Model probe</text>
-<rect x="20.0" y="378.0" width="920.0" height="46.0" rx="4" fill="#f8fafc" stroke="none" stroke-width="1.5"/>
-<text x="36.0" y="406.0" font-size="15" text-anchor="start" font-weight="bold" fill="#1f2937">T7</text>
-<text x="82.0" y="406.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Campus references fall more than lived experience</text>
-<circle cx="700" cy="401" r="9" fill="#b91c1c"/>
-<text x="770.0" y="406.0" font-size="15" text-anchor="start" font-weight="normal" fill="#6b7280">Two outcomes</text>
-<text x="36.0" y="452.0" font-size="15" text-anchor="start" font-weight="bold" fill="#1f2937">T8</text>
-<text x="82.0" y="452.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Weaker after AI bans, stronger after licenses</text>
-<circle cx="700" cy="447" r="9" fill="#b91c1c"/>
-<text x="770.0" y="452.0" font-size="15" text-anchor="start" font-weight="normal" fill="#6b7280">Design 3</text>
-<text x="30.0" y="500.0" font-size="14" text-anchor="start" font-weight="normal" fill="#6b7280">Within-writer drift with steady volume points to A. Falling volume, a guest-writer gap, weaker cohorts</text>
-<text x="30.0" y="520.0" font-size="14" text-anchor="start" font-weight="normal" fill="#6b7280">and protection from strong news sections point to B. Both can operate at once.</text></svg>
+<text x="700.0" y="92.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#b91c1c">Thinning (B)</text>
+<text x="800.0" y="92.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#c2410c">Retrieval</text>
+<text x="860.0" y="92.0" font-size="14" text-anchor="start" font-weight="bold" fill="#6b7280">Study and test</text>
+<rect x="20.0" y="105.0" width="1040.0" height="40.0" rx="4" fill="#f8fafc" stroke="none" stroke-width="1.5"/>
+<text x="36.0" y="130.0" font-size="15" text-anchor="start" font-weight="bold" fill="#1f2937">B1</text>
+<text x="82.0" y="130.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Novelty agrees with people in all three gate arms</text>
+<text x="860.0" y="130.0" font-size="15" text-anchor="start" font-weight="normal" fill="#6b7280">Study 1, gate</text>
+<text x="36.0" y="170.0" font-size="15" text-anchor="start" font-weight="bold" fill="#1f2937">C1</text>
+<text x="82.0" y="170.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Search results crowd out the writer, grounding kept</text>
+<circle cx="800" cy="165" r="9" fill="#c2410c"/>
+<text x="860.0" y="170.0" font-size="15" text-anchor="start" font-weight="normal" fill="#6b7280">Study 2</text>
+<rect x="20.0" y="185.0" width="1040.0" height="40.0" rx="4" fill="#f8fafc" stroke="none" stroke-width="1.5"/>
+<text x="36.0" y="210.0" font-size="15" text-anchor="start" font-weight="bold" fill="#1f2937">C2</text>
+<text x="82.0" y="210.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Notes drafting, partial adoption lower net novelty</text>
+<circle cx="600" cy="205" r="9" fill="#2563eb"/>
+<text x="860.0" y="210.0" font-size="15" text-anchor="start" font-weight="normal" fill="#6b7280">Study 2</text>
+<text x="36.0" y="250.0" font-size="15" text-anchor="start" font-weight="bold" fill="#1f2937">C3</text>
+<text x="82.0" y="250.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Polish keeps both counts within 10 percent</text>
+<text x="860.0" y="250.0" font-size="15" text-anchor="start" font-weight="normal" fill="#6b7280">Study 2</text>
+<rect x="20.0" y="265.0" width="1040.0" height="40.0" rx="4" fill="#f8fafc" stroke="none" stroke-width="1.5"/>
+<text x="36.0" y="290.0" font-size="15" text-anchor="start" font-weight="bold" fill="#1f2937">C4</text>
+<text x="82.0" y="290.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Novelty tracks human claim survival best</text>
+<text x="860.0" y="290.0" font-size="15" text-anchor="start" font-weight="normal" fill="#6b7280">Study 2</text>
+<line x1="20.0" y1="313.0" x2="1060.0" y2="313.0" stroke="#9ca3af" stroke-width="1.2" stroke-dasharray="4 4"/>
+<text x="36.0" y="344.0" font-size="15" text-anchor="start" font-weight="bold" fill="#1f2937">T1a</text>
+<text x="82.0" y="344.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Grounding falls in opinion vs news (less search)</text>
+<circle cx="600" cy="339" r="9" fill="#2563eb"/>
+<circle cx="700" cy="339" r="8" fill="#ffffff" stroke="#b91c1c" stroke-width="2.5"/>
+<text x="860.0" y="344.0" font-size="15" text-anchor="start" font-weight="normal" fill="#6b7280">Study 3, co-primary</text>
+<rect x="20.0" y="359.0" width="1040.0" height="40.0" rx="4" fill="#f8fafc" stroke="none" stroke-width="1.5"/>
+<text x="36.0" y="384.0" font-size="15" text-anchor="start" font-weight="bold" fill="#1f2937">T1b</text>
+<text x="82.0" y="384.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Novelty falls in opinion vs news (less search)</text>
+<circle cx="600" cy="379" r="9" fill="#2563eb"/>
+<circle cx="700" cy="379" r="8" fill="#ffffff" stroke="#b91c1c" stroke-width="2.5"/>
+<text x="860.0" y="384.0" font-size="15" text-anchor="start" font-weight="normal" fill="#6b7280">Study 3, co-primary</text>
+<text x="36.0" y="424.0" font-size="15" text-anchor="start" font-weight="bold" fill="#1f2937">T2</text>
+<text x="82.0" y="424.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Novelty yield falls further once search is the default</text>
+<circle cx="800" cy="419" r="9" fill="#c2410c"/>
+<text x="860.0" y="424.0" font-size="15" text-anchor="start" font-weight="normal" fill="#6b7280">Secondary</text>
+<rect x="20.0" y="439.0" width="1040.0" height="40.0" rx="4" fill="#f8fafc" stroke="none" stroke-width="1.5"/>
+<text x="36.0" y="464.0" font-size="15" text-anchor="start" font-weight="bold" fill="#1f2937">T3</text>
+<text x="82.0" y="464.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">The same writers add less</text>
+<circle cx="600" cy="459" r="9" fill="#2563eb"/>
+<circle cx="700" cy="459" r="9" fill="#b91c1c"/>
+<text x="860.0" y="464.0" font-size="15" text-anchor="start" font-weight="normal" fill="#6b7280">Description</text>
+<text x="36.0" y="504.0" font-size="15" text-anchor="start" font-weight="bold" fill="#1f2937">T4</text>
+<text x="82.0" y="504.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Occasional writers lose more than regulars</text>
+<circle cx="600" cy="499" r="9" fill="#2563eb"/>
+<circle cx="700" cy="499" r="9" fill="#b91c1c"/>
+<text x="860.0" y="504.0" font-size="15" text-anchor="start" font-weight="normal" fill="#6b7280">Description</text>
+<rect x="20.0" y="519.0" width="1040.0" height="40.0" rx="4" fill="#f8fafc" stroke="none" stroke-width="1.5"/>
+<text x="36.0" y="544.0" font-size="15" text-anchor="start" font-weight="bold" fill="#1f2937">T5</text>
+<text x="82.0" y="544.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Newcomers start lower than earlier newcomers</text>
+<circle cx="600" cy="539" r="9" fill="#2563eb"/>
+<circle cx="700" cy="539" r="9" fill="#b91c1c"/>
+<text x="860.0" y="544.0" font-size="15" text-anchor="start" font-weight="normal" fill="#6b7280">Secondary</text>
+<text x="36.0" y="584.0" font-size="15" text-anchor="start" font-weight="bold" fill="#1f2937">T6</text>
+<text x="82.0" y="584.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Students' spoken quotes thin vs faculty quotes</text>
+<circle cx="700" cy="579" r="8" fill="#ffffff" stroke="#b91c1c" stroke-width="2.5"/>
+<text x="860.0" y="584.0" font-size="15" text-anchor="start" font-weight="normal" fill="#6b7280">Secondary</text>
+<rect x="20.0" y="599.0" width="1040.0" height="40.0" rx="4" fill="#f8fafc" stroke="none" stroke-width="1.5"/>
+<text x="36.0" y="624.0" font-size="15" text-anchor="start" font-weight="bold" fill="#1f2937">T7</text>
+<text x="82.0" y="624.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Campuses harder to tell apart, names masked</text>
+<circle cx="600" cy="619" r="9" fill="#2563eb"/>
+<circle cx="700" cy="619" r="8" fill="#ffffff" stroke="#b91c1c" stroke-width="2.5"/>
+<text x="860.0" y="624.0" font-size="15" text-anchor="start" font-weight="normal" fill="#6b7280">Secondary</text>
+<line x1="20.0" y1="647.0" x2="1060.0" y2="647.0" stroke="#9ca3af" stroke-width="1.2" stroke-dasharray="4 4"/>
+<text x="36.0" y="678.0" font-size="15" text-anchor="start" font-weight="bold" fill="#1f2937">E1</text>
+<text x="82.0" y="678.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Corroborated institutional content holds up better</text>
+<circle cx="800" cy="673" r="9" fill="#c2410c"/>
+<text x="860.0" y="678.0" font-size="15" text-anchor="start" font-weight="normal" fill="#6b7280">Exploratory</text>
+<rect x="20.0" y="693.0" width="1040.0" height="40.0" rx="4" fill="#f8fafc" stroke="none" stroke-width="1.5"/>
+<text x="36.0" y="718.0" font-size="15" text-anchor="start" font-weight="bold" fill="#1f2937">E2</text>
+<text x="82.0" y="718.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Smaller declines where papers pool more</text>
+<circle cx="700" cy="713" r="9" fill="#b91c1c"/>
+<text x="860.0" y="718.0" font-size="15" text-anchor="start" font-weight="normal" fill="#6b7280">Descriptive</text>
+<text x="36.0" y="758.0" font-size="15" text-anchor="start" font-weight="bold" fill="#1f2937">E3</text>
+<text x="82.0" y="758.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Larger declines where models know the campus</text>
+<circle cx="700" cy="753" r="9" fill="#b91c1c"/>
+<text x="860.0" y="758.0" font-size="15" text-anchor="start" font-weight="normal" fill="#6b7280">Exploratory</text>
+<rect x="20.0" y="773.0" width="1040.0" height="40.0" rx="4" fill="#f8fafc" stroke="none" stroke-width="1.5"/>
+<text x="36.0" y="798.0" font-size="15" text-anchor="start" font-weight="bold" fill="#1f2937">E4</text>
+<text x="82.0" y="798.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Weaker after AI bans, stronger after licenses</text>
+<circle cx="600" cy="793" r="8" fill="#ffffff" stroke="#2563eb" stroke-width="2.5"/>
+<circle cx="700" cy="793" r="8" fill="#ffffff" stroke="#b91c1c" stroke-width="2.5"/>
+<text x="860.0" y="798.0" font-size="15" text-anchor="start" font-weight="normal" fill="#6b7280">Exploratory</text>
+<text x="36.0" y="838.0" font-size="15" text-anchor="start" font-weight="bold" fill="#1f2937">E5</text>
+<text x="82.0" y="838.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Newcomers add less when their record holds less</text>
+<circle cx="700" cy="833" r="9" fill="#b91c1c"/>
+<text x="860.0" y="838.0" font-size="15" text-anchor="start" font-weight="normal" fill="#6b7280">Exploratory</text>
+<rect x="20.0" y="853.0" width="1040.0" height="40.0" rx="4" fill="#f8fafc" stroke="none" stroke-width="1.5"/>
+<text x="36.0" y="878.0" font-size="15" text-anchor="start" font-weight="bold" fill="#1f2937">E6</text>
+<text x="82.0" y="878.0" font-size="15" text-anchor="start" font-weight="normal" fill="#1f2937">Less of opinion's new content is corroborated later</text>
+<text x="860.0" y="878.0" font-size="15" text-anchor="start" font-weight="normal" fill="#6b7280">Exploratory</text>
+<text x="30.0" y="946.0" font-size="14" text-anchor="start" font-weight="normal" fill="#6b7280">Filled dot: predicted. Hollow dot: predicted only in part or only under a condition (Section 2.6). E6 tracks invented content.</text>
+<text x="30.0" y="968.0" font-size="14" text-anchor="start" font-weight="normal" fill="#6b7280">B1 and C1 to C4 are fixed in the first freeze. T1a and T1b are co-primary (0.025 each); T2, T5, T6 and T7 form a Holm family.</text>
+<text x="30.0" y="990.0" font-size="14" text-anchor="start" font-weight="normal" fill="#6b7280">T3 and T4 are description and E1 to E6 exploratory. T6 tests only Peterson's form of B.</text></svg>

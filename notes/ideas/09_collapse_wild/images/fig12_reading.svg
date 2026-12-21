@@ -1,49 +1,62 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 520" width="1120" height="520" font-family="Helvetica, Arial, sans-serif" role="img"><title>Reading the result</title><desc>A decision tree: whether opinion became less local than news, then which pattern appears, leading to drift, effort substitution, selection, polish, or a bounded null.</desc><defs><marker id="a9ca3af" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9ca3af"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="30.0" y="38.0" font-size="20" text-anchor="start" font-weight="bold" fill="#1f2937">Reading the result</text>
-<rect x="435.0" y="70.0" width="250.0" height="60.0" rx="8" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
-<text x="560.0" y="94.0" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">Did opinion become less</text>
-<text x="560.0" y="113.3" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">local than news?</text>
-<rect x="112.0" y="195.0" width="250.0" height="60.0" rx="8" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
-<text x="237.0" y="219.0" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">Which pattern</text>
-<text x="237.0" y="238.3" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">appears?</text>
-<rect x="542.0" y="195.0" width="250.0" height="60.0" rx="8" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
-<text x="667.0" y="219.0" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">Did the number of</text>
-<text x="667.0" y="238.3" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">columns fall?</text>
-<rect x="757.0" y="310.0" width="250.0" height="60.0" rx="8" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
-<text x="882.0" y="334.0" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">Did AI style</text>
-<text x="882.0" y="353.3" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">markers rise?</text>
-<rect x="30.0" y="413.0" width="200.0" height="84.0" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
-<text x="130.0" y="439.3" font-size="15" text-anchor="middle" font-weight="bold" fill="#2563eb">Drift (A)</text>
-<text x="130.0" y="458.6" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">same writers less local,</text>
-<text x="130.0" y="478.0" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">output steady</text>
-<rect x="245.0" y="413.0" width="200.0" height="84.0" rx="8" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5"/>
-<text x="345.0" y="439.3" font-size="15" text-anchor="middle" font-weight="bold" fill="#b91c1c">Effort (B)</text>
-<text x="345.0" y="458.6" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">guest-writer gap,</text>
-<text x="345.0" y="478.0" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">weaker cohorts</text>
-<rect x="460.0" y="413.0" width="200.0" height="84.0" rx="8" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.5"/>
-<text x="560.0" y="439.3" font-size="15" text-anchor="middle" font-weight="bold" fill="#6d28d9">Selection</text>
-<text x="560.0" y="458.6" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">fewer columns,</text>
-<text x="560.0" y="478.0" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">the rest as local</text>
-<rect x="675.0" y="413.0" width="200.0" height="84.0" rx="8" fill="#d1fae5" stroke="#047857" stroke-width="1.5"/>
-<text x="775.0" y="439.3" font-size="15" text-anchor="middle" font-weight="bold" fill="#047857">Polish</text>
-<text x="775.0" y="458.6" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">style changed,</text>
-<text x="775.0" y="478.0" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">content did not</text>
-<rect x="890.0" y="413.0" width="200.0" height="84.0" rx="8" fill="#e5e7eb" stroke="#4b5563" stroke-width="1.5"/>
-<text x="990.0" y="439.3" font-size="15" text-anchor="middle" font-weight="bold" fill="#4b5563">Null with a bound</text>
-<text x="990.0" y="458.6" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">planted tests rule</text>
-<text x="990.0" y="478.0" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">out large AI shares</text>
-<polyline points="560.0,130.0 560.0,162.5 237.0,162.5 237.0,193.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round" marker-end="url(#a9ca3af)"/>
-<text x="398.5" y="155.5" font-size="13" text-anchor="middle" font-weight="bold" fill="#6b7280">yes</text>
-<polyline points="560.0,130.0 560.0,162.5 667.0,162.5 667.0,193.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round" marker-end="url(#a9ca3af)"/>
-<text x="613.5" y="155.5" font-size="13" text-anchor="middle" font-weight="bold" fill="#6b7280">no</text>
-<polyline points="237.0,255.0 237.0,334.0 130.0,334.0 130.0,411.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round" marker-end="url(#a9ca3af)"/>
-<text x="183.5" y="327.0" font-size="13" text-anchor="middle" font-weight="bold" fill="#6b7280">steady volume</text>
-<polyline points="237.0,255.0 237.0,334.0 345.0,334.0 345.0,411.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round" marker-end="url(#a9ca3af)"/>
-<text x="291.0" y="327.0" font-size="13" text-anchor="middle" font-weight="bold" fill="#6b7280">volume falls</text>
-<polyline points="667.0,255.0 667.0,334.0 560.0,334.0 560.0,411.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round" marker-end="url(#a9ca3af)"/>
-<text x="613.5" y="327.0" font-size="13" text-anchor="middle" font-weight="bold" fill="#6b7280">yes</text>
-<polyline points="667.0,255.0 667.0,282.5 882.0,282.5 882.0,308.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round" marker-end="url(#a9ca3af)"/>
-<text x="774.5" y="275.5" font-size="13" text-anchor="middle" font-weight="bold" fill="#6b7280">no</text>
-<polyline points="882.0,370.0 882.0,391.5 775.0,391.5 775.0,411.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round" marker-end="url(#a9ca3af)"/>
-<text x="828.5" y="384.5" font-size="13" text-anchor="middle" font-weight="bold" fill="#6b7280">yes</text>
-<polyline points="882.0,370.0 882.0,391.5 990.0,391.5 990.0,411.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round" marker-end="url(#a9ca3af)"/>
-<text x="936.0" y="384.5" font-size="13" text-anchor="middle" font-weight="bold" fill="#6b7280">no</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 690" width="1180" height="690" font-family="Helvetica, Arial, sans-serif" role="img"><title>Reading the result</title><desc>A simplified decision tree: whether the first stage rose, then the state of novelty (T1b), grounding (T1a) and the fall in novelty yield (T2), leading to description only, loss on both, recycling, new content lost, fewer references, or a bound.</desc><defs><marker id="a9ca3af" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9ca3af"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="30.0" y="38.0" font-size="20" text-anchor="start" font-weight="bold" fill="#1f2937">Reading the result (simplified)</text>
+<rect x="465.0" y="70.0" width="250.0" height="60.0" rx="8" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
+<text x="590.0" y="94.0" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">Did the first stage rise in</text>
+<text x="590.0" y="113.3" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">opinion relative to news?</text>
+<rect x="575.0" y="185.0" width="250.0" height="60.0" rx="8" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
+<text x="700.0" y="209.0" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">Novelty (T1b)</text>
+<text x="700.0" y="228.3" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">in opinion vs news</text>
+<rect x="175.0" y="305.0" width="250.0" height="60.0" rx="8" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
+<text x="300.0" y="329.0" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">Grounding (T1a)</text>
+<text x="300.0" y="348.3" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">in opinion vs news</text>
+<rect x="735.0" y="305.0" width="250.0" height="60.0" rx="8" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
+<text x="860.0" y="329.0" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">Grounding (T1a)</text>
+<text x="860.0" y="348.3" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">in opinion vs news</text>
+<rect x="325.0" y="425.0" width="250.0" height="60.0" rx="8" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
+<text x="450.0" y="449.0" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">Novelty yield fell</text>
+<text x="450.0" y="468.3" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">further (T2)?</text>
+<rect x="70.0" y="173.0" width="200.0" height="84.0" rx="8" fill="#e5e7eb" stroke="#4b5563" stroke-width="1.5"/>
+<text x="170.0" y="199.3" font-size="15" text-anchor="middle" font-weight="bold" fill="#4b5563">Description only</text>
+<text x="170.0" y="218.6" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">no causal reading;</text>
+<text x="170.0" y="238.0" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">all as description</text>
+<rect x="20.0" y="533.0" width="200.0" height="84.0" rx="8" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5"/>
+<text x="120.0" y="559.3" font-size="15" text-anchor="middle" font-weight="bold" fill="#b91c1c">Loss on both</text>
+<text x="120.0" y="578.6" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">less grounding and</text>
+<text x="120.0" y="598.0" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">less novelty</text>
+<rect x="240.0" y="533.0" width="200.0" height="84.0" rx="8" fill="#ffedd5" stroke="#c2410c" stroke-width="1.5"/>
+<text x="340.0" y="559.3" font-size="15" text-anchor="middle" font-weight="bold" fill="#c2410c">Recycling</text>
+<text x="340.0" y="578.6" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">yield fell further</text>
+<text x="340.0" y="598.0" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">once search spread</text>
+<rect x="460.0" y="533.0" width="200.0" height="84.0" rx="8" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.5"/>
+<text x="560.0" y="559.3" font-size="15" text-anchor="middle" font-weight="bold" fill="#6d28d9">New content lost</text>
+<text x="560.0" y="578.6" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">grounding held;</text>
+<text x="560.0" y="598.0" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">not traced to search</text>
+<rect x="690.0" y="533.0" width="200.0" height="84.0" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+<text x="790.0" y="559.3" font-size="15" text-anchor="middle" font-weight="bold" fill="#2563eb">Fewer references</text>
+<text x="790.0" y="578.6" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">less grounding;</text>
+<text x="790.0" y="598.0" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">novelty reported apart</text>
+<rect x="930.0" y="533.0" width="200.0" height="84.0" rx="8" fill="#d1fae5" stroke="#047857" stroke-width="1.5"/>
+<text x="1030.0" y="559.3" font-size="15" text-anchor="middle" font-weight="bold" fill="#047857">A bound</text>
+<text x="1030.0" y="578.6" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">largest decline the</text>
+<text x="1030.0" y="598.0" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937">data allow (likeliest)</text>
+<polyline points="590.0,130.0 590.0,155.0 170.0,155.0 170.0,171.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round" marker-end="url(#a9ca3af)"/>
+<polyline points="590.0,155.0 700.0,155.0 700.0,183.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round" marker-end="url(#a9ca3af)"/>
+<text x="380.0" y="148.0" font-size="13" text-anchor="middle" font-weight="bold" fill="#6b7280">no</text>
+<text x="645.0" y="148.0" font-size="13" text-anchor="middle" font-weight="bold" fill="#6b7280">yes</text>
+<polyline points="700.0,245.0 700.0,275.0 300.0,275.0 300.0,303.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round" marker-end="url(#a9ca3af)"/>
+<text x="500.0" y="268.0" font-size="13" text-anchor="middle" font-weight="bold" fill="#6b7280">decline</text>
+<polyline points="700.0,245.0 700.0,275.0 860.0,275.0 860.0,303.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round" marker-end="url(#a9ca3af)"/>
+<text x="780.0" y="268.0" font-size="13" text-anchor="middle" font-weight="bold" fill="#6b7280">no decline</text>
+<polyline points="300.0,365.0 300.0,449.0 120.0,449.0 120.0,531.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round" marker-end="url(#a9ca3af)"/>
+<text x="210.0" y="442.0" font-size="13" text-anchor="middle" font-weight="bold" fill="#6b7280">decline</text>
+<polyline points="300.0,365.0 300.0,395.0 450.0,395.0 450.0,423.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round" marker-end="url(#a9ca3af)"/>
+<text x="390.0" y="388.0" font-size="13" text-anchor="middle" font-weight="bold" fill="#6b7280">no decline</text>
+<polyline points="450.0,485.0 450.0,509.0 340.0,509.0 340.0,531.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round" marker-end="url(#a9ca3af)"/>
+<text x="395.0" y="502.0" font-size="13" text-anchor="middle" font-weight="bold" fill="#6b7280">yes</text>
+<polyline points="450.0,485.0 450.0,509.0 560.0,509.0 560.0,531.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round" marker-end="url(#a9ca3af)"/>
+<text x="505.0" y="502.0" font-size="13" text-anchor="middle" font-weight="bold" fill="#6b7280">no</text>
+<polyline points="860.0,365.0 860.0,449.0 790.0,449.0 790.0,531.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round" marker-end="url(#a9ca3af)"/>
+<text x="825.0" y="442.0" font-size="13" text-anchor="middle" font-weight="bold" fill="#6b7280">decline</text>
+<polyline points="860.0,365.0 860.0,449.0 1030.0,449.0 1030.0,531.0" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round" marker-end="url(#a9ca3af)"/>
+<text x="945.0" y="442.0" font-size="13" text-anchor="middle" font-weight="bold" fill="#6b7280">otherwise</text>
+<text x="30.0" y="648.0" font-size="14" text-anchor="start" font-weight="normal" fill="#6b7280">The binding version is the table in Section 6.3 of the experiments document, which also covers rises, conflicts and gated measures.</text>
+<text x="30.0" y="670.0" font-size="14" text-anchor="start" font-weight="normal" fill="#6b7280">"No detectable loss" needs T1a, T1b and T6 all to show no effect; a decline in student quotes (T6) is always its own finding.</text></svg>
