@@ -544,11 +544,12 @@ def set_claim_survival(force):
             raise SystemExit(f'{campus}: only {len(pool)} columns have all three drafting conditions')
         chosen += [(campus, a) for a in rng.choice(np.sort(pool), size=n, replace=False)]
     rows, ids = [], item_ids('C', len(chosen), rng)
-    text_of = dict(zip(sample.article_id, sample.text)) if 'text' in sample else {}
+    # The original is the cleaned column the rewrites started from (kept_paragraphs, one per line).
+    text_of = {a: '\n'.join(ps) for a, ps in zip(sample.article_id, sample.kept_paragraphs)}
     for (campus, aid), cid in zip(chosen, ids):
         orig = text_of.get(aid)
         if orig is None:
-            raise SystemExit('the sample has no text column; rebuild the worksheet from the corpus')
+            raise SystemExit(f'{aid}: no kept paragraphs in the sample')
         for k, s in enumerate(_sentences(orig)):
             rows.append(dict(column=cid, side='original', n=k, text=display(s), new_local_claim='',
                              survives_notes_only='', survives_record='', survives_record_outside=''))

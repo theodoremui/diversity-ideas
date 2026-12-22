@@ -39,7 +39,7 @@ import pandas as pd
 
 from .cleaning import tag_tail, find_repeated_paragraphs, clean_article, resolve_writer
 from .corpus import NEWS_DIR, OPINION_DIR, DERIVED, load_desk, drop_reuploads, semester_of
-from .settings import SEED, OPINION_GENRES, HELD_OUT, DEVELOPMENT_CAMPUS
+from .settings import SEED, OPINION_GENRES, HELD_OUT, DEVELOPMENT_CAMPUS, RELEASE_DATE
 
 GROUNDING = dict(
     list_window_years=3,
@@ -211,6 +211,21 @@ def opinion_tier(genre, title, authors, url):
     return 'column'
 
 
+URL_MONTH = re.compile(r'/(20\d\d)/(\d\d)/')
+
+
+def straddles_release(df):
+    """True for pieces whose URL month and published date fall on opposite sides of the release month.
+
+    Added on Dec 22 after the data audit (scripts/09_collapse_wild/audit_data.py): nine pieces at the four
+    paper campuses carry a published date on one side of December 2022 and a URL month on the other, so
+    their period is unknown. They are dropped by this rule, which uses no outcome."""
+    url = df.canonical_url.fillna(df.original_url).fillna('').str.extract(URL_MONTH)
+    url_month = pd.to_datetime(url[0] + '-' + url[1] + '-01', errors='coerce')
+    cut = pd.Timestamp(RELEASE_DATE).normalize() + pd.offsets.MonthBegin(1)   # 2022-12-01
+    return (url_month.notna() & df.date.notna() & ((url_month < cut) != (df.date < cut))).to_numpy()
+
+
 def load_campus(campus, first_year=2015, last_year=2026, opinion_first_year=2016):
     """Both desks for one campus, re-uploads dropped, cross-desk copies kept only as opinion, cleaned.
 
@@ -224,7 +239,8 @@ def load_campus(campus, first_year=2015, last_year=2026, opinion_first_year=2016
     desk_rule = url.str.contains(NON_NEWS_DESK) | news.subsection.str.contains(NON_NEWS_DESK)
     news = news[~desk_rule]
     df = pd.concat([opinion, news], ignore_index=True)
-    df = df[df.date.notna()].reset_index(drop=True)
+    df = df[df.date.notna()]
+    df = df[~straddles_release(df)].reset_index(drop=True)
     df['beat'] = ~((df.desk == 'news') & df.subsection.isin(NEWS_BEAT_EXCLUDE.get(campus, ())))
     url = df.canonical_url.fillna(df.original_url).fillna('')
     df['tier'] = ['news' if d == 'news' else opinion_tier(g, t, a, u)

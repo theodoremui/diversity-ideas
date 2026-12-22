@@ -105,9 +105,26 @@ def reference_docs():
     return docs[ref].reset_index(drop=True), docs
 
 
+REALISTIC_POLISH = ('polish_light', 'polish_persuasive', 'polish_concise')
+REALISTIC_CONTENT = ('draft_notes_only', 'draft_record', 'draft_record_outside', 'partial')
+
+
+def use_realistic_modes():
+    """Sensitivity run (--with-realistic): add the realistic Study 2 modes to Q and to the planted families.
+
+    The registered reference uses the six original column modes; whether the realistic modes join it is a
+    first-freeze decision. This changes the module's mode tables in place for this process only."""
+    import src.collapse_wild.first_stage as FS
+    FS.POLISH_MODES = FS.POLISH_MODES + REALISTIC_POLISH
+    FS.AI_MODES = FS.AI_MODES + REALISTIC_POLISH + REALISTIC_CONTENT
+    FS.CONTENT_MODES = tuple(m for m in FS.AI_MODES if m not in FS.POLISH_MODES)
+    FS.FAMILIES.update(all=FS.AI_MODES, polish=FS.POLISH_MODES, content=FS.CONTENT_MODES)
+
+
 def windowed_ai(sources):
     """The AI reference documents that have a window, from the named rewrite files."""
-    ai = windowed(ai_documents(sources=tuple(sources)))
+    import src.collapse_wild.first_stage as FS
+    ai = windowed(ai_documents(sources=tuple(sources), modes=FS.AI_MODES))
     return ai[ai.tokens.notna()].reset_index(drop=True)
 
 
@@ -261,9 +278,12 @@ def main():
         p.add_argument('--reference', nargs='+', choices=['pre', 'remote'],
                        help='sensitivity run: periods of the human reference (default pre remote, 2016 to 2021)')
         p.add_argument('--tag', default='', help='suffix for output files of a sensitivity run')
+        p.add_argument('--with-realistic', action='store_true', help='sensitivity run: add the realistic Study 2 modes to Q')
         p.add_argument('--ai', nargs='+', default=['qwen3_4b'], choices=sorted(AI_FILES),
                        help='AI reference sources (AI_FILES); add Gemma there as a check once its rewrites exist')
     args = ap.parse_args()
+    if args.with_realistic:
+        use_realistic_modes()
     for key, value in (('smoothing_docs', args.smoothing), ('window_words', args.window),
                        ('min_reference_docs', args.min_docs),
                        ('reference_periods', tuple(args.reference) if args.reference else None)):

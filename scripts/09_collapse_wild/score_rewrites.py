@@ -9,7 +9,8 @@ unit rule compares its shifts with those of the content-generating modes in hand
 interest that counts is fixed at the second freeze from the realistic modes; the value written here from
 the diagnostic modes is interim. Outputs go to data/derived/09_collapse_wild/rewrites/.
 
-Usage, from the repository root (the spaCy step uses the GPU, so run it when no other GPU job runs):
+Usage, from the repository root (the spaCy step uses the GPU, so run it when no other GPU job runs, or set
+CW_SPACY_CPU=1 to keep it on the CPU):
     uv run --frozen --group collapse-wild python scripts/09_collapse_wild/score_rewrites.py
 """
 import argparse
@@ -78,7 +79,8 @@ def sentence_cache(texts):
     todo = sorted({t for t in texts if text_key(t) not in cache}, key=len)
     if todo:
         import spacy
-        spacy.prefer_gpu()
+        if os.environ.get('CW_SPACY_CPU') != '1':   # CW_SPACY_CPU=1 keeps spaCy on the CPU while a GPU job runs
+            spacy.prefer_gpu()
         nlp = spacy.load('en_core_web_trf', disable=['lemmatizer'])
         labels = {'PERSON', 'ORG', 'FAC', 'GPE', 'LOC', 'EVENT'}
         for t, doc in zip(todo, nlp.pipe(todo, batch_size=32)):
