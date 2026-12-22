@@ -50,7 +50,17 @@ def test_flci_recovers_linear_trend_effect():
 
 
 def test_reading_table_is_complete():
-    n, hits, unreachable = enumerate_table()
-    assert n == 22500 and not unreachable and sum(hits) == n
-    s = dict(first_stage='rise', T1a='decline', T1b='decline', T2='not', T6='neither', D2='decline', D3='neither')
-    assert claim(s)[0] == 4
+    combos, reached, masked = enumerate_table()
+    assert len(combos) == 7500 and all(reached.values()) and sum(reached.values()) == len(combos)
+    s = dict(first_stage='rise', T1a='decline', T1b='decline', T2='not_read', T5='neither', T6='neither')
+    assert claim(s)['row'] == 5
+
+
+def test_straddles_release_drops_only_pieces_whose_dates_disagree_across_december_2022():
+    import pandas as pd
+    from src.collapse_wild.grounding import straddles_release
+    df = pd.DataFrame(dict(
+        canonical_url=['https://x.com/2022/11/a', 'https://x.com/2023/01/b', 'https://x.com/2021/05/c', None, 'https://x.com/news/d'],
+        original_url=[None, None, None, 'https://x.com/2023/02/e', None],
+        date=pd.to_datetime(['2023-01-03', '2023-01-10', '2021-06-01', '2022-10-01', '2023-05-01'])))
+    assert straddles_release(df).tolist() == [True, False, False, True, False]

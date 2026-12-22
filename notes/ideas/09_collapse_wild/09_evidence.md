@@ -1,92 +1,120 @@
-# 09. Testing for Knowledge Collapse with Entity-Grounded Novelty: Student Newspapers before and after ChatGPT (Evidence and Data)
+# Entity-Grounded Novelty: Measuring New Local Claims in Student Newspapers Before and After ChatGPT
 
-Companion to the [research plan](09_proposal.md) and the [experiments](09_experiments.md). The plan states the idea and the measures, and the experiments document states the designs. This document records what has been checked in the data so far and what data the study still needs.
+<a id="1-summary"></a>
 
-Last updated Dec 21, 2026 (version 8 of the plan). Sections 1 to 4 use the opinion snapshot `b0fdb7a4` (38,939 articles), which replaced the Dec 16 snapshot (28,833 articles; see Section 3.0), and the news snapshot `d76a8444` of Dec 20. A later news snapshot, `c5823806`, exported at 22:25 on Dec 20 after the Penn crawl finished, adds Penn and UT Austin news from 2010 to 2015 and leaves every count from 2016 on unchanged (Section 4). It was validated on Dec 21 and is the news snapshot to be pinned at the first freeze.
+## Summary
 
-Every number in those sections comes either from format and coverage counts, which may use any year, or from local-name scores on text published before December 2022. Section 5 is the one exception: it reports the development run on Cornell, which scored Cornell's post-2022 text as the plan allows, since Cornell is the development campus.
+Evidence through **December 22, 2026**, before the planned first freeze. The field outcomes remain sealed. This record uses archive metadata, permitted pre-release scores, Cornell development results, and simulated or model-generated material. See the [proposal](09_proposal.md) for the measures, the [experiments protocol](09_experiments.md) for decision rules, and the [analysis tasks](09_analysis_tasks.md) for live job status.
 
-Version 5 renamed the old local-specificity score *grounding* and added a second outcome, which version 6 rebuilt around new statements, version 7 limited to named campus entities, and version 8 names *entity-grounded novelty* and limits to statements about entities the campus paper has documented (plan, Sections 5.1 and 5.2). No held-out campus's post-2022 grounding or novelty has been computed; those campuses stay unseen until the two stages of the analysis plan are frozen in Git ([experiments](09_experiments.md), Section 6.3). The held-out volume counts in Section 4.1 and the disclosure count in Section 3.4 are format counts, but because they bear on the study they are treated as seen.
+| Finding | Bearing on the study |
+|---|---|
+| **Campus pool, Dec 22.** Cornell is for development. Dartmouth, Penn and UT Austin are the current holdouts. UC Davis and Oregon are conditional. UC San Diego is out. | Three campuses currently supply the field comparison. The pool is subject to coverage, list-size and rights checks. [Corpus and eligibility](#corpus-snapshots-and-campus-eligibility) |
+| **Archive audit, Dec 19–22.** The rebuild repaired substantial gaps in capture among discovered URLs. Legacy matching still finds pronounced older gaps at Penn and more recent gaps at Dartmouth. Cornell's bio format also changed sharply. | Missing record material can bias novelty in either direction. Page layout can move a local-name score independently of the writer's text. [Capture audit](#32-changes-in-how-the-archive-was-collected), [legacy gaps](#35-legacy-articles-missing-from-the-archive), [page text](#31-text-the-writer-did-not-write) |
+| **Writer feasibility, Dec 20–21.** Of the current pool's 149 pre-eligible single-author writers, 49 published at least twice after release. The earlier count of 51 included UC San Diego. | The continuing-writer comparison is descriptive. The pre-freeze volume counts also contradict the original broad prediction of falling participation. [Writer count reconciliation](#4-feasibility-of-the-designs), [volume counts](#41-volume-counts-examined-dec-20-before-any-freeze) |
+| **Cornell development, Dec 19–21.** Relative grounding changes direction across scales and is sensitive to the pre-release trend and normalization. News grounding jumps in fall 2023 even with revised scoring. | Report the desks separately and treat their gap as sensitive to changes on either side. The v7 singular covariance and trend-sensitive placebo check motivated the v8 implementation. [Development estimates](#5-cornell-development-run), [v7 and v8 decision runs](#52-version-7-rerun-on-dec-21) |
+| **Simulations, Dec 21–22.** With either observed pre-release curvature allowance, the draft T1a rule found no decline in the initial simulations, even when a large decline was planted. More permissive alternatives often mistook a news-only shock for an opinion decline. | An inconclusive field result is plausible even with a real change. The trend rule remains a pre-freeze decision. [Curvature estimates and simulations](#pre-release-simulations-and-rewrite-diagnostics) |
 
-UC San Diego and the opinion-only campuses left the study on Dec 21, UC San Diego because its news is too thin for the local lists. Their text still enters the reference sample that decides whether a name is common elsewhere, and their figures below are kept as a record of what was checked.
+The observed post-release metadata include article coverage and formatting, writer volume and disclosures. Treat those counts as seen. Cornell is the only campus whose post-release grounding was examined here. Stand-in scores, the primary list-size experiment, and diagnostic separability on Cornell address different measurement questions. None supplies the held-out field estimate or the human validation gate.
 
-## 1. Summary
+<a id="3-archive-audit"></a>
 
-- **A stand-in version of the measure works on pre-ChatGPT text.** Built from opinion columns before news was crawled, it separates a campus's own columns from other campuses' columns by a factor of 10 to 52, and it scores campus-life columns above national-politics columns at all 10 campuses tested (Section 2). Both tests are rerun on the primary measure before the first freeze.
-- **The within-writer design is small.** With the sample fixed by status before the release, as the plan requires, 51 held-out writers continued after it (Section 4). An earlier count of about 110 columnists with two pieces on each side of the release included Cornell and opinion-only campuses.
-- **News is in hand for five campuses.** The Dec 20 news snapshots hold Cornell, Dartmouth, UC San Diego, Penn and UT Austin, with coverage of 0.97 or higher in every year from 2016. The last one, exported after the Penn crawl finished, reaches back to 2010 at the four held-out campuses. UC Riverside's news crawl returned almost nothing, so it is treated as opinion-only (Section 7).
-- **The Cornell development run is complete** and changed several parts of the plan, most importantly how a pre-release trend is handled and on which scale the main comparison is made: on Cornell, the sign of the opinion-minus-news change depends on the scale (Section 5.1).
-- **The old score measures use of the published record.** On Cornell, 98 to 100 percent of the sentences it credits name at least one thing campus news had reported before the piece's date, which led to the second outcome, now entity-grounded novelty (Section 5.1).
-- **Volume did not fall at most campuses with news.** Relative to news, distinct opinion writers rose at Penn and UT Austin, new writers rose at three of the four held-out campuses with news, and one-time writers wrote a larger share of pieces at Cornell, Dartmouth, Penn and UT Austin. Distinct writers fell relative to news at Dartmouth and UC San Diego, and opinion pieces fell at several opinion-only campuses (Section 4.1). This contradicts the volume prediction of version 4.
-- **The version 7 rerun on Cornell exposed two faults in the decision code** (Section 5.2). The covariance behind the trend-robust interval was singular, and the placebo gate passed only because its windows sat on the 2016 to 2018 rise. Version 8 fixes both before the first freeze.
-- **Some legacy articles are missing from the archive, and at Penn the gap grows with age** (Section 3.5). Of Penn's 2014 to 2023 legacy opinion articles, 545 of 3,233 are absent from the archive, up to a third of those from 2015 to 2017, which would thin the earlier record and make old content look new. Version 8 makes a record thinned for deletions a hard condition for any decline in novelty.
-- **The archive has two threats that could fake a trend.** Page text the writer did not write, such as author bios, carries local names and changes format over time, most sharply at Cornell after 2024. The archive was also not collected the same way throughout: extraction rules changed at two papers, and legacy files disagree with the archive at three papers. Coverage gaps in the earlier snapshot are now closed (Section 3). The plan's Section 5.5 sets out how each is handled.
+## Archive and coverage audit
 
-## 2. First run of the measure
+### Corpus snapshots and campus eligibility
 
-6,270 opinion columns from 10 campuses, 2017 to Nov 2022, up to 60 per campus-semester, with entities from the small spaCy model. Each campus-year's local list was built from the other columns of the same campus and year (leaving the scored column out), and a name was kept only if it was at least four times more frequent there than at the other nine campuses. This list is a stand-in until news is crawled; the real lists will come from news. This run used the Dec 16 snapshot and has not been repeated on the rebuilt one; the audit rerun in Section 3 moves campus averages by at most 0.03, so its conclusions should hold.
+The archive matters twice. It provides the pieces scored in the field test and the earlier record used to judge whether each statement is new. Missing pages or text added by a site can change either side.
 
-- **Swap test: strong pass.** Scored against its own campus's list, a column's local share is 10 to 52 times higher than when scored against other campuses' lists (Cornell 0.175 vs 0.007; Penn 0.253 vs 0.007; UT Austin 0.166 vs 0.003). 81% of columns score higher with their own list; 8% score zero on both.
-- **Known groups: strong pass.** Campus-life columns (dining, housing, student government, tuition, deans) average 0.236 local share and national-politics columns 0.115, higher at all 10 campuses (n = 1,074 and 1,440).
-- **COVID: the measure tracks topic.** In fall 2020 and spring 2021, 55% of columns concerned COVID, and those columns were more local than the others in the same semesters (0.177 vs 0.135; higher at 8 of 10 campuses). Excluding COVID columns, the remote semesters show the expected small dip and recovery (lower than before at 6 of 10 campuses, higher again after return at 7 of 10), but the pattern is weak at 60 columns per campus-semester. COVID is therefore treated as a topic shock, which the within-topic estimand handles.
-- **Typical levels.** With this stand-in list, 10 to 25 percent of sentences in a column carry a campus-specific reference. The primary measure, with lists built from news, gives lower levels: 0.06 to 0.10 for Cornell opinion (Section 5).
+| Snapshot | Export and scope | Use in this record |
+|---|---|---|
+| Dec 16 opinion export | 28,833 articles, exported while refresh was still running | Stand-in specificity checks and the first archive audit. See [rebuild details](#30-snapshot-rebuilt-on-dec-19). |
+| Opinion `b0fdb7a4` | Dec 19 rebuild, 38,939 articles, 11 papers | Rebuilt archive audit and proposed first-freeze input. |
+| News `d76a8444` | Earlier Dec 20 export | Initial news coverage checks. Penn and UT Austin news in that export starts in 2016. |
+| News `c5823806` | Dec 20, 22:25, after the Penn crawl. 58,696 articles, validated Dec 21. | Adds pre-2016 news at Penn and UT Austin with reported counts unchanged from 2016 onward. Proposed first-freeze input. |
 
-## 3. Archive audit
+The validated news export covers Cornell, Dartmouth, Penn, UT Austin and UC San Diego. Cornell stays outside the held-out pool. UC San Diego was removed on Dec 21 because it had too few eligible stories for stable lists. UC Davis and Oregon can enter if their news is validated by Dec 27 and meets the same rules. UC Riverside's crawl returned very little news. UC Riverside, UC Santa Cruz, UCSB and Swarthmore remain opinion-only. Out-of-pool papers can contribute to the cross-campus name reference subject to its sampling rule. [Field eligibility](09_experiments.md#eligibility-and-periods), [reference sample rule](09_proposal.md#51-co-primary-outcome-1-grounding-documented-local-reference).
 
-The audit asked whether anything other than the writers could change the score over time. It first ran on Dec 18, 2026 and was rerun on Dec 19 over the 11 papers in the rebuilt snapshot; the figures below are from the rerun.
+<a id="30-snapshot-rebuilt-on-dec-19"></a>
 
-### 3.0 Snapshot rebuilt on Dec 19
+### December 19 opinion rebuild
 
-The Dec 16 snapshot was exported while the refresh crawl was still running, so about 10,100 articles fetched later that day were in the collector's database but not in the snapshot. Most were early years: Cornell 2010 to 2019 (2016 to 2018 were missing entirely), Penn 2010 to 2016, UT Austin 2010 to 2012, Dartmouth 2010 to 2013 and Oregon 2013 to 2014, plus 20 to 45 articles a year at Penn and UT Austin in every later year.
+The Dec 16 export omitted about 10,100 articles that the collector fetched later that day. The main gaps were at Cornell (2010–19, including no 2016–18 articles), Penn (2010–16), UT Austin (2010–12), Dartmouth (2010–13) and Oregon (2013–14). At Penn and UT Austin the audit also found about 20–45 additional articles per year in later years.
 
-A new export on Dec 19 includes them. Its single validation failure, a 2011 Oregon satire piece whose writer's name came from an archived copy of the page, was fixed by allowing satire in the archived-credit rule. Opinion pieces now number 5,483 at Cornell (from 2,819), 4,890 at Penn (from 2,585), 7,144 at UT Austin (from 5,714) and 4,392 at Dartmouth (from 3,205). About 1,330 dated URLs are still queued, almost all from 2010 to 2015 at Cornell, Penn and Oregon.
+| Paper | Dec 16 opinion articles | Dec 19 opinion articles |
+|---|---:|---:|
+| Cornell | 2,819 | 5,483 |
+| Dartmouth | 3,205 | 4,392 |
+| Penn | 2,585 | 4,890 |
+| UT Austin | 5,714 | 7,144 |
 
-### 3.1 Text the writer did not write
+The Dec 19 export initially had one validation failure, a 2011 Oregon satire byline from an archived copy. The validator was adjusted for that genre. About 1,330 dated URLs were still queued at the rebuild, mostly from 2010–15 at Cornell, Penn and Oregon. The Dec 21 task log identifies Penn's remaining 677 opinion URLs as 2010–11, outside the study window. [Archive status](09_analysis_tasks.md#where-things-stand-on-dec-21).
 
-Many papers end each column with an author bio, a column tagline or a contact line, and some pages carry recommendation boxes. This text is dense with local names, for example: "Sara Stober '22 is a senior in the College of Arts and Sciences. Guest Room runs periodically throughout the semester. Comments can be sent to opinion@cornellsun.com."
+<a id="31-text-the-writer-did-not-write"></a>
 
-- **It inflates the score where bios are common.** At Cornell, Penn and UT Austin, where most columns end with a bio, 12 to 20 percent of the sentences that carry a local reference sit in a bio or a repeated block. Including them raises a paper's average score by 0.020 to 0.026, which is 8 to 16 percent of its level. At the other eight papers the effect is close to zero. Columns that end with a bio lose 0.023 when the bio is removed; columns without one lose nothing.
-- **Its format changes over time, at one paper right after the release.** Cornell columns ended with a bio in 74 to 99 percent of cases from 2016 to 2024, then in 43 percent in 2025 and 13 percent in 2026. On the pre-2022 figures, that redesign alone would lower Cornell's measured score by about 0.02, roughly an eighth of its level, with no change in what students wrote.
+### Page text added outside the article
 
-  Dartmouth moves the other way, from 3 percent of columns with a bio in 2016 to 27 to 28 percent in 2025 and 2026, which would hide part of a real decline. At Penn the share of columns with a paragraph repeated across articles falls from 0.55 to 0.67 in 2017 to 2019 to 0.18 in 2026, and at UT Austin it rises from about 0.5 to 0.7.
+Author bios, taglines, contact lines and recommendations can carry campus names. Adding or removing them can change the score while the writer's sentences stay the same. The first audit ran on Dec 18 and the rerun on Dec 19 used the rebuilt 11-paper opinion archive. Format counts span all available years. The effect on specificity comes from the audit's older scoring window and stand-in measure.
 
-- **Recommendation boxes can do worse.** In the legacy Princeton files, two recurring "Read More" boxes listing January 2025 stories were attached to almost every 2016 to 2024 column, and they were enough to reverse a measured diversity trend ([earlier analysis](../../../docs/plans/acl2027_embedding_proposal.md)). The current archive is free of such boxes: recommendation phrases appear in under 1 percent of article endings at 9 of 11 papers, and the matches at Penn and UT Austin are ordinary bios.
-- **The repeated-block detector finds them.** Run on the legacy Princeton text as a positive control, it flags 92 percent of 2016 to 2024 columns and finds the repeated superintendent headline in exactly the 1,890 records that the earlier analysis identified by hand.
+| Check | Result |
+|---|---|
+| Added local references in Cornell, Penn and UT Austin | Bios and repeated blocks contain 12–20% of sentences credited with a local reference. Keeping them raises the mean by 0.020–0.026 in sentence share (2.0–2.6 percentage points, or 8–16% relative to the level). |
+| Pieces with a bio | Removing the bio reduces the mean by 0.023 in sentence share. The audit finds little change at the eight schools with less of this material. |
+| Cornell bio rate | 74–99% of columns in 2016–24, 43% in 2025, 13% in 2026. Applying the pre-2022 audit effect suggests a layout-only shift of about −0.02 in sentence share. The April 2025 change is also visible within the same writers in the [Cornell development audit](#5-cornell-development-run). |
+| Dartmouth bio rate | 3% of columns in 2016 and 27–28% in 2025–26. The direction is opposite Cornell's. |
+| Repeated-paragraph share | At Penn, 55–67% of columns in 2017–19 and 18% in 2026. At UT Austin, roughly 50% rising to 70%. |
+| Princeton legacy positive control | Repeated “Read More” boxes listing January 2025 stories attached to older pieces reversed an earlier diversity trend. The detector flags 92% of 2016–24 columns and recovers the repeated superintendent headline in all 1,890 hand-identified records. |
 
-### 3.2 Changes in how the archive was collected
+Recommendation phrases appear in under 1% of article endings at nine of the eleven rebuilt archives. The matches at Penn and UT Austin were ordinary bios. The Princeton example shows how a recommendation module can change the contents associated with earlier dates. [Princeton analysis](../../../docs/plans/acl2027_embedding_proposal.md), [archive audit script](../../../scripts/09_collapse_wild/archive_threats.py), local aggregate logs `archive_threats_2026-12-18.log` and `archive_threats.log`.
 
-- **Extraction rules change with site templates.** UT Austin's pages used a different template, and so a different extraction rule, for 80 percent of 2021 articles, all 2022 articles and about half of 2023 articles, before switching back in 2024. UCSB moved from text served by its WordPress interface to page HTML, for 48 percent of articles in 2023 and 97 percent in 2025 and 2026. Different rules can keep or drop captions, pull quotes and bios. No article in the archive comes from the Wayback Machine.
-- **Second sources sometimes disagree.** We linked 1,320 articles from 2017 to 2022 (120 per paper, all 11 papers) that exist both in the older legacy files in `data/` and in the archive, and scored both versions with the same local-name lists: the legacy text as stored, and the archive text after removing bios and repeated blocks. Articles were matched on URL, or on year and URL slug where a paper changed its URL format (Cornell, UC Davis).
+<a id="32-changes-in-how-the-archive-was-collected"></a>
 
-| Paper | Legacy minus archive | Paper | Legacy minus archive |
-|---|---|---|---|
-| Cornell | +0.001 | UCSB | -0.002 |
-| Dartmouth | -0.003 | UCSD | +0.002 |
-| Swarthmore | -0.006 | Oregon | +0.005 |
+### Capture, extraction and duplicate checks
+
+**Capture among discovered URLs.** Annual coverage is accepted dated URLs divided by accepted plus unresolved dated URLs, under each export's discovery and classification rules. It does not measure the fraction of all articles ever published. News was discovered from section listings, while opinion also used other routes, so compare within the snapshot rules.
+
+| Audit sample | Annual capture among discovered dated URLs |
+|---|---|
+| Dec 16 opinion examples | 0% at Cornell in 2016–18, 40% at Penn in 2016, 79% at UT Austin in 2025 and 57–64% at UC San Diego in 2024–26. |
+| Rebuilt opinion, all 11 papers, 2016–26 | 98–100%. |
+| Validated news export, five campuses, 2016–26 | At least 97% in the recorded annual audit. |
+| Historical coverage in `c5823806` | From 2013, Penn news is at least 95% and Dartmouth and UT Austin news are reported at 100%. UC San Diego is at 91–92% in 2013 and 2014. Opinion coverage in 2014–15 was at least 93% in the four-campus historical comparison and 63–64% at Cornell. |
+
+The UC San Diego opinion resolution involved about 3,350 previously unclassified site-index URLs. Publisher archive search returned no opinion evidence for them. This classification depends on that search. Annual capture also hides empty discovery years and low individual months. Cornell's 2010–14 news report shows 100% despite almost no discovered dated news articles. Its 2015 news archive starts around midyear and contains 314 articles, with two or fewer per year before that. In the expanded 2010–15 news export Penn has 447–1,476 news articles per year, and UT Austin 306–1,851. [Aggregate coverage reports](../../../docs/opinions/README.md).
+
+**Earlier-record coverage, Dec 21.** The local `record_coverage.csv` flags every month from January 2016 to December 2026 as eligible for Dartmouth, Penn and UT Austin. At Cornell the first eligible month is October 2017, consistent with a spring 2018 semester start. The report starts in January 2016, so it does not settle earlier start dates. Audit coverage flags and actual news presence against the frozen 24-month rule. These flags cannot account for missing articles outside the discovery denominator. One partly collected Cornell opinion month, July 2026, was below the notebook's 80% floor. [Earlier-record requirements](09_proposal.md#52-co-primary-outcome-2-entity-grounded-novelty).
+
+**Extraction and website changes.** A different template at UT Austin applied to roughly 80% of 2021 pages, all 2022 pages and half of 2023 pages before reverting in 2024. Opinion and news moved together in metadata terms, though different effects on the extracted text remain possible. The shares recorded for the two desks in 2021 were 79% and 82%. UC San Diego had a similar coincident switch in 2023. At UCSB, page HTML replaced the WordPress interface for 48% of 2023 articles and 97% in 2025–26. The opinion archive audit counted no Wayback articles. Across years, the recorded median column lengths ranged from 613 to 763 words, which cannot detect differential retention of bios or captions.
+
+**Paired source comparison, Dec 19.** Compare different versions of the same article to isolate changes associated with the source or cleaning. The 11-paper audit matched 1,320 pairs, 120 per paper, using URL or year plus slug. It scored legacy copies as stored and current copies with page text removed using the same local-name lists. This contrast combines differences in source and cleaning. It differs from the larger Cornell-only bridge in [Section 5](#5-cornell-development-run).
+
+| Paper | Mean legacy − cleaned archive (sentence-share units) | Paper | Mean legacy − cleaned archive (sentence-share units) |
+|---|---:|---|---:|
+| Cornell | +0.001 | UCSB | −0.002 |
+| Dartmouth | −0.003 | UC San Diego | +0.002 |
+| Swarthmore | −0.006 | Oregon | +0.005 |
 | UC Davis | +0.012 | Penn | +0.020 |
-| UC Riverside | -0.002 | UT Austin | +0.016 |
-| UC Santa Cruz | -0.003 | All papers | +0.004 |
+| UC Riverside | −0.002 | UT Austin | +0.016 |
+| UC Santa Cruz | −0.003 | All 11 papers | +0.004 |
 
-  At eight papers the two versions agree within 0.006, including Cornell, so the bridge audit finds no source effect there; version 8 nevertheless never uses legacy text to fill the 46 pieces from 2015 that the archive lacks (a different set from the 46 pieces that appeared in both crawls, Section 5), since a missing article may have been removed on request. At Penn 25 percent of pairs differ by more than 0.05, against 7 percent across all papers. A legacy pre-period compared with an archive post-period at Penn, UT Austin or UC Davis would show a change by itself.
+Eight papers have mean differences within 0.006 in sentence share. At Penn 25% of pairs differ by over 0.05 in absolute terms, versus 7% overall. Using legacy text for the earlier period and current extracts for the later period could induce a discontinuity, especially at Penn, UT Austin or UC Davis. Use legacy copies to audit the archive, with missing articles handled by metadata only. [Audit code](../../../scripts/09_collapse_wild/archive_threats.py), local `archive_threats.log`.
 
-- **Coverage is now complete for 2016 to 2026.** The share of dated URLs captured (accepted divided by accepted plus unresolved, from the snapshot's coverage report) is 0.98 to 1.00 at every paper in every year from 2016 to 2026. In the Dec 16 snapshot it was 0.00 at Cornell for 2016 to 2018, 0.40 at Penn in 2016, 0.79 at UT Austin in 2025, and 0.57 to 0.64 at UCSD in 2024 to 2026.
+**Duplicate, section and date checks, Dec 22.** The metadata audit found no within-desk URL or hash duplicates after re-uploads were removed in the four-campus sample. It found 62 cross-desk copies, 61 at UT Austin and one at Penn. Their IDs match opinion articles, and the scoring loader assigns them to opinion. The task log records that 12 UT Austin copies dated 2013 can still contribute to the 2014 name lists. The consequence for list eligibility is a separate question from double counting scored pieces. The earlier Cornell notebook dropped 46 copies under its older input and procedure. The current audit finds zero Cornell matches, so the two Cornell results need a snapshot or matching reconciliation before being treated as the same check.
 
-  The UCSD drop was not missing columns: about 3,350 URLs from its site index were still unclassified, and the refresh resolved them as pages with no opinion evidence in the publisher's archive search. That classification rests on the publisher's search, so a sample of these URLs is worth checking by hand.
+Nine articles have URL and publication dates straddling December 2022, seven Penn news articles, one Penn opinion article and one Cornell opinion article. The Dec 22 tasks report a post-tag drop rule tested without opening outcomes. It changes one Cornell piece and no held-out panel through 2021. Check the final code and preserve the audit trail. [Metadata script](../../../scripts/09_collapse_wild/audit_data.py), local `audit/data_audit.json`, [task record](09_analysis_tasks.md#where-things-stand-on-dec-21).
 
-### 3.3 Legacy files
+<a id="33-legacy-files"></a>
 
-All 18 legacy files in `data/` now read with the same six columns (title, url, body, year, month, day). Eight of them (Swarthmore, UC Davis, UC Riverside, UC Santa Cruz, UCSB, UCSD, Oregon, UT Austin) were Git LFS placeholders until Dec 18, 2026, when they were pulled from the repository's LFS store and checked with `git lfs fsck`. Swarthmore has 2,134 articles from 2005 to 2024, UC Davis 5,324, UCSB 8,003 and UT Austin 4,614.
+### Legacy file inventory
 
-### 3.4 AI disclosures
+The Dec 18 file check recorded 18 readable legacy opinion files with six fields (title, URL, body, year, month and day). Eight had been LFS placeholders: Swarthmore, UC Davis, UC Riverside, UC Santa Cruz, UCSB, UC San Diego, Oregon and UT Austin. After retrieval they passed the recorded LFS check. Example counts are 2,134 Swarthmore articles (2005–24), 5,324 at UC Davis, 8,003 at UCSB and 4,614 at UT Austin. These counts describe the legacy inputs, which are separate from the rebuilt archive counts.
 
-Publisher notes and article endings were searched on Dec 21 at every campus, in every year after Nov 2022, for statements that AI was used. No publisher note mentions AI. Article endings gave three matches in opinion (Dartmouth 2026, UC Davis 2024 and UC Davis 2026) and one in news (UT Austin 2022). Disclosure is therefore too rare to serve as ground truth for AI use in any article, and the first stage must be estimated from the text. Because this is a count at the held-out campuses after the release, it is treated as seen.
+<a id="35-legacy-articles-missing-from-the-archive"></a>
 
-### 3.5 Legacy articles missing from the archive
+### Legacy articles missing from the archive
 
-The 2023 legacy files hold opinion pieces only, so they can measure missing articles in opinion but not in news. On Dec 21 each legacy article from 2012 to 2023 was matched to the current opinion archive by normalized URL, by the last part of the URL, or by normalized title, using counts only; no text was read or scored. The table gives the share of legacy articles that match nothing.
+Legacy matching detects opinion articles outside the coverage report's discovered-URL denominator. On Dec 21, normalized URLs, URL slugs and normalized titles were used to match the 2012–23 legacy files to the current archive. The table shows unmatched shares by publication year. There is no comparable legacy news file. Parenthesized counts refer to the size of a very small legacy sample rather than an unmatched rate.
 
 | Year | Cornell | Dartmouth | Penn | UT Austin | UC Davis | Oregon |
-|---|---|---|---|---|---|---|
+|---|---:|---:|---:|---:|---:|---:|
 | 2014 | (2 articles) | 0.00 | 0.12 | 0.00 | 0.00 | (3 articles) |
 | 2015 | 0.29 | 0.00 | 0.29 | 0.01 | 0.01 | 0.00 |
 | 2016 | 0.02 | 0.00 | 0.33 | 0.00 | 0.08 | 0.01 |
@@ -98,136 +126,256 @@ The 2023 legacy files hold opinion pieces only, so they can measure missing arti
 | 2022 | 0.01 | 0.23 | 0.00 | 0.00 | 0.11 | 0.14 |
 | 2023 | 0.02 | 0.23 | 0.02 | 0.00 | 0.15 | 0.20 |
 
-None of the missing Cornell, Dartmouth, Penn or UT Austin articles appears in the news archive either, so they were not moved between sections. A missing article may have been deleted from the site, never found by the collector, or published under a different title and address, and counts alone cannot tell these apart. The patterns differ. At Penn the gap is largest for 2015 to 2017 and close to zero from 2020, the pattern deletions that grow with age would leave. At Dartmouth, UC Davis and Oregon it is larger in recent years, which points to discovery rather than deletion. At Dartmouth the missing pieces use the same `article/<year>/<month>` URL pattern as the legacy pieces that were found, so they do not come from a section or URL family that the crawl skipped; whether they were deleted or never discovered can be settled only by checking their HTTP status (Section 7). Cornell's 2015 gap is the known set of 46 pieces that only the legacy file holds.
+Penn has 545 unmatched legacy opinion articles out of 3,233 in 2014–23. Dartmouth's larger gaps are later. At Cornell the 2015 row includes 46 legacy-only pieces, a separate count from the old cross-desk duplicate audit. The unmatched pieces from Cornell, Dartmouth, Penn and UT Austin had no identified match in news either. Possible causes include removal, a discovery miss, a renamed or redirected page, or a failed match. Dartmouth's unmatched links resemble its captured year/month URL patterns. The pattern leaves several possible causes open.
 
-Two consequences follow for the plan. Penn's earlier record is thinner before 2019 than after, which would make old content look new in the years before the release and could fake a decline in novelty. Dartmouth's record is thinner in recent years, which would make recent content look new and could hide a decline. The thinning check (plan, Section 5.5, step 7) therefore runs in whichever direction each paper's profile runs, and applies the opinion profile to news, for which no legacy files exist. Because random thinning cannot copy a gap whose missing pieces differ from the rest, a decline must also hold without Dartmouth. And if deleted pieces differ from the rest, for example because writers asked for them to be removed, the pre-release sample at Penn is selected; the missing-article test reports this. Legacy text itself is never scored or used to fill a gap, because a removed article may have been taken down on request.
+A thinner earlier record can make earlier statements look new and produce a downward trend in measured novelty. A thinner later record can conceal a decline. The proposal checks campus-specific random thinning and a version leaving Dartmouth out. Thinning cannot reproduce the effects of selective removal and uses the opinion missingness profile as a proxy for news. The author plans to spot-check URL status to distinguish live pages from pages unavailable at their old address. A status code alone cannot establish why a page is missing. The source for the year table is the Dec 21 metadata recount as recorded here. A standalone match manifest or aggregate output for that recount is not linked in the repository notes. [Thinning procedure](09_proposal.md#55-two-threats-from-the-archive-itself-and-how-the-study-handles-them), [pending URL check](#7-data-status-and-what-is-still-needed).
 
-## 4. Feasibility of the designs
-- **Article counts with news.** Counts per year from 2016 to 2026 (format counts only):
+<a id="2-first-run-of-the-measure"></a>
 
-| Campus | News per year | Opinion per year |
-|---|---|---|
-| Cornell | about 1,000, falling to about 500 to 560 after 2021 | 210 to 450 |
-| Dartmouth | about 340 to 470 | 120 to 270 |
-| UC San Diego | about 80 to 240 | about 40 to 145 |
-| Penn | about 860 to 1,500 | 185 to 325 |
-| UT Austin | 1,700, falling to about 560 | 230 to 710 |
+## Stand-in local-name checks
 
-  The local-name lists need the same number of news articles in every year of a campus (plan, Section 5.1). Dartmouth's three-year windows hold about 1,200 news articles and UC San Diego's about 300, against 1,560 per window used at Cornell, so the list size must scale with each campus. UC San Diego will probably fall below the minimum and be reported on its own.
+The pre-release stand-in asked whether name frequencies can identify obvious local subject matter before campus news lists are ready. It scored 6,270 opinion columns at ten campuses from 2017 through November 2022, with up to 60 per campus-semester, using the small spaCy model and the Dec 16 opinion snapshot. The scored piece was left out of its campus-year list. Names had to occur at least four times as frequently in their own campus list as in the comparison sample.
 
-- **Writers spanning the release.** About 110 columnists wrote at least two pieces on each side of the release: Cornell 24, UT Austin 19, Penn 18, Oregon 11, Dartmouth 10, UC Riverside 10. These are counted from bylines only; their scores are unseen. A stricter recount on both snapshots (single named author, house accounts removed) gives 102 before the rebuild and 105 after, the gain coming from Penn (18 to 21), since the recovered articles are mostly from before 2020.
+| Check | Result |
+|---|---|
+| Own versus other campuses' lists | Reported own-to-other ratios of 10–52 across campuses. 81% of columns score higher with their own list, and 8% score zero under both. Rounded own versus other-campus sentence shares were 0.175 vs 0.007 at Cornell, 0.253 vs 0.007 at Penn and 0.166 vs 0.003 at UT Austin. |
+| Campus-life versus national-politics columns | Mean 0.236 vs 0.115 in sentence share, with 1,074 and 1,440 columns respectively. The ordering holds at all ten campuses. |
+| Topic during remote semesters | In fall 2020 and spring 2021, 55% of sampled columns concerned COVID. Their mean was 0.177 vs 0.135 for other columns, higher at eight campuses. Excluding COVID columns, the score fell at six campuses during remote semesters and rose at seven after return. |
+| Typical score level | Roughly 10–25% of opinion sentences contained a local reference under the opinion-built lists. |
 
-  Design 2 is feasible. Version 6 fixes the Design 2 sample by status before the release instead (at least two pieces in spring 2021 to fall 2022), which gives about 160 writers at the held-out campuses with news (Penn 55, UT Austin 64, Dartmouth 30, UC San Diego 13), of whom 51 wrote at least two pieces afterwards (Penn 21, UT Austin 18, Dartmouth 10, UC San Diego 2); at Cornell the counts are 68 and 23.
+These are sanity checks on an older proxy. The rebuilt archive audit moves campus averages by at most 0.03 in sentence share, but it does not repeat these exact tests. Grounding uses news-based lists and entity-grounded novelty asks a separate question about claims. Their validation remains with the [measure checks and benchmark](09_proposal.md#54-validation-and-the-human-benchmark-study-1). The stand-in estimates come from the earlier evidence summary, which does not link an exact sample or run manifest.
 
-- **Extraction stability.** Median column length is flat across 2010 to 2026 (613 to 763 words). Length alone can miss changes in what the extraction keeps, which is why the direct checks in Section 3 were added. At UT Austin (2021 to 2023) and UC San Diego (2023), where extraction rules changed with site templates, the switches hit opinion and news in the same years and in nearly the same shares (for example 0.79 and 0.82 of 2021 articles at UT Austin), so the section contrast in Design 1 absorbs them.
-- **Writers starting after the release.** About 500 writers at the four held-out campuses with news wrote their first opinion piece between spring 2023 and spring 2025 (Penn 163, UT Austin 165, Dartmouth 147, UC San Diego 24), against about 850 who started in 2016 to 2019, so Design 3 has about ten times as many writers as Design 2.
-- **Site labels drift.** The genre and author-type labels that the sites assign change with templates: Dartmouth's most common opinion label moved from "column" to "opinion", UC Davis's "satire" label disappeared, and the share of Cornell pieces labelled as by a student fell from 0.55 to 0.29 while "unknown" rose. Writer type is therefore taken from bylines.
+<a id="4-feasibility-of-the-designs"></a>
 
-### 4.1 Volume counts (examined Dec 20, before any freeze)
+## Pre-freeze article and writer counts
 
-These are format counts that need no text scoring. Because they bear on a prediction of the plan, they are reported here and treated as seen; the plan reports volume as description only. Each figure compares the mean per semester in spring 2023 to spring 2026 with 2016 to 2019, in log points (0.10 is roughly a 10 percent change), and names were matched with a simple rule, so the figures are approximate.
+Article counts determine archive depth. Bylines determine how many writers can be compared. Neither count determines the number of independent campuses in the primary inference.
 
-| Campus | Distinct writers, opinion minus news | New writers, opinion minus news | Share of pieces by one-time writers, before and after |
-|---|---|---|---|
-| Cornell (development) | +0.28 | +0.07 | 0.16 to 0.29 |
-| Dartmouth | -0.10 | +0.11 | 0.21 to 0.39 |
-| Penn | +0.37 | +0.56 | 0.21 to 0.35 |
-| UT Austin | +0.25 | +0.65 | 0.19 to 0.23 |
-| UC San Diego | -0.22 | -0.33 | 0.24 to 0.25 |
+| Campus and status as of Dec 22 | Approximate annual news articles, 2016–26 | Approximate annual opinion articles, 2016–26 |
+|---|---:|---:|
+| Cornell, development | 1,000 before the contraction, 500–560 after 2021 | 210–450 |
+| Dartmouth, holdout | 340–470 | 120–270 |
+| Penn, holdout | 860–1,500 | 185–325 |
+| UT Austin, holdout | About 1,700 before the contraction and 560 after | 230–710 |
+| UC San Diego, historical comparison | 80–240 | 40–145 |
 
-UT Austin's gap is inflated by the fall of its news (distinct reporters fell by about half), and UC San Diego's counts are small. At the opinion-only campuses, opinion pieces fell sharply at UCSB, Swarthmore and UC Santa Cruz, but several of these papers were already shrinking before 2020. The share of newcomers who wrote again within two semesters was steady at most campuses and fell at Dartmouth (0.30 to 0.18) and UC Riverside (0.54 to 0.24).
+Design 2 fixes eligibility at two or more single-author opinion pieces from spring 2021 through fall 2022. A continuer has at least two pieces after release. The Dec 21 feasibility counts are approximate byline-based counts and do not apply a content threshold.
 
-## 5. Cornell development run
+| Campus or pool | Pre-release eligible writers | Continuing writers | First opinion byline spring 2023–spring 2025 |
+|---|---:|---:|---:|
+| Dartmouth | 30 | 10 | 147 |
+| Penn | 55 | 21 | 163 |
+| UT Austin | 64 | 18 | 165 |
+| **Current three holdouts** | **149** | **49** | **475** |
+| UC San Diego, removed Dec 21 | 13 | 2 | 24 |
+| Earlier four holdouts, including UC San Diego | 162 | 51 | 499 |
+| Cornell, development | 68 | 23 | — |
 
-The run was made on Dec 19 and 20 in [`notebooks/collapse_wild/01_cornell_development.ipynb`](../../../notebooks/collapse_wild/01_cornell_development.ipynb), on Cornell's 3,918 opinion pieces and 8,497 news articles from 2016 to 2026. Cornell is the development campus, so these numbers were used to choose methods and are not evidence for the paper's claims. Per-article results are in `data/derived/09_collapse_wild/cornell_dev/`, which Git ignores. The full run took about two hours on the development machine, most of it entity extraction (spaCy about 45 minutes, GLiNER about an hour). A rerun from the saved entities takes about two minutes and gives identical numbers.
+The newcomer counts describe a wider post-release window than the confirmatory T5 contrast and predate its full look-back rules. The recorded comparison of about 850 starts in 2016–19 includes UC San Diego. Earlier headline counts of about 110 writers spanning the release included Cornell and opinion-only campuses and selected writers on both sides of release. The broader single-author recount under that earlier definition gave 102 before the snapshot rebuild and 105 afterward, with Penn rising from 18 to 21. Cornell's historical notebook count under that definition was 24. Keep those counts separate from the Design 2 prespecified sample above. [Writer and newcomer rules](09_experiments.md#secondary-and-descriptive-analyses).
 
-- **Data.** News fell from about 1,000 articles a year to about 500 to 560 after 2021, and its section labels change in 2024 to 2026. One opinion month falls below the 80 percent completeness floor (July 2026, which is only partly collected). The share of columns ending with a bio fell from 0.80 to 0.11 in April 2025, and among the same 26 writers from 0.81 to 0.12, so the change is in the page layout, not in who writes.
+Site genre and author labels are unstable. Dartmouth's main label changed from “column” to “opinion,” UC Davis lost its “satire” label, and Cornell's student label fell from 55% to 29% as “unknown” grew. The plan uses prior bylines for writing history, and bios with an explicit unknown category for student status. The original byline feasibility calculation has no linked machine-readable count table. The current pool total above is the sum of the named campus counts.
 
-  A publisher's note appears on 27 percent of pieces from January 2026. 46 opinion pieces also appeared in the news crawl and were dropped from news (not the same pieces as the 46 from 2015 that only the legacy file holds). 24 columnists wrote at least two pieces on each side of the release.
+<a id="41-volume-counts-examined-dec-20-before-any-freeze"></a>
 
-- **Cleaning.** 486 groups of repeated paragraphs (2,583 paragraphs) were found. Cleaning removes 2 to 4 percent of opinion words. The removed text added 0.013 to 0.015 to the opinion score through 2022 and 0.001 in 2026.
-- **Measure.** Each half of the local-name list holds 510 to 850 names. Adding GLiNER to spaCy enlarges the lists (643 names against 545) but barely changes scores (correlation 0.98).
-- **Supporting checks.** Topic clusters are coarse (silhouette about 0.05). Of the rise in opinion scores (+0.044), +0.010 comes from a change in topics and +0.034 from within topics. In the legacy bridge, 1,390 linked pairs from 2016 to 2019 differ by +0.003 (95% interval +0.0025 to +0.0041), and 1.2 percent of pairs differ by more than 0.05, so Cornell's legacy file passes the 0.01 rule; 23 legacy pieces from 2016 to 2019 are missing from the archive, besides the 46 from 2015.
+### December 20 volume comparison
 
-  In the injection test, one real bio adds 0.015 to a column's score, about 30 percent of the average level, and the 2026 layout alone shifts the uncleaned score by -0.012.
+The count-only comparison asked whether participation fell after release. Each log contrast compares mean counts per semester in spring 2023–spring 2026 with 2016–19, in opinion relative to news. Positive values can reflect a change in either section. The last column is the share of opinion pieces by one-time writers in the two periods, expressed as percentages. Approximate byline matching was used for this pre-freeze description.
 
-- **Levels.** Opinion scores averaged 0.060 in 2016 to 2019, 0.062 in 2020 to 2022 and 0.104 in 2023 to 2026; news averaged 0.214, 0.207 and 0.264. News jumped from 0.17 in spring 2023 to 0.26 in fall 2023 and stayed near that level, with the same extraction rule, no change in removed text and a similar section mix. The cause is not known and is worth checking on the site.
-- **Pre-trend.** Opinion and news did not move together before the release. In a semester event study the pre-release terms are jointly nonzero (p < 0.001). On raw semester averages of the total score, the gap between them narrowed by 0.023 a year over 2016 to 2019 (p = 0.002, 8 semesters); the within-topic event study gives about 0.012 a year (SE 0.004), the figure used in the experiments document. Treating the COVID semesters of 2020 to 2022 as their own period does not remove the trend.
-- **Design 1 (development).** Opinion relative to news, from spring 2023 on: -0.014 (SE 0.012) in total, -0.022 (0.009) within topic, -0.031 with a length control, -0.021 on the uncleaned text, +0.016 when campus names are kept, and -0.054 (0.018) when a linear pre-trend is projected forward. Against a 2016 to 2019 baseline with the COVID semesters as their own period, the estimate is -0.011 (0.012) in total and -0.019 (0.010) within topic.
-- **Design 2 (development).** The 24 writers with at least two pieces on each side of the release (an earlier definition; under the version 6 rule, 23 of Cornell's 68 writers continued) did not change: +0.001 (SE 0.009), with 10 of 24 lower after the release. Relative to news in the same months, -0.029 (0.013).
-- **AI-style markers.** The rate of AI-typical words did not change in opinion relative to news (+0.013 per 1,000 words, SE 0.067). Long dashes rose by 1.37 per 1,000 words (SE 0.39) in opinion relative to news, peaking at 6.06 per 1,000 words in opinion in 2025.
+| Campus | Distinct writers, relative change (log points) | New writers, relative change (log points) | Pieces by one-time writers, before → after |
+|---|---:|---:|---:|
+| Cornell, development | +0.28 | +0.07 | 16% → 29% |
+| Dartmouth | −0.10 | +0.11 | 21% → 39% |
+| Penn | +0.37 | +0.56 | 21% → 35% |
+| UT Austin | +0.25 | +0.65 | 19% → 23% |
+| UC San Diego, historical comparison | −0.22 | −0.33 | 24% → 25% |
 
-### 5.1 Checks added on Dec 20 for versions 5 and 6
+All three current holdouts gained newcomers relative to news. UT Austin's reporter count fell by about half, inflating its relative opinion growth. At the opinion-only archives, article counts fell sharply at UCSB, Swarthmore and UC Santa Cruz, with pre-2020 declines at several. The share of newcomers who wrote again within two semesters was mostly stable, with falls from 30% to 18% at Dartmouth and 54% to 24% at UC Riverside. The counts do not support a general decline in participation. They also leave open how much new content a growing or shrinking set of writers contributed. [Volume interpretation](09_proposal.md#4-evidence-available-before-the-freezes).
 
-These checks reran the notebook's list building from the saved entities in a scratch session that wrote nothing to `data/derived/`. The outcome checks use Cornell only; the coverage checks are format counts.
+<a id="34-ai-disclosures"></a>
 
-- **What the old score counts.** For each sentence the score credits, we asked whether every local name in it had already appeared in Cornell news before the piece's own date. In opinion, sentences that the score credits although none of their local names had yet appeared in news made up 0.001 or less of all sentences in every period (2016 to 2019, 2020 to Nov 2022, 2023 to 2024, 2025 to mid 2026), against a score of 0.06 to 0.10; in news they made up 0.003 or less. So 98 to 100 percent of the sentences the score credits name at least one thing already in the published record.
+### Pre-freeze AI disclosure counts
 
-  This is largely expected, because the lists require a name to appear in several news articles and local names recur in the news over the years. Grounding is the name version 5 gives to this score.
+The Dec 21 disclosure search tested whether explicit disclosures could ground a first-stage comparison. It screened publisher notes and endings after November 2022. There were zero publisher-note matches and four endings flagged by the search: three opinion (Dartmouth 2026, UC Davis 2024 and 2026) and one news (UT Austin 2022). The count is descriptive and was seen before the freezes. It gives no reliable denominator for AI use and cannot classify an arbitrary article as human- or AI-written. The UT Austin match is recorded at year resolution in the earlier evidence note. Confirm its release-boundary treatment in the source audit if the disclosure statistic is used.
 
-- **Recency.** The share of opinion grounding sentences that name something reported in Cornell news in the previous 30 days was 0.78 in 2016 to 2019, 0.70 in 2020 to Nov 2022, 0.80 in 2023 to 2024 and 0.73 in 2025 to mid 2026, so there is no sign on the development campus that columns began recycling recent news.
-- **The unpublished tail.** Names in opinion pieces that are not on the local list, appear in at most two Cornell news articles, and appear in no other campus's reference text in the same window are carried by 10 to 13 percent of opinion sentences (0.101 in 2016 to 2019, 0.107 in 2020 to Nov 2022, 0.122 in 2023 to 2024, 0.129 in 2025 to mid 2026).
+<a id="5-cornell-development-run"></a>
 
-  A sample mixes plainly local, unpublished specifics (a library's stacks, the counseling director, a named lecture, a community-planning center) with national names absent from the sample and fragments the entity models tagged by mistake. This series used a looser rule than the plan (no labeller, no alias normalization, news only as the record), so it is a first look, not the novelty measure. It is why novelty is limited to statements about documented entities, and why new-name statements are a reported part, filtered by a labeller and entering the corroborated version only when the statement itself is corroborated.
+## Cornell development analyses
 
-- **Student quotes.** Cornell news carries 7.4 to 11.7 quoted passages per article in 2016 to 2026, and 490 to 1,080 a year are attributed to a student by a class year (such as '25) within 120 characters, in 27 to 53 percent of news articles. Quoted speech totals about 100,000 to 205,000 words a year. That is enough for the quote test (T6).
-- **The scale of the comparison.** On the development panel (a Poisson model of qualifying sentences with the piece's sentence count as exposure, month fixed effects, and standard errors clustered by academic year), the opinion-minus-news change from spring 2023 on is -0.014 (SE 0.013) in levels and +0.359 on the log scale (SE 0.127, a factor of 1.43) in total, and -0.022 (SE 0.009) in levels and +0.175 (SE 0.085, a factor of 1.19) within topic.
+The Dec 19–20 [Cornell notebook](../../../notebooks/collapse_wild/01_cornell_development.ipynb) used 3,918 opinion and 8,497 news pieces from 2016–26. The full run took about two hours including spaCy and GLiNER extraction. The recorded cached rerun took about two minutes. These data informed method choices. All outcome estimates in this section are development-only. Local results are in `cornell_dev/`.
 
-  The sign flips because news rose more in absolute terms (0.21 to 0.26) and opinion more in relative terms (0.06 to 0.10). The pre-release trend within topic is +0.012 a year in levels (SE 0.004) and +0.203 a year on the log scale (SE 0.030), so it remains on both scales.
+**Cleaning and score construction.** To determine whether preprocessing can drive the estimates, the notebook compared article versions and tested adding real page text back into earlier columns.
 
-  For the period of less search alone (spring 2023 to spring 2024, within topic, with a semester event study and fall 2019 as the reference), the estimate is -0.011 (SE 0.002) in levels and +0.240 (SE 0.035) on the log scale if the trend stopped at the release, and -0.075 (SE 0.004) and -1.070 (SE 0.080) if the 2016 to 2019 trend continued in a straight line.
+| Notebook check | Cornell result |
+|---|---|
+| April 2025 bio redesign | Bio rate fell from 80% to 11%. Among the same 26 writers, it fell from 81% to 12%. A publisher's note appears on 27% of pieces from January 2026 onward in this record. |
+| Repeated text and cleaning | 486 groups of repeated paragraphs, 2,583 paragraphs altogether. Cleaning removed 2–4% of opinion words. Removed text added 0.013–0.015 in sentence share through 2022, versus 0.001 in 2026. |
+| Bio injection | One real bio added 0.015 in sentence share. The simulated 2026 layout shifted the uncleaned score by −0.012. |
+| Entity recognizer | Lists had 510–850 names per half. Adding GLiNER increased one comparison from 545 to 643 names, with score correlation 0.98. |
+| Cornell-only legacy bridge, 2016–19 | 1,390 matched pairs gave mean legacy minus archive +0.003 (95% interval +0.0025 to +0.0041). Of the pairs, 1.2% differed by over 0.05 in absolute terms. The notebook recorded 23 unmatched legacy pieces in 2016–19 beyond the 46 in 2015. |
 
-  These standard errors come from clustering by about 11 academic years at one campus and are too small to trust. The answer therefore turns on the pre-trend, not only on the scale, which is why version 7 required a decline to hold under both assumptions; version 8 replaces that rule with one estimand and a trend-robust interval.
+**Desk levels and pre-trend.** Fixed effects can remove changes shared across sections, while a change confined to news can still dominate their gap. The table is mean sentence share under the notebook-era score.
 
-- **How far back the earlier record can reach.** In the news snapshot `d76a8444`, Penn and UT Austin news began in 2016 and Cornell's in mid-2015 (314 articles in 2015, two or fewer a year before), while Dartmouth and UC San Diego had earlier years. In `c5823806`, Penn has 447 to 1,476 news articles a year and UT Austin 306 to 1,851 from 2010 to 2015, with coverage of 0.95 or higher from 2013 at Penn, 1.00 at UT Austin and Dartmouth, and 0.91 to 0.92 at UC San Diego in 2013 and 2014.
+| Period | Opinion | News |
+|---|---:|---:|
+| 2016–19 | 0.060 | 0.214 |
+| 2020–22 | 0.062 | 0.207 |
+| 2023–26 | 0.104 | 0.264 |
 
-  Opinion coverage in 2014 and 2015 is 0.93 or higher at the four held-out campuses and 0.63 to 0.64 at Cornell. Cornell's coverage report shows 1.00 for 2010 to 2014 only because discovery found no dated news URLs in those years, so coverage rates alone can mislead. Novelty's 24-month record is therefore covered from spring 2016 at the held-out campuses and from spring 2018 at Cornell.
+News moved from 0.17 in spring 2023 to 0.26 in fall 2023 under that score, despite a stable recorded extraction rule and broadly similar section mix and removed text. The raw opinion–news gap narrowed by 0.023 in sentence share per year from 2016–19 (p = 0.002 across eight semesters). The pre-release event-study terms were jointly nonzero (p < 0.001). Coarse topic clusters (silhouette about 0.05) explain about 0.010 of the +0.044 change in opinion levels through topic mix and 0.034 through within-topic change. These observations motivate explicit reporting of topics and desk-specific trends.
 
-The changes these findings made to the plan are listed at the end of Section 6.3 of the [experiments document](09_experiments.md).
+**Other notebook checks.** The 24 continuing writers under the old two-pieces-on-each-side definition had a mean change of +0.001 in sentence share (SE 0.009) with 10 of 24 lower after release. Subtracting news gave −0.029 (SE 0.013). Within the main notebook's linear comparison, the spring 2023 onward total was −0.014 (SE 0.012), with −0.031 after length control, −0.021 on uncleaned text, +0.016 keeping campus names and −0.054 (SE 0.018) projecting a linear pre-trend. The 2016–19 reference with COVID terms gave −0.011 (SE 0.012) total and −0.019 (SE 0.010) within topic. These are exploratory variants. AI-typical words changed by +0.013 per 1,000 words relative to news (SE 0.067). Long dashes changed by +1.37 per 1,000 (SE 0.39), with opinion reaching 6.06 per 1,000 in 2025. A style marker can move while other markers do not.
 
-### 5.2 Version 7 rerun on Dec 21
+<a id="51-checks-added-on-dec-20-for-versions-5-and-6"></a>
 
-`scripts/09_collapse_wild/cornell_v7.py all` reran grounding on Cornell with the version 7 lists: built by news story (7,018 stories from 8,793 articles), scored against a same-year reference of 748 pieces per half from the nine other collected campuses (mean list size 512), with a news-based reference from the four other campuses with news as a check (mean list size 320). It used the opinion snapshot `b0fdb7a4` and the news snapshot `c5823806`, and took five minutes from the saved entities. Cornell is the development campus, so these numbers chose methods and are not evidence for the paper's claims.
+### December 20 checks for versions 5 and 6
 
-Opinion grounding relative to news, by period, against the whole pre-release period (standard errors clustered by academic year, which are too small to trust at one campus):
+**What the older name measure captures.** Among credited sentences, 98–100% name at least one entity that Cornell news had already mentioned by the article date. Credited sentences with no previously reported name were at most 0.001 of all opinion sentences or 0.003 of all news sentences in each measured period. This outcome is expected when recurring names enter the list through reporting. It gives little evidence about whether the statement itself was new, retrieved or supplied by the writer.
 
-| Model | Remote semesters | Less search | Transition | More search |
-|---|---|---|---|---|
-| Poisson, log scale, total | -0.01 (0.16) | +0.41 (0.13) | +1.03 (0.12) | +0.83 (0.21) |
-| Poisson, log scale, within topic | -0.04 (0.12) | +0.24 (0.11) | +0.71 (0.07) | +0.57 (0.17) |
-| Linear, total | -0.014 (0.018) | -0.003 (0.022) | +0.019 (0.015) | +0.009 (0.018) |
-| Linear, within topic | -0.001 (0.015) | -0.013 (0.011) | +0.019 (0.011) | +0.004 (0.015) |
+| Cornell opinion period | Grounded sentences with a name reported in prior 30 days | All sentences with a name in the provisional tail |
+|---|---:|---:|
+| 2016–19 | 0.78 | 0.101 |
+| 2020–Nov 2022 | 0.70 | 0.107 |
+| 2023–24 | 0.80 | 0.122 |
+| 2025–mid 2026 | 0.73 | 0.129 |
 
-- **The rise comes from before 2019.** In the semester event study on the log scale, relative to fall 2022, opinion stood 0.96 below news in spring 2016, 0.48 below in fall 2017 and within 0.08 of zero from fall 2018 to spring 2022. After the release it moved to +0.09 in spring 2023, -0.22 in fall 2023, +0.54 in spring 2024 and +0.27 to +0.96 after that. Against spring and fall 2022 alone, the change in the period of less search is -0.07 (SE 0.11) on the log scale and -0.05 (SE 0.03) on the linear scale. The positive estimate against the whole pre-release period therefore reflects the 2016 to 2017 rise, when Cornell's news record was youngest.
-- **The trend-robust interval failed in the code.** The noise-shrunk M was zero (the largest raw change in slope was 0.84 on the log scale), so the interval reduced to a straight-line projection, centred at +0.01 on the log scale and -0.047 on the linear scale. Its standard error came back as zero, because a covariance clustered by academic year has 12 clusters for 21 semester coefficients and is singular. The "trend stopped" interval (+0.16, SE 0.012) has the same fault. Version 8 takes the covariance from a bootstrap over weeks within campus ([experiments, Section 6.3](09_experiments.md#63-study-3-the-pre-registered-field-test)).
-- **The placebo gate passed for the wrong reason.** On the log scale the real short-window estimate (-0.07) lay below every placebo estimate (+0.40 to +0.52, at spring 2017 to fall 2018), and on the linear scale -0.05 lay below +0.02 to +0.06. The placebo windows sat on the 2016 to 2018 rise, so almost any decline would have passed. Version 8 computes real and placebo contrasts after removing each campus's linear trend from its first semester to fall 2019.
-- **The wild bootstrap** with 12 campus-year clusters gave a one-sided p-value for a decline of 0.94 on the log scale and 0.43 on the linear scale, which version 8 reports only beside the campus-level test.
+The recency series lacks a clear increase across eras. The provisional tail counts names absent from the list, occurring in at most two Cornell news articles and absent from the other-campus text for the same window. The sample mixes real, rarely mentioned specifics, national names and tagging artifacts. It uses a news-only record and lacks alias normalization and a local labeler. Its rate cannot be substituted for novelty. [Current novelty definition](09_proposal.md#52-co-primary-outcome-2-entity-grounded-novelty).
 
-**Coverage of the earlier record.** Monthly counts made on Dec 21 show every month from January 2016 to December 2026 eligible for novelty's 24-month record at Dartmouth, Penn and UT Austin, and every month from October 2017 at Cornell, which fits the plan's start in spring 2018 there. Penn's missing legacy articles (Section 3.5) mean that eligibility by coverage does not rule out a record thinned by deletions.
+**Quote feasibility.** In 2016–26 Cornell news had 7.4–11.7 quoted passages per article, roughly 100,000–205,000 quoted words per year, and 490–1,080 yearly student attributions detected with a class year within 120 characters, distributed across 27–53% of news articles. These counts show candidate material for T6. They do not verify spoken attribution or the narrower confirmed-event and cohort samples.
 
-## 6. Reproducing the checks
+**Scale and trend.** The Dec 20 scratch fits applied alternative scales and projections to saved Cornell entities. The linear estimates are in sentence-share units (0.01 is one percentage point). Poisson coefficients are log changes in the opinion-to-news rate ratio.
 
-The archive audit is reproduced by [`scripts/09_collapse_wild/archive_threats.py`](../../../scripts/09_collapse_wild/archive_threats.py). It prints aggregate tables only, scores only text published before December 2022, and writes per-article scores, the entity cache and its log to `data/derived/09_collapse_wild/`, which is git-ignored so that derived features of the archive are never committed. Archive text stays local and is never sent to outside services or used for training.
+| Comparison and specification | Linear estimate (SE) | Poisson log estimate (SE) |
+|---|---:|---:|
+| Spring 2023 onward, total | −0.014 (0.013) | +0.359 (0.127) |
+| Spring 2023 onward, within topic | −0.022 (0.009) | +0.175 (0.085) |
+| Pre-release 2016–19, within-topic trend per year | +0.012 (0.004) | +0.203 (0.030) |
+| Less search within topic, reference fall 2019, assuming trend stopped | −0.011 (0.002) | +0.240 (0.035) |
+| Same window, projecting a straight-line continuation | −0.075 (0.004) | −1.070 (0.080) |
 
-## 7. Data status and what is still needed
+News increased more in absolute units, while opinion increased more proportionally. The trend assumption can change the sign even on the same scale. The standard errors use about 11 academic-year clusters at one campus and are weak evidence about sampling uncertainty. These checks used notebook caches and were recorded from a scratch session, without a separate saved results table in that run.
 
-**In hand on Dec 21.** Opinion sections for 11 papers (Cornell, Dartmouth, Penn, UT Austin, UC San Diego, UC Riverside, Oregon, UC Davis, UC Santa Cruz, UCSB and Swarthmore). News sections, collected with the same ingest code, for Cornell, Dartmouth, UC San Diego, Penn and UT Austin, in the news snapshot `c5823806` (58,696 articles), validated on Dec 21. The study analyses Cornell (development), Dartmouth, Penn and UT Austin; the other papers enter only the reference sample. Penn's 677 opinion pages still pending are from 2010 and 2011, before the study window, so the opinion queue does not need to be finished before the freeze. The Qwen3 4-billion diagnostic rewrites for Study 2 began at 11:34 on Dec 21 and were stopped at 14:30 with 468 rewrites saved (all 50 Cornell columns and 20 of Dartmouth's); the other 130 columns remain.
+<a id="52-version-7-rerun-on-dec-21"></a>
 
-**Still needed, in order of importance.**
+### December 21 version 7 rerun
 
-1. **News crawls for UC Davis and Oregon, 2012 to 2026, validated by Dec 27.** With the same collector and the same rules on robots.txt, request delays and access holds; UC Davis disallows its archive pages, and the crawl must leave them out. With three held-out campuses the campus-level test needs a t-statistic above 4.30; with five it needs 2.78, so these two crawls matter more than anything else for the field test. Please send the snapshot hash once each is validated.
-2. **Four models, downloaded on Dec 21.** Gemma 3 at 4 billion parameters (instruction-tuned, 4-bit MLX, 3.2 GB), for Study 2's second model family; and the checkpoints for three faithfulness metrics, all run locally and used as they are: AlignScore (large; the 4.6 GB file holds training state, and the model weights are about 1.4 GB), the zero-shot SummaC model (0.5 GB), and the RoBERTa-large model that BERTScore uses by default (1.3 GB). All four are on the external drive, and no action is needed.
-3. **The frontier anchor (exploratory).** Twenty prompts, five topics for each of the four campuses, each run with search on and off, giving 40 columns that enter no decision rule. Each prompt names the campus, its paper and a topic, contains no archive text and names no student. A draft set of topic prompts can be prepared for the authors to edit; the authors run the API script with their own key, and the outputs stay on the local machine.
-4. **Replies from the Daily Pennsylvanian and The Dartmouth** to the author's permission requests. If either declines, its text is deleted and it leaves the study, which makes the UC Davis and Oregon crawls essential.
-5. **Labelling time, about ten hours in all**: about 1.7 hours on Dec 23 and 24 for Cornell's 100 development items, about 7 hours from Dec 25 to 27 for the 140 test items, the 60 claim-survival pairs and the smaller sets, and about 1.7 hours during the run's pause on Dec 27 and 28 for the 100 post-2022 items, all on the local machine.
-6. **Needed by Dec 27: whether a sample of missing legacy URLs still resolves.** For about 50 URLs from Penn (2015 to 2017) and Dartmouth (2018 to 2023) that the archive lacks, the HTTP status alone shows whether the pages were deleted (404 or 410) or simply never found (200), which decides how the thinning check and the condition without Dartmouth are described (Section 3.5). It reads no page text, but it touches the live sites, so the author decides and runs it.
-7. **Optional: dates when each newspaper adopted an AI policy** for opinion or news, with a source for each, for E4, which is exploratory.
-8. **Strongly recommended: a second human labeller** for about three hours, who labels about 150 novelty items from the development set and the pre-2022 arm on the local machine between Dec 25 and 27, so that the paper can report agreement between people as well as with a local model. Main-track reviewers are likely to ask for it, since the gate rests on one person's labels.
+The [v7 runner](../../../scripts/09_collapse_wild/cornell_v7.py) used `b0fdb7a4` and `c5823806` and built 7,018 stories from 8,793 news articles for list construction. The same-year comparison used 748 opinion pieces per half across nine other campuses, giving mean list size 512. The news-reference version used four other news archives and gave mean size 320. The recorded cached command was `python scripts/09_collapse_wild/cornell_v7.py all`. Aggregate output is `cornell_dev/design1_v7.json`.
+
+| Estimate against full pre-release period (SE) | Remote | Less search | Transition | More search |
+|---|---:|---:|---:|---:|
+| Poisson log, total | −0.01 (0.16) | +0.41 (0.13) | +1.03 (0.12) | +0.83 (0.21) |
+| Poisson log, within topic | −0.04 (0.12) | +0.24 (0.11) | +0.71 (0.07) | +0.57 (0.17) |
+| Linear share, total | −0.014 (0.018) | −0.003 (0.022) | +0.019 (0.015) | +0.009 (0.018) |
+| Linear share, within topic | −0.001 (0.015) | −0.013 (0.011) | +0.019 (0.011) | +0.004 (0.015) |
+
+The v7 log event study relative to fall 2022 moved from −0.96 in spring 2016 to −0.48 in fall 2017 and within 0.08 of zero from fall 2018 to spring 2022. Later effects include +0.09 in spring 2023, −0.22 in fall 2023 and +0.54 in spring 2024. Using spring and fall 2022 alone as the reference gave −0.07 log points (SE 0.11) and −0.05 in sentence share (SE 0.03) over less search. This shorter window still differs from the v8 normalization.
+
+**Superseded interval and placebo specifications.** The v7 trend covariance was singular because it used 12 clusters for 21 semester coefficients. Shrinkage gave $M=0$, and the reported interval had zero standard error. The centers at +0.01 log points and −0.047 in sentence share are retained as diagnostics of that failed calculation. The v7 wild-bootstrap p-values for decline were 0.94 on the log scale and 0.43 on the linear scale. In the uncentered placebo comparison, pre-release log changes of +0.40 to +0.52 created an easy benchmark for the real estimate of −0.07. The corresponding linear placebos ranged from +0.02 to +0.06. The v8 implementation centers each campus's contrasts using its placebo mean. Older notes phrased this as removing a fitted linear trend. Those procedures need not coincide when the trend bends.
+
+### December 21 version 8 decision checks
+
+Two saved outputs apply the v8 decision code to different Cornell grounding panels. Both use fall 2021 through fall 2022 for normalization, the less-search interval as the target, and 199 week-bootstrap draws. The standard errors here describe the Cornell resampling check only.
+
+| Panel and local aggregate | Scored rows | Poisson log contrast (SE) | Linear share contrast (SE) | Raw Cornell $M$ | Worst-case drift bound at that $M$ |
+|---|---:|---:|---:|---:|---:|
+| v7 panel, `cornell_dev/decision_v8.json` | 11,886 | +0.1644 (0.1895) | −0.0353 (0.0169) | 0.8420 | 2.8066 |
+| v8 panel, `cornell_dev/decision_v8_panel_v8.json` | 11,708 | +0.2002 (0.2862) | −0.0184 (0.0348) | 1.0169 | 3.3897 |
+
+Both checks pass the centered placebo comparison in the decline direction. On the decision scale the point estimates are positive, and the trend calculations do not place a robust decline below zero. A placebo pass alone cannot establish a decline. The version 8 panel narrows the scored news sample to campus beats and changes list and quote handling. In the task log, fall 2023 news grounding still rises from 4.5% to 7.5% of sentences, or to 6.8% after topic reweighting, with longer news articles and around twice the crisis intensity. This records co-movement and leaves the cause unresolved. [Panel task](09_analysis_tasks.md#stage-1-before-the-first-freeze-dec-21-to-22).
+
+The [Cornell decision runner](../../../scripts/09_collapse_wild/decision_cornell.py) defaults to the v7 panel. Its `--v8` option selects the v8 panel. In the tagged implementation, week-resampling covariance chooses weights within each campus. The pooled decision interval with at least three campuses uses the spread across campus estimates and the mean worst-case drift bound. Each Cornell file also contains a synthetic split by week that exercises the pooled code path. Those groups are partitions of Cornell, not three independent universities. [Trend inference](09_experiments.md#inference).
+
+**First-stage development check, Dec 21.** The word-frequency mixture needs to recognize content-generating assistance at known rates before it is used to support a desk-exposure contrast. With disjoint source columns and 100 planted mixtures per setup, the slope for content modes was 0.881 at 300 documents and 0.893 at 1,500 documents. For polish the slopes were 0.064 and 0.060. The Cornell opinion-minus-news contrast relative to 2016–19 was +0.016 (SE 0.012) for less search and +0.107 (SE 0.021) for more search, in units of the estimated mixture share. These used a partial rewrite reference from 75 original columns. The content-mode check cannot establish sensitivity to editing that preserves style, and the Cornell comparison is not a held-out first-stage result. [First-stage runner](../../../scripts/09_collapse_wild/first_stage.py), local `first_stage/planted_meta.json`, `first_stage/cornell_meta.json` and `first_stage/cornell_contrasts.csv`.
+
+## Pre-release simulations and rewrite diagnostics
+
+### Grounding list stability and pre-release curvature
+
+The Dec 21 list-size experiment asks how much changing the number of documented stories moves the score. It uses pre-2022 scoring under version 8, independently split story lists and the two proposed snapshots. The neighboring news years used to build those lists are recorded in the three-year window settings. At 300 stories per half-window, reliability ranges from 0.994 to 0.997 for opinion and 0.989 to 0.993 for news, using the saved unrounded results. The task log summarizes these as about 0.99 or better. Both desks exceed 0.99 at 550 in all four campuses. Decision sensitivity also depends on stability of the opinion–news gap, so the experiment compared 550-story half-lists with the largest available half-lists.
+
+| Campus | Thinnest pre-release half-window (stories) | Yearly log-gap difference at 550 (SD) | Rows in holdout event-study panel through 2021 |
+|---|---:|---:|---:|
+| Cornell | 916 | 0.028 | Development |
+| Dartmouth | 555 | 0.004 | 5,693 |
+| Penn | 1,188 | 0.042 | 11,973 |
+| UT Austin | 1,079 | 0.036 | 14,044 |
+
+The proposed floor is 550 stories per half-window. Cornell's all-period panel used 652 stories per half-window, because the thinner later windows enter that calculation. The figures are distinct from the early approximate article counts. This experiment estimates sensitivity to list size. It leaves the human validity checks and the sampling-fraction perturbation requirement to the protocol. [List-size script](../../../scripts/09_collapse_wild/list_size_experiment.py), local `list_size/list_size_v8.csv`, `list_size/list_size_v8_meta.json`, `logs/list_size_v8.log`.
+
+**Curvature allowance $M$, Dec 21.** The field rule uses the largest absolute pre-release second difference in the pooled gap to characterize possible trend drift. Use two candidate starting points to see how much early coverage affects the allowance.
+
+| Pre-release sample through fall 2021 | $M$ (log scale) | Context |
+|---|---:|---|
+| Pooled Dartmouth, Penn and UT Austin, spring 2014 start | 0.742 | Largest absolute adjacent jump 0.431. Maximum curvature in fall 2015 across 10 eligible second differences. The 5th–95th percentiles across 99 week-bootstrap draws were 0.598–1.141. |
+| Same pool, spring 2016 sensitivity | 0.408 | Six eligible second differences, as recorded in the task log. |
+| Dartmouth, Penn, UT Austin separately, spring 2014 start | 1.757, 0.585, 0.851 | Separate campus estimates. The draft decision rule uses the pooled value. |
+
+The aggregate uses fall 2021 as the reference level because the permitted panels stop there. Re-centering by a constant does not change differences or curvature. The 2014 and 2016 windows include different semesters, so they are materially different choices. The spring 2016 sensitivity has no separate saved run linked in the task log. [Pre-release runner](../../../scripts/09_collapse_wild/m_heldout.py), local `heldout/m_grounding_v8.json`, [dated task record](09_analysis_tasks.md#stage-1-before-the-first-freeze-dec-21-to-22).
+
+### Planted grounding declines and false claims
+
+The Dec 21 decision simulation draws residuals in three-semester blocks from the three holdouts' pre-2022 grounding series. It then plants changes in simulated post-release gaps to estimate how often the draft T1a rule detects a known drop. It used 100 runs per scenario and a placeholder margin. The checks that require other measures, text variants or real exposures are simplified, so these are conditional scenario rates rather than final operating characteristics.
+
+| Planted decline magnitude (log points) | Campus test rejects decline | T1a decline with $M=0$ | T1a decline with either positive $M$ above |
+|---:|---:|---:|---:|
+| 0.2 | 13% | 1% | 0% |
+| 0.3 | 25% | 7% | 0% |
+| 0.5 | 59% | 22% | 0% |
+| 1.0 | 95% | 69% | 0% |
+
+With a straight-line trend ($M=0$), a simulated news-only shock triggered a false decline in 6% of runs. The null and two-semester crisis triggered no declines in that exercise. The placebo gate alone passed in 17% of null runs. The rule can be far more restrictive than the campus-level test, so the latter's power cannot be used as the power of the full procedure. [Simulation script](../../../scripts/09_collapse_wild/simulate_decision.py), local `heldout/simulation_grounding_v8.json`.
+
+**Rule comparison, Dec 22.** A second exercise gave each candidate rule the same 200 simulated worlds per scenario. The table reports percent reaching a decline. The last four columns are false-decline rates for scenarios without an opinion effect. The five-campus sensitivity adds two noise stand-ins based on Penn and UT Austin. It uses no UC Davis or Oregon outcomes.
+
+| Candidate and simulated pool | Planted 0.2 | Planted 0.5 | Null | Two-semester crisis | News-only shock | Trend bend |
+|---|---:|---:|---:|---:|---:|---:|
+| Current trend-robust rule, three | 0 | 0 | 0 | 0 | 0 | 0 |
+| Placebo-based test + straight-line interval, three | 4 | 33.5 | 0.5 | 2.5 | 11.5 | 1 |
+| Placebo-based test alone, three | 32 | 91 | 5.5 | 26.5 | 67 | 27.5 |
+| Campus test alone, three | 14.5 | 53.5 | 1.5 | 10 | 34.5 | 5 |
+| Placebo-based test + straight-line interval, five (two stand-ins) | 20 | 68.5 | 0 | 9.5 | 39 | 14.5 |
+
+The alternative rules increase sensitivity at the cost of some false claims, especially under a news-only jump. A statistic based on the opinion–news gap cannot tell whether opinion fell or news rose by the same amount. The simulations motivate reporting both desk series and evaluating the news-shock check independently. They leave the final choice of trend rule open. The table uses rates from the JSON outputs. The operations log rounds these rates. A within-topic sensitivity is available separately. [Candidate rule script](../../../scripts/09_collapse_wild/simulate_rules.py), local `heldout/simulation_rules_v8.json`, `heldout/simulation_rules_v8_five.json` and `heldout/simulation_rules_v8_within_topic.json`.
+
+### Cornell novelty features and drafting inputs, Dec 22
+
+The first feature experiment asks whether the scorer distinguishes constructed repetitions from first news reports. Features were built on Cornell for 295 paraphrases that kept the target name (of 300 generated), 300 first reports, and 100 development candidates. The manifests record a nonempty earlier comparison and a placebo match for every item in those sets. The status labels used to compare paraphrases to first reports follow from their construction.
+
+| Feature check | Result |
+|---|---|
+| Excess embedding similarity, MiniLM | AUROC 0.956 on paraphrases versus first reports |
+| Excess embedding similarity, MPNet | AUROC 0.961 on the same contrast |
+| Trigram overlap alone | AUROC about 0.81 |
+| Placebo comparison similarity alone | AUROC about 0.46 |
+
+These are contrasting constructed examples. They do not select an encoder on the human-labeled boundary set, establish the frozen thresholds or pass B1 on real columns. The task log records that MPNet took roughly three to five times longer for these features. [Cornell feature script](../../../scripts/09_collapse_wild/novelty_cornell.py), local `novelty/features_*_meta.json` and [feature and label task records](09_analysis_tasks.md#stage-1-before-the-first-freeze-dec-21-to-22).
+
+**Drafting inputs.** The pre-release source columns' rebuilt notes retain 39–54% of sentences by campus under the version 8 name lists. This is a check on the input material, not a finding about displacement. The Qwen3 4B realistic run log records 1,526 new calls completing at about 10:20 on Dec 22, in 11.1 hours. Prompt and seed provenance must be tied to the pre-freeze batch and the registered design. Generation completion does not establish claim survival or C1–C4. [Rewrite code](../../../scripts/09_collapse_wild/rewrite_columns.py), local `logs/notes_v8.log` and `logs/rewrite_4b_realistic.log`, [controlled comparison](09_experiments.md#62-study-2-a-controlled-drafting-study).
+
+<a id="7-data-status-and-what-is-still-needed"></a>
+
+## Open evidence gaps
+
+Open as of **December 22**, based on the dated records above. For progress on jobs, time estimates and owner actions, use the [analysis task list](09_analysis_tasks.md).
+
+- **Campus inclusion and rights.** Validate the UC Davis and Oregon news snapshots and their list-size eligibility by Dec 27. Dartmouth and Penn permission responses were still pending in the audited notes. Removing a current holdout without a replacement would take the study below the three-campus minimum for confirmation. [Eligibility and rights](09_experiments.md#eligibility-and-periods), [rights procedure](09_experiments.md#12-ethics-rights-and-release).
+- **Missing archive pages.** The author plans a status-only check on about 50 old Penn and more recent Dartmouth legacy URLs. A live response can identify a page for follow-up. An unavailable response leaves removal and relocation among the explanations. Keep legacy missing text out of scores and retain the match counts and date-range provenance. [Legacy audit](#35-legacy-articles-missing-from-the-archive).
+- **Novelty and drafting evidence.** Development scoring still needs boundary labels, threshold selection and a code commit before held-out rewrite scoring. The pre-release benchmark and claim-survival labels are required for interpreting the real drafting comparisons. Generation and feature logs alone cannot supply them. The planned post-release benchmark arm stays inside the frozen run. The second human reader, if available, would add an agreement check. [Benchmark plan](09_experiments.md#61-study-1-the-measure-against-people-and-simpler-measures), [label tasks](09_analysis_tasks.md#stage-3-tests-on-pre-2022-material-dec-25-to-27).
+- **Field decision and reproducibility.** Resolve which pre-release trend window and decision rule will be registered. Confirm the week-bootstrap weighting versus pooled uncertainty, the root cause of Cornell's differing duplicate counts, handling of cross-desk copies in the list-building years, and the correspondence between record coverage flags and the strict monthly floor. The protocol records additional author decisions, including prompt and model-replication provenance. [Protocol discrepancies](09_experiments.md#protocol-discrepancies-for-the-author).
+- **Optional exploratory inputs.** Hosted search-on/off drafts require author-written prompts without article text or student names. Newspaper policy dates require sources for the license and ban analyses. These additions do not close the measurement gates. [Exploratory protocol](09_experiments.md#secondary-and-descriptive-analyses), [release limits](09_experiments.md#12-ethics-rights-and-release).
+
+<a id="6-reproducing-the-checks"></a>
+
+## Reproducing the checks
+
+Paths written as local artifacts are relative to `data/derived/09_collapse_wild/` and are Git-ignored. The permitted scripts and recorded inputs are linked beside each check. The [task commands](09_analysis_tasks.md#commands) cover the operational reruns, and the [freeze procedure](09_experiments.md#freeze-and-run-procedure) governs new analysis. No archive text or per-article scores are part of this evidence summary.
+
+The older archive audit script reads the mutable `current` opinion export and uses a December 1, 2022 cutoff for its historical specificity scores. Use the dated logs to reproduce the historical summary from existing results. An exact recomputation requires pinning the matching export and resolving whether any Nov 30 rows fall in the older cutoff but outside the current prerelease rule. The simulated grounding results used panels ending in 2021. Only the Cornell development commands in this record use post-release text to compute outcomes.
 
 ## Sources
 
-- Research plan and full reference list: [09_proposal.md](09_proposal.md)
-- Designs, reading rules, plan and self-score: [09_experiments.md](09_experiments.md)
-- Archive coverage reports: [docs/opinions](../../../docs/opinions/README.md)
-- Earlier analysis of recommendation boxes in the Princeton legacy files: [acl2027_embedding_proposal.md](../../../docs/plans/acl2027_embedding_proposal.md)
-- Campus AI-access dates and terms of use: [campus_selection_2026-12-17.md](../reviews/campus_selection_2026-12-17.md)
+- [Research plan and full references](09_proposal.md)
+- [Experiments and reading rules](09_experiments.md)
+- [Analysis tasks and live status](09_analysis_tasks.md)
+- [Archive coverage reports](../../../docs/opinions/README.md)
+- [Princeton legacy recommendation-box analysis](../../../docs/plans/acl2027_embedding_proposal.md)
+- [Campus AI-access dates and terms of use](../reviews/campus_selection_2026-12-17.md)

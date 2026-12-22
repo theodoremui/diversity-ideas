@@ -1,12 +1,17 @@
-"""Score the planted rewrites (task 5): what each mode does to grounding and to the AI-style markers,
-and the smallest effect of interest for grounding.
+"""Score the rewrites with grounding version 8: what each mode does to grounding and to the AI-style
+markers, the rewording suite behind the unit rule, and an interim smallest effect of interest.
 
 Each rewrite is split into sentences by the same spaCy model as the archive (cached), cleaned of page
-text by the same rules, and scored against the same campus-year local lists as its original column
-(pre-2022 lists; held-out campuses read only to 2021). Outputs go to data/derived/09_collapse_wild/rewrites/.
+text by the same rules, and scored against the same campus-year primary lists (campus and town tiers,
+by stories) as its original column. Cornell's lists use its news to 2026; held-out campuses are read only
+to 2021. The rewording suite (src/collapse_wild/perturb.py) is applied to the original columns, and the
+unit rule compares its shifts with those of the content-generating modes in hand. The smallest effect of
+interest that counts is fixed at the second freeze from the realistic modes; the value written here from
+the diagnostic modes is interim. Outputs go to data/derived/09_collapse_wild/rewrites/.
 
-Usage, from the repository root:
-    uv run --group collapse-wild python scripts/09_collapse_wild/score_rewrites.py --n-per-half 550
+Usage, from the repository root (the spaCy step uses the GPU, so run it when no other GPU job runs, or set
+CW_SPACY_CPU=1 to keep it on the CPU):
+    uv run --frozen --group collapse-wild python scripts/09_collapse_wild/score_rewrites.py
 """
 import argparse
 import json
@@ -28,10 +33,12 @@ sys.path.insert(0, str(ROOT))
 import numpy as np
 import pandas as pd
 
+from src.collapse_wild import perturb as PT
 from src.collapse_wild.cleaning import tag_tail
 from src.collapse_wild.corpus import DERIVED
 from src.collapse_wild.grounding import GROUNDING, candidate_hits, text_key
-from src.collapse_wild.pipeline import campus_grounding
+from src.collapse_wild.pipeline import groundings, parts
+from src.collapse_wild.settings import HELD_OUT, PAPER_CAMPUSES
 
 RW = DERIVED / 'rewrites'
 AI_WORDS = ['delve', 'delves', 'delved', 'delving', 'intricate', 'intricacies', 'underscore', 'underscores', 'underscored',
@@ -42,7 +49,9 @@ AI_WORDS = ['delve', 'delves', 'delved', 'delving', 'intricate', 'intricacies', 
             'landscape', 'crucial', 'comprehensive', 'enhance', 'enhancing', 'profound']
 AI_WORD_RE = re.compile(r'\b(' + '|'.join(AI_WORDS) + r')\b', re.I)
 LONG_DASH = '\u2014'
-CONTENT_MODES = ['generate', 'draft', 'retrieve_record']
+CONTENT_MODES = ['generate', 'draft', 'retrieve_record', 'draft_notes_only', 'draft_record', 'draft_record_outside',
+                 'partial']
+HELPER_MODES = ['summary', 'summary_named', 'draft_notes']
 MEMORIZED_8GRAM_SHARE = 0.05     # generate-mode rewrites sharing more of their 8-word sequences are dropped
 ADOPTION = 0.10                  # the smallest effect of interest: the drop at 10 percent of columns
 
@@ -70,7 +79,8 @@ def sentence_cache(texts):
     todo = sorted({t for t in texts if text_key(t) not in cache}, key=len)
     if todo:
         import spacy
-        spacy.prefer_gpu()
+        if os.environ.get('CW_SPACY_CPU') != '1':   # CW_SPACY_CPU=1 keeps spaCy on the CPU while a GPU job runs
+            spacy.prefer_gpu()
         nlp = spacy.load('en_core_web_trf', disable=['lemmatizer'])
         labels = {'PERSON', 'ORG', 'FAC', 'GPE', 'LOC', 'EVENT'}
         for t, doc in zip(todo, nlp.pipe(todo, batch_size=32)):
@@ -93,53 +103,71 @@ def sentences_of(paragraphs, cache):
     return out
 
 
+def list_share(sents, hits, lists, year, draws=GROUNDING['list_draws']):
+    """Mean qualifying-sentence count over both halves and all draws of a year's lists (as for opinion)."""
+    vals = [sum(1 for h in hits if h and not h.isdisjoint(lists[(year, half, d)])) for half in (0, 1) for d in range(draws)]
+    return float(np.mean(vals))
+
+
 def main(args):
     sample = pd.read_parquet(RW / 'sample.parquet')
+    sample = sample[sample.campus.isin(PAPER_CAMPUSES)]
     recs = []
-    for model in ('4b', '8b'):
+    for model in ('4b', '8b', 'gemma'):
         path = RW / f'rewrites_{model}.jsonl'
         if path.exists():
-            recs += [dict(json.loads(l), model_key=model) for l in path.read_text().splitlines()]
+            for line in path.read_text().splitlines():
+                try:
+                    recs.append(dict(json.loads(line), model_key=model))
+                except json.JSONDecodeError:
+                    pass          # a line still being written
     rw = pd.DataFrame(recs)
-    rw = rw[~rw['mode'].isin(['summary', 'summary_named', 'draft_notes'])]
+    rw = rw[~rw['mode'].isin(HELPER_MODES)]
     rw['paragraphs'] = rw.text.map(split_paragraphs)
     cache = sentence_cache([p for ps in rw.paragraphs for p in ps])
-    rows = []
+    rows, pert_rows = [], []
     for campus, sub in sample.groupby('campus'):
-        G, parts = campus_grounding(campus, 2021, n_per_half=args.n_per_half)
-        years = sorted(set(sub.year))
-        lists, _ = G.build_all(years)
-        df = parts['df']
-        pos = {a: i for i, a in enumerate(df.article_id)}
-        idx = np.array([pos[a] for a in sub.article_id])
-        q_orig = G.score(idx, lists)
-        orig = sub.assign(q=q_orig, n_sent=df.n_sent.to_numpy()[idx])
-        for _, o in orig.iterrows():
+        last = 2021 if campus in HELD_OUT else 2026
+        p = parts(campus, last)
+        gs, _, _ = groundings(campus, last, p, sources=('opinion',))
+        G = gs['opinion'][0]
+        lists = G.tiered(G.build_all(sorted(set(sub.year)))[0])
+        name_set = set().union(*lists.values())
+        pos = {a: i for i, a in enumerate(p['df'].article_id)}
+        orig = {}
+        for _, o in sub.iterrows():
+            sents = p['sents'][pos[o.article_id]]
+            hits = candidate_hits(sents, G.candidates)
+            q = list_share(sents, hits, lists, o.year)
+            orig[o.article_id] = (o, q, len(sents))
             text = '\n\n'.join(o.kept_paragraphs)
             aw, ld = markers(text)
             rows.append(dict(campus=campus, article_id=o.article_id, year=o.year, draw_rank=o.draw_rank, mode='original',
-                             model_key='human', q=o.q, n_sent=o.n_sent, words=len(text.split()), ai_words=aw, dashes=ld,
+                             model_key='human', q=q, n_sent=len(sents), words=len(text.split()), ai_words=aw, dashes=ld,
                              overlap8=np.nan))
+            # rewording suite on the original's sentences
+            in_list = lambda s: sorted(candidate_hits([s], name_set)[0], key=len, reverse=True)[:1]
+            variants = {k: f(sents) for k, f in PT.SUITE.items()}
+            variants['names'] = PT.repeat_names(sents, in_list)
+            for k, vs in variants.items():
+                vh = candidate_hits(vs, G.candidates)
+                pert_rows.append(dict(campus=campus, article_id=o.article_id, rule=k, q=list_share(vs, vh, lists, o.year),
+                                      n_sent=len(vs), q0=q, n0=len(sents)))
         r_sub = rw[rw.campus == campus]
         for _, r in r_sub.iterrows():
-            o = orig[orig.article_id == r.article_id].iloc[0]
+            o, q0, n0 = orig[r.article_id]
             sents = sentences_of(r.paragraphs, cache)
             hits = candidate_hits(sents, G.candidates)
-            vals = []
-            for h in (0, 1):
-                for d in range(GROUNDING['list_draws']):
-                    L = lists[(o.year, h, d)]
-                    vals.append(sum(1 for s in hits if s and not s.isdisjoint(L)))
             text = '\n\n'.join(r.paragraphs)
             aw, ld = markers(text)
             g8, o8 = eight_grams(text), eight_grams('\n\n'.join(o.kept_paragraphs))
             rows.append(dict(campus=campus, article_id=r.article_id, year=o.year, draw_rank=o.draw_rank, mode=r['mode'],
-                             model_key=r.model_key, q=float(np.mean(vals)), n_sent=len(sents), words=len(text.split()),
-                             ai_words=aw, dashes=ld, overlap8=len(g8 & o8) / max(1, len(g8))))
+                             model_key=r.model_key, key=r.key, q=list_share(sents, hits, lists, o.year), n_sent=len(sents),
+                             words=len(text.split()), ai_words=aw, dashes=ld, overlap8=len(g8 & o8) / max(1, len(g8))))
         print(f'{campus}: {len(r_sub)} rewrites scored', flush=True)
     out = pd.DataFrame(rows)
     out['share'] = out.q / out.n_sent.clip(lower=1)
-    out.to_parquet(RW / 'rewrite_scores.parquet', index=False)
+    out.to_parquet(RW / 'rewrite_scores_v8.parquet', index=False)
 
     # per-mode summary, paired with the originals
     base = out[out['mode'] == 'original'].set_index('article_id')
@@ -148,6 +176,8 @@ def main(args):
         g = g.copy()
         if mode in ('generate', 'generate_named'):
             g = g[g.overlap8 <= MEMORIZED_8GRAM_SHARE]
+        if g.empty:
+            continue
         b = base.loc[g.article_id]
         ratio = g.share.mean() / b.share.mean()
         rng = np.random.default_rng(1)
@@ -162,26 +192,37 @@ def main(args):
                          count_ratio=round(g.q.mean() / b.q.mean(), 3),
                          words_ratio=round(g.words.mean() / b.words.mean(), 3),
                          ai_words=round(g.ai_words.mean(), 2), ai_words_orig=round(b.ai_words.mean(), 2),
-                         dashes=round(g.dashes.mean(), 2), dashes_orig=round(b.dashes.mean(), 2),
-                         dropped_memorized=int((out[(out.model_key == model) & (out['mode'] == mode)].overlap8 > MEMORIZED_8GRAM_SHARE).sum())))
+                         dashes=round(g.dashes.mean(), 2), dashes_orig=round(b.dashes.mean(), 2)))
     summ = pd.DataFrame(summ)
     print(summ.to_string(), flush=True)
+    summ.to_csv(RW / 'mode_summary_v8.csv', index=False)
+
+    # unit rule: shift in sentence share under the rewording suite against the content-generating modes
+    pr = pd.DataFrame(pert_rows)
+    pr['shift'] = pr.q / pr.n_sent.clip(lower=1) - pr.q0 / pr.n0.clip(lower=1)
+    pr['shift_count'] = pr.q - pr.q0
+    pert = pr.groupby('rule')[['shift', 'shift_count']].mean()
+    content = summ[(summ.model == '4b') & summ['mode'].isin(CONTENT_MODES)].set_index('mode').linear_change
+    rule = dict(perturbation_shift=pert['shift'].round(5).to_dict(), perturbation_count_shift=pert['shift_count'].round(4).to_dict(),
+                content_shift=content.round(5).to_dict(), fraction=PT.UNIT_RULE_FRACTION,
+                sentence_share_stays=bool(PT.unit_rule(pert['shift'].to_dict(), content.to_dict())) if len(content) else None,
+                content_modes_in_hand=sorted(content.index))
+    print(json.dumps(rule), flush=True)
+    pr.to_parquet(RW / 'perturbation_scores_v8.parquet', index=False)
+    (RW / 'unit_rule_v8.json').write_text(json.dumps(dict(rule, created=time.strftime('%Y-%m-%d %H:%M')), indent=1))
+
     s4 = summ[(summ.model == '4b') & summ['mode'].isin(CONTENT_MODES) & (summ.ratio < 1)]
     if len(s4):
         least = s4.loc[s4.ratio.idxmax()]
-        sesoi_log = float(-np.log(1 - ADOPTION + ADOPTION * least.ratio))
-        sesoi_lin = float(-ADOPTION * least.linear_change)
-        res = dict(least_destructive_mode=least['mode'], ratio=float(least.ratio), sesoi_log=round(sesoi_log, 4),
-                   sesoi_linear=round(sesoi_lin, 5), adoption=ADOPTION)
+        res = dict(least_destructive_mode=least['mode'], ratio=float(least.ratio),
+                   sesoi_log=round(float(-np.log(1 - ADOPTION + ADOPTION * least.ratio)), 4),
+                   sesoi_linear=round(float(-ADOPTION * least.linear_change), 5), adoption=ADOPTION, interim=True)
     else:
-        res = dict(note='no content-generating mode lowers grounding; T1a has no smallest effect and is gated')
+        res = dict(note='no content-generating mode lowers grounding', interim=True)
     print(json.dumps(res), flush=True)
-    summ.to_csv(RW / 'mode_summary.csv', index=False)
-    (RW / 'sesoi_grounding.json').write_text(json.dumps(dict(res, n_per_half=args.n_per_half,
-                                                             created=time.strftime('%Y-%m-%d %H:%M')), indent=1))
+    (RW / 'sesoi_grounding_v8.json').write_text(json.dumps(dict(res, created=time.strftime('%Y-%m-%d %H:%M')), indent=1))
 
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
-    ap.add_argument('--n-per-half', type=int, required=True)
     main(ap.parse_args())
