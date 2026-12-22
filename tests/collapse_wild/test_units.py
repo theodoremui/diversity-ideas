@@ -50,7 +50,7 @@ def test_flci_recovers_linear_trend_effect():
 
 
 def test_reading_table_is_complete():
-    n, hits, unreachable = enumerate_table()
-    assert n == 22500 and not unreachable and sum(hits) == n
-    s = dict(first_stage='rise', T1a='decline', T1b='decline', T2='not', T6='neither', D2='decline', D3='neither')
-    assert claim(s)[0] == 4
+    combos, reached, masked = enumerate_table()
+    assert len(combos) == 7500 and all(reached.values()) and sum(reached.values()) == len(combos)
+    s = dict(first_stage='rise', T1a='decline', T1b='decline', T2='not_read', T5='neither', T6='neither')
+    assert claim(s)['row'] == 5

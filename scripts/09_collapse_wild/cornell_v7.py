@@ -111,7 +111,7 @@ def design1_report(panel):
         b3, V3, sems = D.event_study(p, scale, reference=('2021F', '2022S', '2022F'))
         est1, up1, lo1, se1 = D.trend_stopped_upper(b3, V3)
         se_d2, b1, sems1 = second_diff_se(panel, scale, B=49)
-        M, M_raw = D.smoothness_M(b1, se_d2, sems=sems1)
+        M, M_raw = D.smoothness_M_v7(b1, se_d2, sems=sems1)
         _, V1, _ = D.event_study(p, scale)
         fl = {}
         for mult in (0.0, 0.5, 1.0, 2.0):

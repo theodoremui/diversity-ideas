@@ -505,6 +505,9 @@ The order is set by what the second freeze needs. Qwen3 at 4 billion parameters 
 | Dec 27 to 29 | One run of the frozen code on the held-out pool. It first draws the 100 items of B1's post-2022 arm and pauses, with the pause logged; the author labels them and commits the file with a checksum; the run then resumes, applies the gates and opens all designs, tests and equivalence tests together. |
 | Dec 30 to Jan 3 | Writing, with the title chosen by Dec 30; exploratory analyses (licenses, E1 to E6) if time allows. |
 | Jan 4 | Anonymize and submit. |
+
+
+*Status on Dec 21, evening:* the decision code (task 1), the first stage, the realistic Study 2 modes, the label tool and the sampling scripts are written and tested offline; version 8 lists are built for all four campuses and their tiers are being labelled; the grounding tag, the Cornell panel, M and the simulation follow the labels.
 ## 11. Rubric self-score (ARR scale, 1 to 5)
 
 | Criterion | Score | Reason |

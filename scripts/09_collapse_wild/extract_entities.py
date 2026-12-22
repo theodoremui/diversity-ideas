@@ -38,7 +38,7 @@ DESKS = {'news': ROOT / 'data/corpus/news_2010_2026/current',
 OUT = ROOT / 'data/derived/09_collapse_wild/heldout'
 MODEL = 'en_core_web_trf'
 LABELS = {'PERSON', 'ORG', 'FAC', 'GPE', 'LOC', 'EVENT'}
-FIRST_YEAR = 2015   # the 2016 list window starts in 2015
+FIRST_YEAR = 2013   # held-out campuses start in spring 2014 (settings.STUDY_START), and the 2014 list window starts in 2013
 HELD_OUT = {'dartmouth', 'upenn', 'utaustin', 'ucsd'}
 
 

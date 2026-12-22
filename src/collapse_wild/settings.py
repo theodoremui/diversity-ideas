@@ -35,3 +35,11 @@ PAPERS = {
 }
 
 RELEASE_DATE = '2022-11-30'
+
+# First study year (spring semester) per campus (experiments, Section 6.3): spring 2014 where news and
+# opinion coverage is at least 0.9 in every year from 2013 to 2015, spring 2016 otherwise. From the
+# coverage reports of the pinned snapshots on Dec 21: Dartmouth, Penn and UT Austin pass (0.93 or higher);
+# Cornell fails (opinion 0.63 to 0.80, news absent before mid-2015) and starts in 2016. News starts a year
+# earlier, because the first list window reaches back one year.
+STUDY_START = {'cornell': 2016, 'dartmouth': 2014, 'upenn': 2014, 'utaustin': 2014, 'ucsd': 2016}
+NEWS_FIRST_YEAR = {c: y - 1 for c, y in STUDY_START.items()}
