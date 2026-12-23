@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 272" role="img" aria-labelledby="title desc" font-family="system-ui, sans-serif">
+  <title id="title">Same rent grant, different information</title>
+  <desc id="desc">The campus paper already reported that the Harbor Rent Grant pays up to $500. One column repeats the rules. The other reports that the fund ran out in March and turned away 40 students who qualified.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" markerWidth="6" markerHeight="6" refX="9" refY="5" orient="auto">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#425866"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="758" height="270" rx="11" fill="#f6f8f7" stroke="#c2d1d2"/>
+  <rect x="163" y="17" width="434" height="77" rx="11" fill="#f7ecd9" stroke="#c2d1d2"/>
+  <text x="380" y="47" font-size="20" font-weight="700" text-anchor="middle" fill="#172b36">Already in the paper</text>
+  <text x="380" y="74" font-size="18" text-anchor="middle" fill="#425866">The Harbor Rent Grant offers up to $500.</text>
+  <path d="M380 94 V112 H196 V132" fill="none" stroke="#425866" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <path d="M380 112 H564 V132" fill="none" stroke="#425866" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  <rect x="25" y="138" width="342" height="113" rx="11" fill="#fff" stroke="#c2d1d2"/>
+  <text x="42" y="167" font-size="20" font-weight="700" fill="#172b36">A. Harbor Rent Grant</text>
+  <text x="42" y="195" font-size="18" fill="#425866">Students behind on rent can</text>
+  <text x="42" y="218" font-size="18" fill="#425866">receive up to $500.</text>
+  <text x="42" y="240" font-size="16" fill="#425866">Repeats the grant rules</text>
+  <rect x="393" y="138" width="342" height="113" rx="11" fill="#dff3e9" stroke="#c2d1d2"/>
+  <text x="410" y="167" font-size="20" font-weight="700" fill="#172b36">B. Harbor Rent Grant</text>
+  <text x="410" y="195" font-size="18" fill="#425866">The fund ran out in March. It turned</text>
+  <text x="410" y="218" font-size="18" fill="#425866">away 40 students who qualified.</text>
+  <text x="410" y="240" font-size="16" fill="#425866">Reports how many missed out</text>
+</svg>

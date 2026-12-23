@@ -4,19 +4,29 @@ Usage (from the repository root):
     python scripts/09_collapse_wild/make_figures.py
 
 Writes notes/ideas/09_collapse_wild/images/*.svg. Every figure is a schematic
-except fig09, which plots format counts (share of columns ending with an author
-bio) from the archive audit log. No figure shows a grounding or novelty score for
-text published after November 2022.
+except three that draw aggregates: fig09 plots format counts (share of columns
+ending with an author bio) from the archive audit log, fig16 plots what the local
+drafting models did to grounding (rewrite diagnostics, mode_summary_v8.csv) and
+fig17 plots how often the frozen grounding rule reached a decline in simulated
+worlds (simulation_rules_v8_distinct*.json). fig16 and fig17 read those files
+when they exist and fall back to the values copied below. No figure shows a
+grounding or novelty score for held-out text published after November 2022.
+
+fig14 to fig17 are drawn at the width of the paper's columns, so that their
+text stays legible when LaTeX scales them (paper/build.sh converts them to PDF).
 
 The script checks its own layout: it warns when a line of text is wider than
 its box, when two text labels overlap, and when two boxes overlap.
 """
+import csv
+import json
 import math
 from pathlib import Path
 from xml.sax.saxutils import escape
 
 R = Path(__file__).resolve().parents[2]
 OUT = R / 'notes/ideas/09_collapse_wild/images'
+DERIVED = R / 'data/derived/09_collapse_wild'
 FONT = 'Helvetica, Arial, sans-serif'
 C = dict(ink='#1f2937', muted='#6b7280', line='#9ca3af', grid='#e5e7eb', panel='#f8fafc',
          op='#2563eb', opl='#dbeafe', news='#4b5563', newsl='#e5e7eb',
@@ -682,9 +692,264 @@ def fig13_plan():
     f.save()
 
 
+# =====================================================================
+def fig14_windows():
+    """The three time windows around one column (paper, column width)."""
+    W, H = 400, 278
+    f = Fig('fig14_windows', W, H, 'Three time windows around one column',
+            'A timeline from 2017 to 2021 around a column published in October 2019. The name list uses '
+            'campus news from the three calendar years 2018 to 2020, with other campuses\' opinion from the '
+            'same years as the reference. The earlier record is the 24 months of news and opinion before the '
+            'column. Later staff news in the 12 months after the column can corroborate a new statement.')
+    X0, X1 = 20, 380
+    sx = lambda m: X0 + m / 60 * (X1 - X0)          # months since January 2017
+    col = 33.5                                     # mid-October 2019
+    rows = [('Name list for grounding', 12, 48, 'campus news, 2018 to 2020', C['loc'], C['locl']),
+            ("Reference sample for the list", 12, 48, "other campuses' opinion", C['news'], C['newsl']),
+            ('Earlier record for novelty', col - 24, col, '24 months', C['vio'], C['viol']),
+            ('Later news for corroboration', col, col + 12, '', C['op'], C['opl'])]
+    f.line(sx(col), 24, sx(col), 244, C['bad'], 1.8, '4 3')   # drawn first, so the bars cover it
+    for k, (lab, a, b, inside, col_, fill) in enumerate(rows):
+        ly = 44 + k * 52
+        by = ly + 6
+        f.text(X0, ly, lab, 13, weight='bold', fill=col_)
+        f.rect(sx(a), by, sx(b) - sx(a), 20, fill, col_, rx=4, track=True)
+        if inside:
+            ww = f.text((sx(a) + sx(b)) / 2, by + 14, inside, 12, 'middle', fill=C['ink'])
+            if ww > sx(b) - sx(a) - 10:
+                f.warn.append(f'bar text too wide: {inside}')
+    f.text(sx(col + 12) + 6, 44 + 3 * 52 + 20, '12 months, staff', 12, fill=C['ink'])
+    f.text(sx(col + 12) + 6, 44 + 3 * 52 + 35, 'news only', 12, fill=C['ink'])
+    f.line(X0, 248, X1, 248, C['news'], 1.2)
+    for yr in range(2017, 2023):
+        x = sx((yr - 2017) * 12)
+        f.line(x, 248, x, 253, C['news'], 1.2)
+        f.text(x, 268, str(yr), 12, 'middle', fill=C['muted'])
+    f.add(f'<polygon points="{sx(col) - 6:.1f},244 {sx(col) + 6:.1f},244 {sx(col):.1f},236" fill="{C["bad"]}"/>')
+    f.text(sx(col), 16, 'column published, Oct 2019', 12, 'middle', 'bold', C['bad'])
+    f.save()
+
+
+# =====================================================================
+def fig15_worked_example():
+    """One constructed column scored step by step (paper, full width)."""
+    W, H = 780, 404
+    f = Fig('fig15_worked_example', W, H, 'Scoring one constructed column',
+            'Seven sentences of an invented column and its removed bio. Five sentences name a listed campus '
+            'entity. Against the constructed earlier record, two add a new statement: a changed number and a '
+            'statement the record lacks, which later news corroborates. A first-person experience is set aside.')
+    L, T, V = C['loc'], C['ink'], C['vio']
+    HC, SA = 'Halvorsen Counseling Center', 'Student Assembly'
+    rows = [
+        ([(HC, L, 1), ("'s wait list hit three weeks.", T, 0)], 'yes', 'repeats the record', C['muted']),
+        ([(HC, L, 1), (' took 23 days to book in December.', T, 0)], 'yes', 'new: changed number', V),
+        ([('The ', T, 0), (SA, L, 1), (' asked for two more counselors.', T, 0)], 'yes', 'repeats the record', C['muted']),
+        ([('I waited a month for an intake at ', T, 0), (HC, L, 1), ('.', T, 0)], 'yes', 'set aside: experience', C['ai']),
+        ([('Mental health matters for every student.', T, 0)], 'no', 'not eligible', C['muted']),
+        ([('The ', T, 0), (SA, L, 1), ("'s listening line has no evening hours.", T, 0)], 'yes', 'new: corroborated', V),
+        ([('Other schools have already solved this.', T, 0)], 'no', 'not eligible', C['muted']),
+        ([('Bio: the writer is a junior on the ', C['muted'], 0), (SA, C['muted'], 0), ('.', C['muted'], 0)],
+         'removed', 'removed as page text', C['muted']),
+    ]
+    xs, xg, xn = 40, 570, 618
+    f.text(xs, 28, 'Sentence (constructed; names invented)', 13, weight='bold')
+    f.text(xg, 28, 'Grounded', 13, 'middle', 'bold')
+    f.text(xn, 28, 'Novelty', 13, weight='bold')
+    f.line(10, 38, W - 10, 38, C['line'], 1)
+    for i, (parts, g, nov, ncol) in enumerate(rows):
+        y = 64 + i * 32
+        if i % 2 == 0:
+            f.rect(10, y - 21, W - 20, 32, C['panel'], 'none', rx=4)
+        f.text(22, y, str(i + 1) if i < 7 else '', 13, 'middle', 'bold', C['muted'])
+        w = f.spans(xs, y, parts, 13)
+        if w > xg - 40 - xs:
+            f.warn.append(f'sentence too wide: {w:.0f}')
+        if i == 7:
+            f.line(xs, y - 4, xs + w, y - 4, C['muted'], 1.2)
+        f.text(xg, y, g, 13, 'middle', 'bold' if g == 'yes' else 'normal', L if g == 'yes' else C['muted'])
+        f.text(xn, y, nov, 13, weight='bold' if ncol == V else 'normal', fill=ncol)
+    f.line(10, 314, W - 10, 314, C['line'], 1)
+    f.spans(14, 338, [('Grounding: ', L, 1), ('5 of 7 sentences name a listed entity; 2 distinct documented entities in 700 words.', T, 0)], 13)
+    f.spans(14, 362, [('Novelty: ', V, 1), ('2 of 7 sentences are new; yield 2 of 4, since the experience is set aside.', T, 0)], 13)
+    f.text(14, 386, 'Earlier record (invented): a three-week wait list, a 10-day wait, the Assembly request. Later news: no evening hours.',
+           12, fill=C['muted'])
+    f.save()
+
+
+# =====================================================================
+REWRITE_FALLBACK = {   # distinct documented entities per word, rewrite over original (mode_summary_v8.csv, Dec 23)
+    '4b': {'draft_notes_only': 0.893, 'draft_record': 0.971, 'draft_record_outside': 0.989, 'partial': 0.838,
+           'polish_light': 1.002, 'polish_persuasive': 0.999},
+    'gemma': {'draft_notes_only': 0.864, 'draft_record': 1.063, 'draft_record_outside': 1.085, 'partial': 0.726,
+              'polish_light': 1.006, 'polish_persuasive': 1.088},
+    '8b': {'draft_notes_only': 1.025, 'draft_record': 1.087, 'draft_record_outside': 1.012, 'partial': 0.863},
+}
+
+
+def rewrite_ratios():
+    path = DERIVED / 'rewrites/mode_summary_v8.csv'
+    if not path.exists():
+        print('[fig16] mode_summary_v8.csv not found; using the copied Dec 23 values')
+        return REWRITE_FALLBACK
+    out = {}
+    with open(path) as fh:
+        for r in csv.DictReader(fh):
+            if '|' not in r['mode']:
+                out.setdefault(r['model'], {})[r['mode']] = float(r['distinct_ratio'])
+    return out
+
+
+def fig16_rewrite_grounding():
+    """What three local models did to grounding when drafting from notes (paper, column width)."""
+    W, H = 400, 318
+    f = Fig('fig16_rewrite_grounding', W, H, 'Grounding after local-model drafting',
+            'Dot plot of documented entities per word in the rewrite relative to the original column, for six '
+            'modes and three local models. Partial adoption lowers grounding in all three models; drafting with '
+            'record passages keeps or raises it in Gemma and the 8B model; polish leaves it near one.')
+    data = rewrite_ratios()
+    modes = [('draft_notes_only', 'Notes only'), ('draft_record', 'Notes + record'),
+             ('draft_record_outside', 'Notes + record + older'), ('partial', 'Partial adoption'),
+             ('polish_light', 'Light polish'), ('polish_persuasive', 'Persuasive polish')]
+    models = [('4b', 'Qwen3 4B', C['op'], 'circle'), ('gemma', 'Gemma 3 4B', C['ai'], 'square'),
+              ('8b', 'Qwen3 8B', C['loc'], 'triangle')]
+    X0, X1, lo, hi = 168, 388, 0.70, 1.15
+    sx = lambda v: X0 + (v - lo) / (hi - lo) * (X1 - X0)
+    top = 64
+    for k, (_, name, col, shape) in enumerate(models):
+        x = 20 + k * 128
+        _mark(f, x + 6, 22, shape, col)
+        f.text(x + 16, 27, name, 12, fill=col, weight='bold')
+    for v in (0.7, 0.8, 0.9, 1.0, 1.1):
+        f.line(sx(v), top - 14, sx(v), top + 6 * 34 - 14, C['grid'], 1)
+        f.text(sx(v), top + 6 * 34 + 4, f'{v:.1f}', 12, 'middle', fill=C['muted'])
+    f.line(sx(1.0), top - 14, sx(1.0), top + 6 * 34 - 14, C['news'], 1.5, '4 3')
+    for i, (m, lab) in enumerate(modes):
+        y = top + i * 34
+        f.text(X0 - 10, y + 4, lab, 12, 'end')
+        for k, (key, _, col, shape) in enumerate(models):
+            v = data.get(key, {}).get(m)
+            if v is not None:
+                _mark(f, sx(v), y + (k - 1) * 6, shape, col)
+    f.text((X0 + X1) / 2, top + 6 * 34 + 24, 'entities per word, rewrite / original', 12, 'middle', fill=C['muted'])
+    f.text(sx(1.0) + 4, top + 6 * 34 + 44, 'no change at 1.0', 12, 'middle', fill=C['muted'])
+    f.save()
+
+
+def _mark(f, x, y, shape, col):
+    if shape == 'circle':
+        f.add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5" fill="{col}"/>')
+    elif shape == 'square':
+        f.add(f'<rect x="{x - 4.5:.1f}" y="{y - 4.5:.1f}" width="9" height="9" fill="{col}"/>')
+    else:
+        f.add(f'<polygon points="{x:.1f},{y - 6:.1f} {x - 5.5:.1f},{y + 4:.1f} {x + 5.5:.1f},{y + 4:.1f}" fill="{col}"/>')
+
+
+# =====================================================================
+SIM_FALLBACK = {   # share of 200 simulated worlds reaching a decline under rule A (simulation_rules_v8_distinct*.json)
+    'three': {'decline_0.1': 0.005, 'decline_0.2': 0.055, 'decline_0.3': 0.055, 'decline_0.5': 0.295,
+              'decline_1.0': 0.78, 'null': 0.0, 'crisis_two_semesters': 0.005, 'news_shock': 0.095, 'trend_bend': 0.02},
+    'five': {'decline_0.1': 0.03, 'decline_0.2': 0.22, 'decline_0.3': 0.495, 'decline_0.5': 0.79,
+             'decline_1.0': 0.94, 'null': 0.0, 'crisis_two_semesters': 0.06, 'news_shock': 0.52, 'trend_bend': 0.09},
+}
+
+
+def simulation_rates():
+    out = {}
+    for pool, suffix in (('three', ''), ('five', '_five')):
+        path = DERIVED / f'heldout/simulation_rules_v8_distinct{suffix}.json'
+        if not path.exists():
+            print(f'[fig17] {path.name} not found; using the copied Dec 23 values')
+            out[pool] = SIM_FALLBACK[pool]
+            continue
+        d = json.loads(path.read_text())
+        out[pool] = {k: v['decline_rate']['headline'] for k, v in d['scenarios'].items()}
+    return out
+
+
+def fig17_rule_a_simulation():
+    """How often the frozen grounding rule reaches a decline in simulated worlds (paper, column width)."""
+    W, H = 400, 404
+    f = Fig('fig17_rule_a_simulation', W, H, 'Simulated decisions under the frozen grounding rule',
+            'Top: share of 200 simulated worlds that reach a decline, by the size of a planted decline, for three '
+            'held-out campuses and for five (two noise stand-ins). Bottom: share reaching a decline in worlds '
+            'with no opinion effect: no change, a two-semester crisis, a bending trend and a jump in news only.')
+    s = simulation_rates()
+    X0, X1, Y0, Y1 = 60, 384, 214, 40
+    sx = lambda v: X0 + v / 1.0 * (X1 - X0)
+    sy = lambda p: Y0 - p * (Y0 - Y1)
+    for p in (0, 0.25, 0.5, 0.75, 1.0):
+        f.line(X0, sy(p), X1, sy(p), C['grid'], 1)
+        f.text(X0 - 8, sy(p) + 4, f'{int(p * 100)}%', 12, 'end', fill=C['muted'])
+    f.line(X0, sy(0.8), X1, sy(0.8), C['bad'], 1.2, '3 3')
+    f.text(X0 + 4, sy(0.8) - 5, '80%', 12, fill=C['bad'])
+    for v in (0, 0.2, 0.4, 0.6, 0.8, 1.0):
+        f.text(sx(v), Y0 + 18, f'{v:.1f}', 12, 'middle', fill=C['muted'])
+    f.text((X0 + X1) / 2, Y0 + 36, 'planted decline (log points)', 12, 'middle', fill=C['muted'])
+    xs = [0, 0.1, 0.2, 0.3, 0.5, 1.0]
+    for pool, col, dash, lab, lx, ly in (('three', C['op'], None, 'three campuses', 0.97, 0.30),
+                                         ('five', C['ai'], '6 4', 'five (two stand-ins)', 0.62, 0.93)):
+        ys = [s[pool]['null']] + [s[pool][f'decline_{x}'] for x in xs[1:]]
+        f.path('M' + ' L'.join(f'{sx(x):.1f},{sy(y):.1f}' for x, y in zip(xs, ys)), col, 2.5, dash=dash, head=False)
+        for x, y in zip(xs, ys):
+            f.add(f'<circle cx="{sx(x):.1f}" cy="{sy(y):.1f}" r="3.5" fill="{col}"/>')
+        f.text(sx(lx), sy(ly), lab, 12, 'end', 'bold', col)
+    f.text(X0, 24, 'Share of worlds reaching a decline', 12, weight='bold')
+    # false declines
+    f.text(X0, 278, 'Worlds with no opinion effect', 12, weight='bold')
+    scen = [('null', 'no change'), ('crisis_two_semesters', 'crisis'), ('trend_bend', 'bending trend'),
+            ('news_shock', 'news-only jump')]
+    B0, B1 = 160, 384
+    bx = lambda p: B0 + p / 0.6 * (B1 - B0)
+    for i, (k, lab) in enumerate(scen):
+        y = 296 + i * 26
+        f.text(B0 - 8, y + 12, lab, 12, 'end')
+        for j, (pool, col) in enumerate((('three', C['op']), ('five', C['ai']))):
+            v = s[pool][k]
+            f.rect(B0, y + j * 10, max(bx(v) - B0, 1.5), 8, col, 'none', rx=1)
+            f.text(bx(v) + 4, y + j * 10 + 8, f'{v * 100:.1f}%'.replace('.0%', '%'), 10, fill=col, check=False)
+    f.save()
+
+
+# =====================================================================
+def fig18_states():
+    """The six test states, checked in order (explainer)."""
+    W, H = 1000, 560
+    f = Fig('fig18_states', W, H, 'The six states of a test, in the order they are checked',
+            'Six boxes from top to bottom: gated, not read, decline, rise, no effect and counts neither way, each '
+            'with its criterion. A test takes the first state whose criterion holds.')
+    title(f, 'Each test takes the first state whose criterion holds', 'The order was fixed at the first freeze')
+    states = [('1  Gated', C['news'], C['newsl'],
+               ['A measure the test uses failed its gate (B1 for novelty, the grounding gate),',
+                'or the outcome has no eligible smallest effect. The test enters its family with p = 1.']),
+              ('2  Not read', C['news'], C['newsl'],
+               ['T2 without a relative first-stage rise in both search periods, or T7 when polish alone',
+                'moves distinctiveness by at least half as much as generation. Reported as description.']),
+              ('3  Decline', C['bad'], C['badl'],
+               ['Campus-level t-test rejects; the straight-line (M = 0) limit is below zero; the estimate is',
+                'beyond every centred placebo; every required variant keeps the sign; polish floor for novelty.']),
+              ('4  Rise', '#0369a1', '#e0f2fe',
+               ['The same conditions in the other direction. A rise in novelty also needs corroborated,',
+                "worst-case and own-pieces-excluded rises, and a breakeven share above 37%."]),
+              ('5  No effect', C['fix'], C['fixl'],
+               ['Simulated power of at least 0.8 at the smallest effect, and the 90% intervals (ordinary and',
+                'at the registered M) inside the margin. Novelty adds its corroboration and worst-case checks.']),
+              ('6  Counts neither way', C['vio'], C['viol'],
+               ['None of the above. Report the estimate, its interval and the largest compatible decline,',
+                'with the campus estimates. This is the expected state for a small true effect.'])]
+    for i, (name, col, fill, lines) in enumerate(states):
+        y = 84 + i * 76
+        f.box(30, y, 230, 56, [], fill, col, size=15, head=name, head_color=col)
+        f.text(290, y + 24, lines[0], 14)
+        f.text(290, y + 44, lines[1], 14)
+        if i < 5:
+            f.arrow([(145, y + 58), (145, y + 74)], C['line'], 2)
+    f.save()
+
+
 
 if __name__ == '__main__':
     for fn in [fig01_overview, fig02_mechanisms, fig03_predictions, fig04_accounts, fig05_local_specificity,
                fig06_pipeline, fig07_topic_split, fig08_archive_threats, fig09_bio_rates, fig10_designs,
-               fig11_yardstick, fig12_reading, fig13_plan]:
+               fig11_yardstick, fig12_reading, fig13_plan, fig14_windows, fig15_worked_example,
+               fig16_rewrite_grounding, fig17_rule_a_simulation, fig18_states]:
         fn()

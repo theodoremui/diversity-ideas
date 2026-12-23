@@ -304,6 +304,75 @@ papers:
     # Verify the actual byline and opinion evidence on each candidate page.
     editorial_index: {author: 520, tags: [175, 6452]}
     sitemap: /sitemap_index.xml
+    # News desk, proposed by the scout on December 23, 2026 from the
+    # category list. Review it before running the pilot.
+    # News index: oldest story 2004-04.
+    # About 2,163 requests for 2016 to 2026 and 2,488 more for 2010 to 2015.
+    # Category IDs for a later API route: {10: News, 4040: Campus Journal, 4083: Around Campus, 88: College, 4090: Breaking News, 4085: Around Higher Education, 4059: Regional News, 4058: Region, 10270: Business, 11282: Polling, 10273: Politics, 10889: dorms, 1301: Admissions Spotlight}
+    news:
+      pilot:
+        - /2012/12/17/community-holds-candlelight-vigil-in-wake-of-massacre/
+        - /2019/12/05/looping-you-in-on-looped/
+        - /2026/12/10/swarthmore-college-announces-next-president-gary-bennett/
+      sections:
+        /category/news/: News
+        /category/campus-journal/: Campus Journal
+        /category/around-campus/: Around Campus
+        /category/college/: College
+        /category/breaking-news/: Breaking News
+        /category/around-higher-education/: Around Higher Education
+        /category/regional-news/: Regional News
+        /category/region/: Region
+        /category/business/: Business
+        /category/news/polling/: Polling  # under News
+        /category/politics/: Politics
+        /category/around-campus/dorms/: dorms  # under Around Campus
+        /category/admissions-spotlight/: Admissions Spotlight
+        # REVIEW: no rule matched these. Uncomment to include, or add to
+        # excluded with a reason.
+        # /category/highlights/: Highlights  # 585 posts
+        # /category/student-council/: Student Council  # 102 posts
+        # /category/voices/: Voices  # 100 posts
+        # /category/wnr/: WNR  # 85 posts
+        # /category/student-activities/: Student Activities  # 73 posts
+        # /category/blotter/: Blotter  # 66 posts
+        # /category/fall2002/: Fall 2002  # 65 posts
+        # /category/fall2004/: Fall 2004  # 65 posts
+        # /category/fall2000/: Fall 2000  # 64 posts
+        # /category/fall2003/: Fall 2003  # 64 posts
+        # /category/fall1997/: Fall 1997  # 63 posts
+        # /category/fall1998/: Fall 1998  # 58 posts
+        # /category/fall1999/: Fall 1999  # 58 posts
+        # /category/social-responsibility/: Social Responsibility  # 57 posts
+        # /category/chatter-2/: Chatter  # 56 posts
+        # /category/interviews/: Interviews  # 39 posts
+        # /category/swat-says/: Swat Says  # 37 posts
+        # /category/stuco-platforms/: StuCo Platforms  # 31 posts
+        # /category/live-tweets/: Live Tweets  # 29 posts
+        # Small categories left out: Fall 2001 (22), April Fools 2014 (19), April Fools 2016 (13), April Fools 2015 (12), DG Roundtable (12), April Fools 2017 (10), Longform (8), Office Hours (8), In Troubled Times (5), Personal Essays (2), Essay (1), Obituaries (1)
+      excluded:
+        /category/sports/: Sports desk is out of scope.
+        /category/opinions/: Collected separately by the opinion desk.
+        /category/arts-features/: Arts and culture desk is out of scope. Covers 4 subsections.
+        /category/arts/: Arts and culture desk is out of scope. Covers 1 subsection.
+        /category/uncategorized/: Uncategorized posts carry no desk label.
+        /category/features/: Features, lifestyle and magazine sections are out of scope.
+        /category/columnists/: Collected separately by the opinion desk.
+        /category/op-ed/: Collected separately by the opinion desk.
+        /category/multimedia/: Multimedia, audio, comics and games are not written news. Covers 3 subsections.
+        /category/opinions/editorials/: Collected separately by the opinion desk.
+        /category/review-2/: Arts and culture desk is out of scope. Covers 9 subsections.
+        /category/week-in-pictures-multimedia/: Multimedia, audio, comics and games are not written news.
+        /category/volleyball/: Sports desk is out of scope.
+        /category/radio/: Multimedia, audio, comics and games are not written news.
+        /category/travel/: Features, lifestyle and magazine sections are out of scope.
+        /category/club-sports/: Sports desk is out of scope.
+        /category/featured-stories/: Homepage layout and promotion tags, not a desk.
+        /category/books/: Arts and culture desk is out of scope.
+        /category/about/: Newsroom pages, advertising and corrections are not news reporting.
+        /category/intramural-sport/: Sports desk is out of scope.
+        /category/review-2/letters/: Collected separately by the opinion desk.
+        /category/ice-hockey/: Sports desk is out of scope.
   ucdavis:
     archive: https://library.ucdavis.edu/archives-and-special-collections/collection/california-aggie-web-archives/
     name: The California Aggie
@@ -640,6 +709,155 @@ papers:
     archive_search:
       post_title: [Letter from the editor, Letter to the editor, Open letter, "Opinion:", Guest viewpoint, Guest column, "Editorial:", Op-Ed, "Commentary:", "Blrbs:", Our stance, "Mailbag:", "Letter:", Guest commentary, From the editor, Opinion column]
       post_content: [To the Editor, Emerald editorial board, our editorial board, my column, opinion columnist, as a columnist, opinion editor]
+    # News desk, proposed by the scout on December 22, 2026 from the
+    # category list. Review it before running the pilot.
+    # News index: oldest story 1966-05.
+    # About 5,428 requests for 2016 to 2026 and 4,074 more for 2010 to 2015.
+    # Category IDs for a later API route: {7: News, 109: community-news, 101: administration, 78: politics, 142: campus, 2513: City News, 140: off-campus, 79: housing, 107: health, 84: tech, 125: crime, 3843: community, 3976: PDX News, 117: climate, 130: investigations, 3004: Election '24, 3350: Business, 3849: Campus Affairs, 127: business-departments, 3848: Equity, 6822: breaking, 3351: Local, 6821: elections Nov '26, 3847: Finance, 3846: Greek Life, 6830: labor, 3845: Follow-Ups, 3043: Election Live Coverage, 6870: environment, 2509: Data}
+    news:
+      pilot:
+        - /55029/news/the-10-most-viewed-university-of-oregon-stories-of-2012/
+        - /78248/news/uo-student-sues-juul-and-altria-alleging-negligence-in-marketing-to-young-adults/
+        - /196303/news/uo-board-of-trustees-address-future-of-the-university-following-budget-cuts-at-last-meeting-of-the-year/
+      sections:
+        /category/news/: News
+        /category/community-news/: community-news
+        /category/administration/: administration
+        /category/politics/: politics
+        /category/campus/: campus
+        /category/city-news/: City News
+        /category/off-campus/: off-campus
+        /category/housing/: housing
+        /category/health/: health
+        /category/tech/: tech
+        /category/crime/: crime
+        /category/community/: community
+        /category/pdx-news/: PDX News
+        /category/climate/: climate
+        /category/investigations/: investigations
+        /category/election-24-2/: Election '24
+        /category/business/: Business
+        /category/investigations/campus-affairs/: Campus Affairs
+        /category/business-departments/: business-departments
+        /category/investigations/equity/: Equity  # under investigations
+        /category/breaking/: breaking
+        /category/local/: Local
+        /category/elections-nov-26/: elections Nov '26
+        /category/investigations/finance/: Finance  # under investigations
+        /category/investigations/greek-life/: Greek Life  # under investigations
+        /category/labor/: labor
+        /category/investigations/follow-ups/: Follow-Ups  # under investigations
+        /category/election-live-coverage/: Election Live Coverage
+        /category/environment/: environment
+        /category/investigations/data/: Data
+        # REVIEW: no rule matched these. Uncomment to include, or add to
+        # excluded with a reason.
+        # /category/archives/: archives  # 29,917 posts
+        # /category/track-field/: track-field  # 982 posts
+        # /category/events/: events  # 938 posts
+        # /category/asuo/: asuo  # 497 posts
+        # /category/gameday/: gameday  # 459 posts
+        # /category/academics/: academics  # 401 posts
+        # /category/our-stories/: our-stories  # 338 posts
+        # /category/quick-hits/: quick-hits  # 311 posts
+        # /category/nightlife/: nightlife  # 265 posts
+        # /category/acrobatics-tumbling/: acrobatics-tumbling  # 218 posts
+        # /category/live/: live  # 127 posts
+        # /category/fsl/: fsl  # 118 posts
+        # /category/outdoors/: outdoors  # 106 posts
+        # /category/25-ducks/: 25-ducks  # 103 posts
+        # /category/duckseason/: duckseason  # 97 posts
+        # /category/duckliving/: duckliving  # 83 posts
+        # /category/alumni/: alumni  # 66 posts
+        # /category/eat/: eat  # 66 posts
+        # /category/fyi/: fyi  # 61 posts
+        # /category/diy/: diy  # 55 posts
+        # /category/protests/: protests  # 53 posts
+        # /category/encampment/: encampment  # 51 posts
+        # /category/essentials/: essentials  # 50 posts
+        # /category/multicultural/: multicultural  # 49 posts
+        # /category/dine/: dine  # 43 posts
+        # /category/drink/: drink  # 43 posts
+        # /category/online-exclusive/: Online Exclusive  # 43 posts
+        # /category/journeys/: journeys  # 42 posts
+        # /category/learn/: learn  # 37 posts
+        # /category/emg/: emg  # 35 posts
+        # /category/alumni/emerald-alumni-interviews/: Emerald Alumni Interviews  # 33 posts, under alumni
+        # /category/wac/: wac  # 32 posts
+        # /category/restaurants/: restaurants  # 30 posts
+        # /category/unions/: unions  # 29 posts
+        # /category/play/: play  # 27 posts
+        # /category/clubs-orgs/: clubs-orgs  # 26 posts
+        # /category/seasonal/: seasonal  # 26 posts
+        # Small categories left out: explore (24), cook (21), chews-brews (20), top-10 (18), EMG History (17), newsroom (17), ncaa_tournament (16), recipes (16), rose_bowl (16), olympictrials (15), uo-101 (15), final-four (14), duckshousing (13), In-House Awards (12), Development (12), non-traditional (10), apply (9), dailye (9), photobooth (9), e1 (8), focus (7), illustration (7), polls (7), alumni_updates (6), bestofcampus (6), handcrafted (6), donors (5), qas (5), test (5), internships (3), relationships (3), special-sections (3), fundraising (2), Print (2), quiz (2), wildlife (2), class-of (1), engage (1), espanol (1), essentials-fair (1), lawsuits (1), orientation (1), special (1)
+      excluded:
+        /category/sports/: Sports desk is out of scope.
+        /category/arts-culture/: Arts and culture desk is out of scope.
+        /category/football/: Sports desk is out of scope.
+        /category/opinion/: Collected separately by the opinion desk.
+        /category/multimedia/: Multimedia, audio, comics and games are not written news. Covers 3 subsections.
+        /category/photo/: Multimedia, audio, comics and games are not written news. Covers 1 subsection.
+        /category/baseball/: Sports desk is out of scope.
+        /category/basketball-men/: Sports desk is out of scope.
+        /category/music/: Arts and culture desk is out of scope.
+        /category/basketball-women/: Sports desk is out of scope.
+        /category/ethos/: Features, lifestyle and magazine sections are out of scope.
+        /category/features/: Features, lifestyle and magazine sections are out of scope.
+        /category/columns/: Collected separately by the opinion desk.
+        /category/promotedposts/: Homepage layout and promotion tags, not a desk.
+        /category/softball/: Sports desk is out of scope.
+        /category/film-tv/: Multimedia, audio, comics and games are not written news.
+        /category/volleyball/: Sports desk is out of scope.
+        /category/video/: Multimedia, audio, comics and games are not written news.
+        /category/food-drink/: Features, lifestyle and magazine sections are out of scope.
+        /category/golf/: Sports desk is out of scope.
+        /category/club-sports/: Sports desk is out of scope.
+        /category/uncategorized/: Uncategorized posts carry no desk label.
+        /category/letters-to-the-editor/: Collected separately by the opinion desk.
+        /category/tennis-men/: Sports desk is out of scope.
+        /category/soccer-women/: Sports desk is out of scope.
+        /category/tennis-women/: Sports desk is out of scope.
+        /category/arts-culture-podcasts/: Multimedia, audio, comics and games are not written news.
+        /category/video-games/: Multimedia, audio, comics and games are not written news.
+        /category/books/: Arts and culture desk is out of scope.
+        /category/lacrosse/: Sports desk is out of scope.
+        /category/fashion/: Features, lifestyle and magazine sections are out of scope.
+        /category/columns-sports/: Sports desk is out of scope.
+        /category/op-ed/: Collected separately by the opinion desk.
+        /category/sex-relationships/: Features, lifestyle and magazine sections are out of scope.
+        /category/arts/: Arts and culture desk is out of scope.
+        /category/theater/: Arts and culture desk is out of scope.
+        /category/duck-life/: Features, lifestyle and magazine sections are out of scope.
+        /category/photography/: Multimedia, audio, comics and games are not written news.
+        /category/podcast/: Multimedia, audio, comics and games are not written news.
+        /category/mini-crossword/: Multimedia, audio, comics and games are not written news.
+        /category/crossword/: Multimedia, audio, comics and games are not written news.
+        /category/sport/: Sports desk is out of scope.
+        /category/editors-note/: Collected separately by the opinion desk.
+        /category/dorm-life/: Features, lifestyle and magazine sections are out of scope.
+        /category/soccer/: Sports desk is out of scope.
+        /category/art/: Arts and culture desk is out of scope.
+        /category/movies/: Arts and culture desk is out of scope.
+        /category/hockey/: Sports desk is out of scope.
+        /category/online-features/: Features, lifestyle and magazine sections are out of scope.
+        /category/travel/: Features, lifestyle and magazine sections are out of scope.
+        /category/ethos-live/: Features, lifestyle and magazine sections are out of scope.
+        /category/best-of-campus/: Features, lifestyle and magazine sections are out of scope.
+        /category/pdx-arts-culture/: Arts and culture desk is out of scope.
+        /category/advertising/: Newsroom pages, advertising and corrections are not news reporting.
+        /category/jobs/: Newsroom pages, advertising and corrections are not news reporting.
+        /category/newsletters/: Multimedia, audio, comics and games are not written news.
+        /category/entertainment/: Arts and culture desk is out of scope.
+        /category/food-trucks/: Features, lifestyle and magazine sections are out of scope.
+        /category/free-food/: Features, lifestyle and magazine sections are out of scope.
+        /category/pdx-sports/: Sports desk is out of scope.
+        /category/staff/: Newsroom pages, advertising and corrections are not news reporting.
+        /category/corrections/: Newsroom pages, advertising and corrections are not news reporting.
+        /category/donate/: Newsroom pages, advertising and corrections are not news reporting.
+        /category/ethos-world/: Features, lifestyle and magazine sections are out of scope.
+        /category/high-school-sports/: Sports desk is out of scope.
+        /category/sponsored/: Newsroom pages, advertising and corrections are not news reporting.
+        /category/sports-videos/: Sports desk is out of scope.
   utaustin:
     name: The Daily Texan
     sitemap: /wp-sitemap.xml

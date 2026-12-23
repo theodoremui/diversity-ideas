@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 318" width="400" height="318" font-family="Helvetica, Arial, sans-serif" role="img"><title>Grounding after local-model drafting</title><desc>Dot plot of documented entities per word in the rewrite relative to the original column, for six modes and three local models. Partial adoption lowers grounding in all three models; drafting with record passages keeps or raises it in Gemma and the 8B model; polish leaves it near one.</desc><defs></defs><rect width="100%" height="100%" fill="#ffffff"/><circle cx="26.0" cy="22.0" r="5" fill="#2563eb"/>
+<text x="36.0" y="27.0" font-size="12" text-anchor="start" font-weight="bold" fill="#2563eb">Qwen3 4B</text>
+<rect x="149.5" y="17.5" width="9" height="9" fill="#c2410c"/>
+<text x="164.0" y="27.0" font-size="12" text-anchor="start" font-weight="bold" fill="#c2410c">Gemma 3 4B</text>
+<polygon points="282.0,16.0 276.5,26.0 287.5,26.0" fill="#0f766e"/>
+<text x="292.0" y="27.0" font-size="12" text-anchor="start" font-weight="bold" fill="#0f766e">Qwen3 8B</text>
+<line x1="168.0" y1="50.0" x2="168.0" y2="254.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="168.0" y="272.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#6b7280">0.7</text>
+<line x1="216.9" y1="50.0" x2="216.9" y2="254.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="216.9" y="272.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#6b7280">0.8</text>
+<line x1="265.8" y1="50.0" x2="265.8" y2="254.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="265.8" y="272.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#6b7280">0.9</text>
+<line x1="314.7" y1="50.0" x2="314.7" y2="254.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="314.7" y="272.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#6b7280">1.0</text>
+<line x1="363.6" y1="50.0" x2="363.6" y2="254.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="363.6" y="272.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#6b7280">1.1</text>
+<line x1="314.7" y1="50.0" x2="314.7" y2="254.0" stroke="#4b5563" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="158.0" y="68.0" font-size="12" text-anchor="end" font-weight="normal" fill="#1f2937">Notes only</text>
+<circle cx="262.4" cy="58.0" r="5" fill="#2563eb"/>
+<rect x="243.7" y="59.5" width="9" height="9" fill="#c2410c"/>
+<polygon points="326.9,64.0 321.4,74.0 332.4,74.0" fill="#0f766e"/>
+<text x="158.0" y="102.0" font-size="12" text-anchor="end" font-weight="normal" fill="#1f2937">Notes + record</text>
+<circle cx="300.5" cy="92.0" r="5" fill="#2563eb"/>
+<rect x="341.0" y="93.5" width="9" height="9" fill="#c2410c"/>
+<polygon points="357.2,98.0 351.7,108.0 362.7,108.0" fill="#0f766e"/>
+<text x="158.0" y="136.0" font-size="12" text-anchor="end" font-weight="normal" fill="#1f2937">Notes + record + older</text>
+<circle cx="309.3" cy="126.0" r="5" fill="#2563eb"/>
+<rect x="351.7" y="127.5" width="9" height="9" fill="#c2410c"/>
+<polygon points="320.5,132.0 315.0,142.0 326.0,142.0" fill="#0f766e"/>
+<text x="158.0" y="170.0" font-size="12" text-anchor="end" font-weight="normal" fill="#1f2937">Partial adoption</text>
+<circle cx="235.5" cy="160.0" r="5" fill="#2563eb"/>
+<rect x="176.2" y="161.5" width="9" height="9" fill="#c2410c"/>
+<polygon points="247.7,166.0 242.2,176.0 253.2,176.0" fill="#0f766e"/>
+<text x="158.0" y="204.0" font-size="12" text-anchor="end" font-weight="normal" fill="#1f2937">Light polish</text>
+<circle cx="315.6" cy="194.0" r="5" fill="#2563eb"/>
+<rect x="313.1" y="195.5" width="9" height="9" fill="#c2410c"/>
+<text x="158.0" y="238.0" font-size="12" text-anchor="end" font-weight="normal" fill="#1f2937">Persuasive polish</text>
+<circle cx="314.2" cy="228.0" r="5" fill="#2563eb"/>
+<rect x="353.2" y="229.5" width="9" height="9" fill="#c2410c"/>
+<text x="278.0" y="292.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#6b7280">entities per word, rewrite / original</text>
+<text x="318.7" y="312.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#6b7280">no change at 1.0</text></svg>

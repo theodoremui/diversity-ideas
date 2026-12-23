@@ -22,7 +22,7 @@ Rules (all also need the centred placebo gate to pass and the required-sign vari
                straight-line interval.
 
 Usage:
-    uv run --frozen --group collapse-wild python scripts/09_collapse_wild/simulate_rules.py [runs] [B] [--within-topic] [--M-corrected X]
+    uv run --frozen --group collapse-wild python scripts/09_collapse_wild/simulate_rules.py [runs] [B] [--within-topic] [--distinct] [--five] [--M-corrected X]
 Output: data/derived/09_collapse_wild/heldout/simulation_rules_v8[_within_topic].json (aggregates only).
 """
 import json
@@ -64,8 +64,30 @@ def campus_parts(campus, B, spec):
                 resid_sd=float(resid[pre20].std()), M_raw=D.smoothness_M(es))
 
 
-def scenarios():
+def adoption_scenarios(unit):
+    """Planted adoption of each realistic mode at 10 and 30 percent of opinion columns (proposal 5.4, item 8).
+
+    The effect on the opinion-minus-news gap is log(1 - s + s * r), with r the mode's ratio of rewrite to
+    original grounding in Qwen3 4B (rewrites/mode_summary_v8.csv), in every post-release semester."""
+    path = DERIVED / 'rewrites' / 'mode_summary_v8.csv'
+    if not path.exists():
+        return {}
+    summ = pd.read_csv(path)
+    col = 'distinct_ratio' if unit == 'distinct' and 'distinct_ratio' in summ else 'ratio'
+    summ = summ[(summ.model == '4b') & summ['mode'].isin(['draft_notes_only', 'draft_record', 'draft_record_outside',
+                                                            'partial', 'polish_light', 'polish', 'polish_persuasive',
+                                                            'polish_concise'])]
+    out = {}
+    for _, r in summ.iterrows():
+        for share in (0.1, 0.3):
+            eff = float(np.log(1 - share + share * r[col]))
+            out[f"adopt_{r['mode']}_{int(share * 100)}"] = dict(effect={s: eff for s in S.POST}, true_decline=eff < 0)
+    return out
+
+
+def scenarios(unit='sentences'):
     sc = S.scenario_effects()
+    sc.update(adoption_scenarios(unit))
     # A trend that starts bending at the release with no AI effect: the gap's slope falls by 0.05 per
     # semester from spring 2023 (cumulative -0.05, -0.15, -0.30, ...). Rules that drop the trend condition
     # are exposed here.
@@ -125,7 +147,10 @@ def main():
     runs = int(args[0]) if args else 100
     B = int(args[1]) if len(args) > 1 else 99
     within = '--within-topic' in sys.argv
+    unit = 'distinct' if '--distinct' in sys.argv else 'sentences'
     spec = dict(within_topic=True) if within else {}
+    if unit == 'distinct':                 # the unit the perturbation-triggered rule switches to
+        spec.update(outcome='q_distinct', exposure='words')
     M_corr = float(sys.argv[sys.argv.index('--M-corrected') + 1]) if '--M-corrected' in sys.argv else None
     warnings.filterwarnings('ignore')
     t0 = time.time()
@@ -140,9 +165,9 @@ def main():
     M_values = {'current': M_raw}
     if M_corr is not None:
         M_values['M_corrected'] = M_corr
-    sc = scenarios()
+    sc = scenarios(unit)
     rng = np.random.default_rng(D.SEED + 7)
-    res = dict(runs=runs, B=B, within_topic=within, M_values=M_values,
+    res = dict(runs=runs, B=B, within_topic=within, unit=unit, M_values=M_values,
                residual_sd={c: parts[c]['resid_sd'] for c in HELD}, scenarios={})
     for k, v in sc.items():
         t1 = time.time()
@@ -152,7 +177,7 @@ def main():
         print(f"{k:22s} {'power' if v['true_decline'] else 'FALSE'} " +
               ' '.join(f'{r}={x:.2f}' for r, x in rates.items()), flush=True)
     res['seconds'] = round(time.time() - t0)
-    out = DERIVED / 'heldout' / f"simulation_rules_v8{'_within_topic' if within else ''}{'_five' if '--five' in sys.argv else ''}.json"
+    out = DERIVED / 'heldout' / f"simulation_rules_v8{'_within_topic' if within else ''}{'_distinct' if unit == 'distinct' else ''}{'_five' if '--five' in sys.argv else ''}.json"
     out.write_text(json.dumps(res, indent=1))
     print(f'wrote {out} ({res["seconds"]}s)')
 

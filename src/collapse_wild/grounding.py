@@ -335,6 +335,16 @@ def _clean_desk_texts(campus, source, lo, hi):
     return {int(y): g[['article_id', 'text']] for y, g in df.groupby('year')}
 
 
+# The reference pool, frozen at the first freeze (Dec 23): the campuses that passed the 40-per-year rule in
+# the pinned snapshots. A campus collected later (for example a candidate held-out campus's news) is scored
+# against this pool but never joins it, so the lists of the campuses already frozen cannot change.
+REFERENCE_POOL = {
+    'opinion': ('cornell', 'dartmouth', 'swarthmore', 'ucdavis', 'ucr', 'ucsb', 'ucsd', 'uoregon', 'upenn',
+                'utaustin'),
+    'news': ('cornell', 'dartmouth', 'ucsd', 'upenn', 'utaustin'),
+}
+
+
 def reference_texts(campus, source='opinion', refresh=False):
     """Fixed-composition reference: 40 pieces per campus and year from every other campus that has at
     least 40 in every reference year, cleaned of page text. Phrase counts only; nothing is scored for
@@ -348,7 +358,7 @@ def reference_texts(campus, source='opinion', refresh=False):
     by_year = collections.defaultdict(list)
     used = []
     for cdir in sorted(folder.iterdir()):
-        if cdir.name == campus or not cdir.is_dir():
+        if cdir.name == campus or not cdir.is_dir() or cdir.name not in REFERENCE_POOL[source]:
             continue
         frames = {}
         for f in sorted(cdir.glob('*.parquet')):
@@ -594,8 +604,12 @@ class Grounding:
             self._hits = [candidate_hits(s, self.candidates) for s in self.sentences]
         return self._hits
 
-    def score(self, idx, lists, draws=None):
-        """Mean qualifying-sentence count over draws (and over both halves for opinion) per article."""
+    def score(self, idx, lists, draws=None, distinct=False):
+        """Mean qualifying-sentence count over draws (and over both halves for opinion) per article.
+
+        With distinct=True it is instead the number of distinct list names in the article's scored
+        sentences: the unit the plan switches to when the perturbation-triggered unit rule fires
+        (proposal 5.3; perturb.unit_rule), used with word count as exposure."""
         guard(self.campus, self.df.loc[idx])
         draws = draws or self.draws
         hits = self.hits()
@@ -614,7 +628,10 @@ class Grounding:
                 for d in range(draws):
                     L = lists.get((year[i], h, d))
                     if L is not None:
-                        vals.append(sum(1 for s in hs if not s.isdisjoint(L)))
+                        if distinct:
+                            vals.append(len(set().union(*hs) & L) if hs else 0)
+                        else:
+                            vals.append(sum(1 for s in hs if not s.isdisjoint(L)))
             if vals:
                 out[k] = float(np.mean(vals))
         return out

@@ -95,10 +95,11 @@ The long jobs (`rewrite_columns.py`, `extract_entities.py`) append results after
 
 **Settings are copied by hand.** The notebook has its own `SETTINGS` cell and does not import `settings.py`. Some scripts hard-code constants too, for example `HELD_OUT`, `LABELS` and `FIRST_YEAR` in `extract_entities.py`. If you change a value, update every copy together.
 
-**The notebook is the reference implementation.**
-- Core logic stays inline in the notebook so it can be read as a lesson.
-- At the first freeze, the final functions are copied **unchanged** into `src/collapse_wild/`. Tests in `tests/collapse_wild/` must then reproduce the notebook's Cornell numbers to the last digit, offline. Until then the tests are offline unit tests.
-- Don't refactor `src/collapse_wild/` away from the notebook.
+**`src/collapse_wild/` is the reference implementation (author decision, Dec 22).**
+- The notebook stays a readable development record, but the frozen code is `src/collapse_wild/` with the task scripts in `scripts/09_collapse_wild/`. The field-test decision for grounding is `scripts/09_collapse_wild/frozen_run.py`.
+- `tests/collapse_wild/test_frozen_cornell.py` recomputes Cornell's numbers from `src/` and the frozen Cornell panel and compares them with `frozen_cornell_expected.json` to relative 1e-12. It reads local derived files and skips where they are missing.
+- `scripts/09_collapse_wild/freeze_manifest.py first [--check]` records and checks the hashes of the frozen code, the pinned snapshots and the derived inputs (`notes/ideas/09_collapse_wild/freeze/`).
+- The primary scoring unit is distinct documented entities with word-count exposure (`designs.PRIMARY_SPEC`), because the unit rule fired on Dec 22. Function defaults keep the sentence unit so that older reruns and tests are unchanged; pass the spec explicitly.
 
 **Held-out guard.** `pipeline.py` and `grounding.py` refuse to read held-out text from 2022 on unless `CW_FROZEN_RUN=1` is set. Only the single frozen run sets it. Never set it, or work around the guard, before then.
 
@@ -132,7 +133,7 @@ The long jobs (`rewrite_columns.py`, `extract_entities.py`) append results after
 **Freeze.** One development campus, two freezes, then one held-out run. Details are in `09_experiments.md`, Section 6.3.
 - **Timeline:**
   - Dec 21 to 22: grounding and the decision code are finished on Cornell. The grounding code and the crisis and flashpoint lists are tagged in Git before any event study on pre-2022 held-out text.
-  - Dec 23: first freeze (everything except novelty). The final functions move into `src/collapse_wild/` with exact tests, the snapshots are pinned, the frozen code has a dry run on pre-2022 held-out text, and the user uploads an embargoed OSF registration.
+  - Dec 23: first freeze (everything except novelty). **Done:** tag `v8-first-freeze-2026-12-23`, commit `8b45d49`, manifest `notes/ideas/09_collapse_wild/freeze/first_freeze_manifest.json` (check with `freeze_manifest.py first --check`). Rule A, the distinct-entity unit, M = 0.874 and the reference pool (`grounding.REFERENCE_POOL`) are frozen; the OSF upload is the author's. The final functions move into `src/collapse_wild/` with exact tests, the snapshots are pinned, the frozen code has a dry run on pre-2022 held-out text, and the user uploads an embargoed OSF registration.
   - Dec 23 to 25: novelty is built on Cornell and committed on Dec 25, before it meets any test label or scores any held-out rewrite. It is then tested on the pre-2022 and rewrite arms of B1.
   - Dec 27: second freeze, with a second dry run and a second OSF registration. It fixes the final pool, including UC Davis and Oregon if their news is validated. Unfinished steps are declared exploratory.
   - Dec 27 to 29: the single held-out run. It first draws the 100 post-2022 items of B1 and pauses before any aggregate is computed. The user labels them and commits the file with a checksum, and then the run resumes.

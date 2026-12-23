@@ -3,6 +3,7 @@
 import asyncio
 import difflib
 import json
+import re
 from datetime import date, timedelta
 from urllib.parse import parse_qs, urlsplit
 
@@ -437,7 +438,6 @@ def test_scout_falls_back_to_the_menu_when_the_api_is_blocked():
 
 
 def ready_proposal():
-    # Swarthmore has no news block, so the scout may add one.
     proposal = Proposal("swarthmore", "The Phoenix", "wordpress", source="category list")
     proposal.sections = [Section("/category/news/", "News", count=3000, id=3)]
     proposal.decisions = rules.sort_sections(proposal.sections, OPINION["swarthmore"].sections)
@@ -450,9 +450,20 @@ def ready_proposal():
     return proposal
 
 
+def config_without_swarthmore_news():
+    original = CONFIG.read_text(encoding="utf-8")
+    result, count = re.subn(
+        r"(?ms)(^  swarthmore:\n.*?)(^    news:\n.*?)(?=^  \S.*?:\n|\Z)",
+        r"\1",
+        original,
+    )
+    assert count == 1
+    return result
+
+
 def test_write_inserts_the_block_and_keeps_the_rest(tmp_path):
     config = tmp_path / "newspapers.yaml"
-    original = CONFIG.read_text(encoding="utf-8")
+    original = config_without_swarthmore_news()
     config.write_text(original, encoding="utf-8")
     write_block(ready_proposal(), config=config)
     updated = config.read_text(encoding="utf-8")
@@ -483,12 +494,13 @@ def test_write_refuses_unfinished_or_duplicate_blocks(tmp_path):
 
 def test_write_leaves_the_file_alone_when_the_block_does_not_load(tmp_path):
     config = tmp_path / "newspapers.yaml"
-    config.write_text(CONFIG.read_text(encoding="utf-8"), encoding="utf-8")
+    original = config_without_swarthmore_news()
+    config.write_text(original, encoding="utf-8")
     proposal = ready_proposal()
     proposal.pilots[0].path = "/not-an-article-path"
     with pytest.raises(ScoutError, match="does not load"):
         write_block(proposal, config=config)
-    assert config.read_text(encoding="utf-8") == CONFIG.read_text(encoding="utf-8")
+    assert config.read_text(encoding="utf-8") == original
 
 
 @pytest.mark.parametrize(

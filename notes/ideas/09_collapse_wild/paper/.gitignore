@@ -1,0 +1,8 @@
+# LaTeX build intermediates (build.sh recreates them)
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.xdv
+.md_src.tex

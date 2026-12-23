@@ -51,6 +51,13 @@ TRANSITION_MONTHS = ('2022-12',)
 REFERENCE_FIRST = '2016S'
 
 PRIMARY_SCALE = 'poisson'
+# The scoring unit (plan Section 5.3). The perturbation rule fired on Dec 22 (filler moved the sentence share
+# by more than a quarter of the content shift), so the primary unit is distinct documented entities per piece
+# with word count as exposure; the sentence unit is reported beside it. Functions keep the sentence unit as
+# their default so that the version 7 reruns and the unit tests are unchanged; the frozen run passes this.
+PRIMARY_SPEC = dict(outcome='q_distinct', exposure='words')
+SENTENCE_SPEC = dict(outcome='q', exposure='n_sent')
+NEWSREF_SPEC = dict(outcome='q_newsref_distinct', exposure='words')
 NORMALIZATION = ('2021F', '2022S', '2022F')  # semester effects average zero over these three
 REFERENCE = '2022F'                           # left out when fitting; effects are re-centred afterwards
 LAST_PRE = '2022F'                            # last semester before the release

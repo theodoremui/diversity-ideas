@@ -64,3 +64,17 @@ def test_straddles_release_drops_only_pieces_whose_dates_disagree_across_decembe
         original_url=[None, None, None, 'https://x.com/2023/02/e', None],
         date=pd.to_datetime(['2023-01-03', '2023-01-10', '2021-06-01', '2022-10-01', '2023-05-01'])))
     assert straddles_release(df).tolist() == [True, False, False, True, False]
+
+
+def test_distinct_score_counts_each_list_name_once():
+    import numpy as np
+    import pandas as pd
+    from src.collapse_wild.grounding import Grounding
+    G = Grounding.__new__(Grounding)
+    G.campus = 'cornell'
+    G.df = pd.DataFrame(dict(desk=['opinion'], year=[2019], article_id=['a'], date=pd.to_datetime(['2019-03-01'])))
+    G.draws, G.half = 1, {}
+    G._hits = [[frozenset({'x'}), frozenset({'x', 'y'}), frozenset(), frozenset({'z'})]]
+    lists = {(2019, 0, 0): frozenset({'x', 'y'}), (2019, 1, 0): frozenset({'x'})}
+    assert G.score(np.array([0]), lists)[0] == 2.0            # sentences with a list name: 2 and 2
+    assert G.score(np.array([0]), lists, distinct=True)[0] == 1.5   # distinct names: 2 and 1

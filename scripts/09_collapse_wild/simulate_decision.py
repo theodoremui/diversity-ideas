@@ -14,10 +14,10 @@ How one simulated world is built, for each held-out campus (Dartmouth, Penn, UT 
  3. The scenario's effect is added to the post-release semesters.
  4. Week-bootstrap draws for the trend-robust weights are the simulated series plus the campus's real
     bootstrap deviations (post-release semesters borrow the deviations of pre-2020 semesters).
-Then the procedure of the plan runs as in decision_cornell.py: the campus-level test on the three campus
-contrasts, the trend-robust interval at M (and its 90 percent version), the breakdown value (computed only
-when the interval at M already excludes zero, since otherwise the condition fails anyway), the centred
-placebo gate and the reading rule for T1a.
+Then the procedure of the plan runs as in decision_cornell.py under rule A (first freeze, Dec 23): the
+campus-level test on the three campus contrasts, the straight-line (M = 0) trend-robust limit, the centred
+placebo gate and the reading rule for T1a. The interval at M and its 90 percent version enter only the
+no-effect state; the breakdown value is reported in the paper but not computed here.
 
 Simplifications, stated so they can be judged:
   * The simulation works on semester effects, not on articles, so the Poisson fit and the crisis slope are
@@ -128,14 +128,13 @@ def one_run(parts, effect, rng, B, power=None):
     crit90 = D.im_critical_value(3, 0.05)
     out = dict(estimate=mean, rejects={d: test[d]['reject'] for d in R.DIRECTIONS},
                placebo={d: gate[d] for d in R.DIRECTIONS}, by_M={})
+    ci0 = D.robust_interval(inputs, 0.0)          # rule A: the straight-line limit decides a decline
+    straight = {'decline': ci0['upper'], 'rise': ci0['lower']}
     for name, M in M_VALUES.items():
         ci = D.robust_interval(inputs, M)
         ci90 = D.robust_interval(inputs, M, alpha=0.05)
-        bd = {}
-        for d in R.DIRECTIONS:
-            excl = ci['upper'] < 0 if d == 'decline' else ci['lower'] > 0
-            bd[d] = D.breakdown_value(inputs, d) if (excl and M > 0) else (np.inf if excl else 0.0)
-        ev = R.Evidence(test='T1a', estimate=mean, outcome='grounding', rejects=out['rejects'],
+        bd = None                                  # reported only under rule A; not computed here
+        ev = R.Evidence(test='T1a', estimate=mean, outcome='grounding', rejects=out['rejects'], straight=straight,
                         robust={'decline': ci['upper'], 'rise': ci['lower']}, breakdown=bd, M=M,
                         placebo=out['placebo'], variants=variants, crisis_survivors=3, power=power, sesoi=SESOI,
                         interval90=(mean - crit90 * se, mean + crit90 * se), robust90=(ci90['lower'], ci90['upper']))

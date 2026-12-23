@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 404" width="400" height="404" font-family="Helvetica, Arial, sans-serif" role="img"><title>Simulated decisions under the frozen grounding rule</title><desc>Top: share of 200 simulated worlds that reach a decline, by the size of a planted decline, for three held-out campuses and for five (two noise stand-ins). Bottom: share reaching a decline in worlds with no opinion effect: no change, a two-semester crisis, a bending trend and a jump in news only.</desc><defs></defs><rect width="100%" height="100%" fill="#ffffff"/><line x1="60.0" y1="214.0" x2="384.0" y2="214.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="52.0" y="218.0" font-size="12" text-anchor="end" font-weight="normal" fill="#6b7280">0%</text>
+<line x1="60.0" y1="170.5" x2="384.0" y2="170.5" stroke="#e5e7eb" stroke-width="1"/>
+<text x="52.0" y="174.5" font-size="12" text-anchor="end" font-weight="normal" fill="#6b7280">25%</text>
+<line x1="60.0" y1="127.0" x2="384.0" y2="127.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="52.0" y="131.0" font-size="12" text-anchor="end" font-weight="normal" fill="#6b7280">50%</text>
+<line x1="60.0" y1="83.5" x2="384.0" y2="83.5" stroke="#e5e7eb" stroke-width="1"/>
+<text x="52.0" y="87.5" font-size="12" text-anchor="end" font-weight="normal" fill="#6b7280">75%</text>
+<line x1="60.0" y1="40.0" x2="384.0" y2="40.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="52.0" y="44.0" font-size="12" text-anchor="end" font-weight="normal" fill="#6b7280">100%</text>
+<line x1="60.0" y1="74.8" x2="384.0" y2="74.8" stroke="#b91c1c" stroke-width="1.2" stroke-dasharray="3 3"/>
+<text x="64.0" y="69.8" font-size="12" text-anchor="start" font-weight="normal" fill="#b91c1c">80%</text>
+<text x="60.0" y="232.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#6b7280">0.0</text>
+<text x="124.8" y="232.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#6b7280">0.2</text>
+<text x="189.6" y="232.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#6b7280">0.4</text>
+<text x="254.4" y="232.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#6b7280">0.6</text>
+<text x="319.2" y="232.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#6b7280">0.8</text>
+<text x="384.0" y="232.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#6b7280">1.0</text>
+<text x="222.0" y="250.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#6b7280">planted decline (log points)</text>
+<path d="M60.0,214.0 L92.4,213.1 L124.8,204.4 L157.2,204.4 L222.0,162.7 L384.0,78.3" fill="none" stroke="#2563eb" stroke-width="2.5"/>
+<circle cx="60.0" cy="214.0" r="3.5" fill="#2563eb"/>
+<circle cx="92.4" cy="213.1" r="3.5" fill="#2563eb"/>
+<circle cx="124.8" cy="204.4" r="3.5" fill="#2563eb"/>
+<circle cx="157.2" cy="204.4" r="3.5" fill="#2563eb"/>
+<circle cx="222.0" cy="162.7" r="3.5" fill="#2563eb"/>
+<circle cx="384.0" cy="78.3" r="3.5" fill="#2563eb"/>
+<text x="374.3" y="161.8" font-size="12" text-anchor="end" font-weight="bold" fill="#2563eb">three campuses</text>
+<path d="M60.0,214.0 L92.4,208.8 L124.8,175.7 L157.2,127.9 L222.0,76.5 L384.0,50.4" fill="none" stroke="#c2410c" stroke-width="2.5" stroke-dasharray="6 4"/>
+<circle cx="60.0" cy="214.0" r="3.5" fill="#c2410c"/>
+<circle cx="92.4" cy="208.8" r="3.5" fill="#c2410c"/>
+<circle cx="124.8" cy="175.7" r="3.5" fill="#c2410c"/>
+<circle cx="157.2" cy="127.9" r="3.5" fill="#c2410c"/>
+<circle cx="222.0" cy="76.5" r="3.5" fill="#c2410c"/>
+<circle cx="384.0" cy="50.4" r="3.5" fill="#c2410c"/>
+<text x="260.9" y="52.2" font-size="12" text-anchor="end" font-weight="bold" fill="#c2410c">five (two stand-ins)</text>
+<text x="60.0" y="24.0" font-size="12" text-anchor="start" font-weight="bold" fill="#1f2937">Share of worlds reaching a decline</text>
+<text x="60.0" y="278.0" font-size="12" text-anchor="start" font-weight="bold" fill="#1f2937">Worlds with no opinion effect</text>
+<text x="152.0" y="308.0" font-size="12" text-anchor="end" font-weight="normal" fill="#1f2937">no change</text>
+<rect x="160.0" y="296.0" width="1.5" height="8.0" rx="1" fill="#2563eb" stroke="none" stroke-width="1.5"/>
+<text x="164.0" y="304.0" font-size="10" text-anchor="start" font-weight="normal" fill="#2563eb">0%</text>
+<rect x="160.0" y="306.0" width="1.5" height="8.0" rx="1" fill="#c2410c" stroke="none" stroke-width="1.5"/>
+<text x="164.0" y="314.0" font-size="10" text-anchor="start" font-weight="normal" fill="#c2410c">0%</text>
+<text x="152.0" y="334.0" font-size="12" text-anchor="end" font-weight="normal" fill="#1f2937">crisis</text>
+<rect x="160.0" y="322.0" width="1.9" height="8.0" rx="1" fill="#2563eb" stroke="none" stroke-width="1.5"/>
+<text x="165.9" y="330.0" font-size="10" text-anchor="start" font-weight="normal" fill="#2563eb">0.5%</text>
+<rect x="160.0" y="332.0" width="22.4" height="8.0" rx="1" fill="#c2410c" stroke="none" stroke-width="1.5"/>
+<text x="186.4" y="340.0" font-size="10" text-anchor="start" font-weight="normal" fill="#c2410c">6%</text>
+<text x="152.0" y="360.0" font-size="12" text-anchor="end" font-weight="normal" fill="#1f2937">bending trend</text>
+<rect x="160.0" y="348.0" width="7.5" height="8.0" rx="1" fill="#2563eb" stroke="none" stroke-width="1.5"/>
+<text x="171.5" y="356.0" font-size="10" text-anchor="start" font-weight="normal" fill="#2563eb">2%</text>
+<rect x="160.0" y="358.0" width="33.6" height="8.0" rx="1" fill="#c2410c" stroke="none" stroke-width="1.5"/>
+<text x="197.6" y="366.0" font-size="10" text-anchor="start" font-weight="normal" fill="#c2410c">9%</text>
+<text x="152.0" y="386.0" font-size="12" text-anchor="end" font-weight="normal" fill="#1f2937">news-only jump</text>
+<rect x="160.0" y="374.0" width="35.5" height="8.0" rx="1" fill="#2563eb" stroke="none" stroke-width="1.5"/>
+<text x="199.5" y="382.0" font-size="10" text-anchor="start" font-weight="normal" fill="#2563eb">9.5%</text>
+<rect x="160.0" y="384.0" width="194.1" height="8.0" rx="1" fill="#c2410c" stroke="none" stroke-width="1.5"/>
+<text x="358.1" y="392.0" font-size="10" text-anchor="start" font-weight="normal" fill="#c2410c">52%</text></svg>
