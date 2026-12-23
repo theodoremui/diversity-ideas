@@ -160,6 +160,7 @@ def synthetic_campuses(panel, B):
     estimates = {c: D.real_contrast(es) for c, (es, _) in inputs.items()}
     test = {d: D.campus_test(estimates, d, 0.025) for d in R.DIRECTIONS}
     ci = D.robust_interval(inputs, M)
+    ci0 = D.robust_interval(inputs, 0.0)          # rule A: the straight-line limit decides
     ci90 = D.robust_interval(inputs, M, alpha=0.05)
     bd = {d: D.breakdown_value(inputs, d) for d in R.DIRECTIONS}
     gate = D.centred_placebo_gate({c: es for c, (es, _) in inputs.items()})
@@ -173,6 +174,7 @@ def synthetic_campuses(panel, B):
     estimate = float(np.mean(list(estimates.values())))
     ev = R.Evidence(test='T1a', estimate=estimate, outcome='grounding',
                     rejects={d: test[d]['reject'] for d in R.DIRECTIONS},
+                    straight={'decline': ci0['upper'], 'rise': ci0['lower']},
                     robust={'decline': ci['upper'], 'rise': ci['lower']}, breakdown=bd, M=M,
                     placebo={d: gate[d] for d in R.DIRECTIONS}, variants=mean_var, crisis_survivors=survivors,
                     interval90=(test['decline']['mean'] - D.im_critical_value(3, 0.05) * test['decline']['se'],

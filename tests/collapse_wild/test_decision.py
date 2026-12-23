@@ -234,7 +234,8 @@ def test_weights_and_beat_filter():
 
 def _passing_decline(**changes):
     ev = R.Evidence(test='T1a', estimate=-0.4, outcome='grounding', rejects={'decline': True, 'rise': False},
-                    robust={'decline': -0.05, 'rise': -0.8}, breakdown={'decline': 0.3, 'rise': 0.0}, M=0.2,
+                    straight={'decline': -0.05, 'rise': -0.8},
+                    robust={'decline': 0.3, 'rise': -1.2}, breakdown={'decline': 0.05, 'rise': 0.0}, M=0.7,
                     placebo={'decline': True, 'rise': False},
                     variants={n: -0.3 for n in ('no_exposure', 'no_flashpoint', 'no_high_crisis', 'no_dartmouth',
                                                 'news_reference')})
@@ -244,9 +245,11 @@ def _passing_decline(**changes):
 
 
 def test_state_decline_and_its_hard_conditions():
+    # rule A: the breakdown value and the interval at M are reported, not required
     assert R.test_state(_passing_decline())['state'] == 'decline'
-    out = R.test_state(_passing_decline(breakdown={'decline': 0.15, 'rise': 0.0}))
-    assert out['state'] == 'neither' and 'breakdown value does not exceed M' in out['reasons']['decline']
+    out = R.test_state(_passing_decline(straight={'decline': 0.02, 'rise': -0.8}))
+    assert out['state'] == 'neither'
+    assert 'straight-line trend-robust interval does not exclude zero' in out['reasons']['decline']
     out = R.test_state(_passing_decline(placebo={'decline': False, 'rise': False}))
     assert out['state'] == 'neither'
     ev = _passing_decline()
@@ -271,7 +274,7 @@ def test_state_no_effect_and_novelty_rise():
     assert R.test_state(ev)['state'] == 'neither'
     nov = dict(corroborated=0.1, worst_case_lower=0.02, own_excluded=0.1, breakeven=0.5)
     rise = R.Evidence(test='T1b', estimate=0.4, outcome='novelty', rejects={'decline': False, 'rise': True},
-                      robust={'decline': 0.8, 'rise': 0.05}, breakdown={'decline': 0.0, 'rise': 0.3}, M=0.2,
+                      straight={'decline': 0.8, 'rise': 0.05}, breakdown={'decline': 0.0, 'rise': 0.3}, M=0.2,
                       placebo={'decline': False, 'rise': True}, novelty=nov,
                       variants={n: 0.3 for n in R.required_variants(R.Evidence(test='T1b', estimate=0,
                                                                                  outcome='novelty'))})

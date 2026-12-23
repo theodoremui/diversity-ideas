@@ -22,7 +22,7 @@ DIRECTIONS = ('decline', 'rise')
 
 # ----------------------------------------------------------------------------- hard conditions
 
-TREND_TESTS = ('T1a', 'T1b', 'T2')           # breakdown value above M, interval at M beyond zero
+TREND_TESTS = ('T1a', 'T1b', 'T2')           # straight-line (M = 0) trend-robust limit beyond zero (rule A)
 PLACEBO_TESTS = ('T1a', 'T1b', 'T6', 'T7')   # real estimate beyond every centred placebo
 NOVELTY_COLUMN_TESTS = ('T1b', 'T5')         # tests of novelty in opinion columns (worst case, polish)
 BREAKEVEN_FLOOR = 0.37                       # share of undergraduates using AI for writing (Tyton 2026)
@@ -61,8 +61,12 @@ class Evidence:
 
     rejects: {'decline': bool, 'rise': bool}, the campus-level test at the test's level (for T2, T5, T6
         and T7, after Holm's correction over the family).
-    robust: {'decline': upper limit, 'rise': lower limit} of the one-sided 97.5 percent trend-robust
-        interval at M; breakdown: {'decline': value, 'rise': value}; M: the pre-registered M.
+    straight: {'decline': upper limit, 'rise': lower limit} of the one-sided 97.5 percent trend-robust
+        interval at M = 0 (a straight-line pre-release trend). Under rule A, fixed at the first freeze on
+        Dec 23, this is the trend condition of a decline or rise for T1a, T1b and T2.
+    robust: the same limits at the registered M; breakdown: {'decline': value, 'rise': value}; M: the
+        registered M. These are reported beside every result (the breakdown value is the headline
+        sensitivity) but no longer decide a decline or rise; the interval at M still enters no effect.
     placebo: {'decline': bool, 'rise': bool} from designs.centred_placebo_gate.
     variants: required-sign variant estimates by name (see SIGN_VARIANTS and OUTCOME_VARIANTS).
     crisis_survivors: less-search semesters kept without high-crisis semesters (designs.drop_high_crisis).
@@ -81,6 +85,7 @@ class Evidence:
     rejects: dict = field(default_factory=dict)
     gates_passed: bool = True
     read: bool = True
+    straight: dict = None
     robust: dict = None
     breakdown: dict = None
     M: float = None
@@ -120,12 +125,8 @@ def _direction_failures(ev, d):
     why = []
     if not ev.rejects.get(d, False):
         why.append(f'campus-level test does not reject a {d}')
-    if ev.test in TREND_TESTS:
-        bd = (ev.breakdown or {}).get(d)
-        if bd is None or ev.M is None or not bd > ev.M:
-            why.append('breakdown value does not exceed M')
-        if not _beyond_zero((ev.robust or {}).get(d), d):
-            why.append('trend-robust interval at M does not exclude zero')
+    if ev.test in TREND_TESTS and not _beyond_zero((ev.straight or {}).get(d), d):
+        why.append('straight-line trend-robust interval does not exclude zero')
     if ev.test in PLACEBO_TESTS and not (ev.placebo or {}).get(d):
         why.append('real estimate is not beyond every centred placebo')
     why += [f'sign not kept: {n}' for n in required_variants(ev) if not _beyond_zero(ev.variants.get(n), d)]

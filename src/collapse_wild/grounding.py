@@ -335,6 +335,16 @@ def _clean_desk_texts(campus, source, lo, hi):
     return {int(y): g[['article_id', 'text']] for y, g in df.groupby('year')}
 
 
+# The reference pool, frozen at the first freeze (Dec 23): the campuses that passed the 40-per-year rule in
+# the pinned snapshots. A campus collected later (for example a candidate held-out campus's news) is scored
+# against this pool but never joins it, so the lists of the campuses already frozen cannot change.
+REFERENCE_POOL = {
+    'opinion': ('cornell', 'dartmouth', 'swarthmore', 'ucdavis', 'ucr', 'ucsb', 'ucsd', 'uoregon', 'upenn',
+                'utaustin'),
+    'news': ('cornell', 'dartmouth', 'ucsd', 'upenn', 'utaustin'),
+}
+
+
 def reference_texts(campus, source='opinion', refresh=False):
     """Fixed-composition reference: 40 pieces per campus and year from every other campus that has at
     least 40 in every reference year, cleaned of page text. Phrase counts only; nothing is scored for
@@ -348,7 +358,7 @@ def reference_texts(campus, source='opinion', refresh=False):
     by_year = collections.defaultdict(list)
     used = []
     for cdir in sorted(folder.iterdir()):
-        if cdir.name == campus or not cdir.is_dir():
+        if cdir.name == campus or not cdir.is_dir() or cdir.name not in REFERENCE_POOL[source]:
             continue
         frames = {}
         for f in sorted(cdir.glob('*.parquet')):

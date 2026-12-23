@@ -101,7 +101,9 @@ def cmd_panel(campus, last_year):
     panel['q_untiered'] = G.score(idx, raw)
     Gn, used_news = gs['news']
     raw_n, _ = Gn.build_all(years)
-    panel['q_newsref'] = Gn.score(idx, Gn.tiered(raw_n, PRIMARY_TIERS))
+    prim_n = Gn.tiered(raw_n, PRIMARY_TIERS)
+    panel['q_newsref'] = Gn.score(idx, prim_n)
+    panel['q_newsref_distinct'] = Gn.score(idx, prim_n, distinct=True)
     # symmetric cross-fit for opinion (reported version)
     op_idx = idx[(df.loc[idx, 'desk'] == 'opinion').to_numpy()]
     linked = G.linked_stories(op_idx, p['names'], p['rare'])

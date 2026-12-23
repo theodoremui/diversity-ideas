@@ -95,10 +95,11 @@ The long jobs (`rewrite_columns.py`, `extract_entities.py`) append results after
 
 **Settings are copied by hand.** The notebook has its own `SETTINGS` cell and does not import `settings.py`. Some scripts hard-code constants too, for example `HELD_OUT`, `LABELS` and `FIRST_YEAR` in `extract_entities.py`. If you change a value, update every copy together.
 
-**The notebook is the reference implementation.**
-- Core logic stays inline in the notebook so it can be read as a lesson.
-- At the first freeze, the final functions are copied **unchanged** into `src/collapse_wild/`. Tests in `tests/collapse_wild/` must then reproduce the notebook's Cornell numbers to the last digit, offline. Until then the tests are offline unit tests.
-- Don't refactor `src/collapse_wild/` away from the notebook.
+**`src/collapse_wild/` is the reference implementation (author decision, Dec 22).**
+- The notebook stays a readable development record, but the frozen code is `src/collapse_wild/` with the task scripts in `scripts/09_collapse_wild/`. The field-test decision for grounding is `scripts/09_collapse_wild/frozen_run.py`.
+- `tests/collapse_wild/test_frozen_cornell.py` recomputes Cornell's numbers from `src/` and the frozen Cornell panel and compares them with `frozen_cornell_expected.json` to relative 1e-12. It reads local derived files and skips where they are missing.
+- `scripts/09_collapse_wild/freeze_manifest.py first [--check]` records and checks the hashes of the frozen code, the pinned snapshots and the derived inputs (`notes/ideas/09_collapse_wild/freeze/`).
+- The primary scoring unit is distinct documented entities with word-count exposure (`designs.PRIMARY_SPEC`), because the unit rule fired on Dec 22. Function defaults keep the sentence unit so that older reruns and tests are unchanged; pass the spec explicitly.
 
 **Held-out guard.** `pipeline.py` and `grounding.py` refuse to read held-out text from 2022 on unless `CW_FROZEN_RUN=1` is set. Only the single frozen run sets it. Never set it, or work around the guard, before then.
 
