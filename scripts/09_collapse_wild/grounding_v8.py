@@ -96,6 +96,7 @@ def cmd_panel(campus, last_year):
     panel = df.loc[idx, ['article_id', 'campus', 'desk', 'tier', 'beat', 'date', 'ym', 'semester', 'year', 'title',
                          'writer', 'authors', 'n_sent', 'words', 'subsection']].copy()
     panel['q'] = G.score(idx, prim)
+    panel['q_distinct'] = G.score(idx, prim, distinct=True)   # distinct primary-list names (unit rule)
     panel['q_state'] = G.score(idx, state)
     panel['q_untiered'] = G.score(idx, raw)
     Gn, used_news = gs['news']

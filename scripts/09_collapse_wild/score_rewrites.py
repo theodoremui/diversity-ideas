@@ -52,6 +52,8 @@ LONG_DASH = '\u2014'
 CONTENT_MODES = ['generate', 'draft', 'retrieve_record', 'draft_notes_only', 'draft_record', 'draft_record_outside',
                  'partial']
 HELPER_MODES = ['summary', 'summary_named', 'draft_notes']
+SESOI_MODES = ['draft_notes_only', 'draft_record', 'partial']
+POLISH_GRADED = ['polish_light', 'polish', 'polish_persuasive', 'polish_concise']
 MEMORIZED_8GRAM_SHARE = 0.05     # generate-mode rewrites sharing more of their 8-word sequences are dropped
 ADOPTION = 0.10                  # the smallest effect of interest: the drop at 10 percent of columns
 
@@ -109,6 +111,12 @@ def list_share(sents, hits, lists, year, draws=GROUNDING['list_draws']):
     return float(np.mean(vals))
 
 
+def list_distinct(hits, lists, year, draws=GROUNDING['list_draws']):
+    """Mean number of distinct list names over both halves and all draws (the unit-rule unit)."""
+    names = set().union(*[h for h in hits if h]) if any(hits) else set()
+    return float(np.mean([len(names & lists[(year, half, d)]) for half in (0, 1) for d in range(draws)]))
+
+
 def main(args):
     sample = pd.read_parquet(RW / 'sample.parquet')
     sample = sample[sample.campus.isin(PAPER_CAMPUSES)]
@@ -139,11 +147,12 @@ def main(args):
             sents = p['sents'][pos[o.article_id]]
             hits = candidate_hits(sents, G.candidates)
             q = list_share(sents, hits, lists, o.year)
+            qd = list_distinct(hits, lists, o.year)
             orig[o.article_id] = (o, q, len(sents))
             text = '\n\n'.join(o.kept_paragraphs)
             aw, ld = markers(text)
             rows.append(dict(campus=campus, article_id=o.article_id, year=o.year, draw_rank=o.draw_rank, mode='original',
-                             model_key='human', q=q, n_sent=len(sents), words=len(text.split()), ai_words=aw, dashes=ld,
+                             model_key='human', q=q, qd=qd, n_sent=len(sents), words=len(text.split()), ai_words=aw, dashes=ld,
                              overlap8=np.nan))
             # rewording suite on the original's sentences
             in_list = lambda s: sorted(candidate_hits([s], name_set)[0], key=len, reverse=True)[:1]
@@ -162,7 +171,7 @@ def main(args):
             aw, ld = markers(text)
             g8, o8 = eight_grams(text), eight_grams('\n\n'.join(o.kept_paragraphs))
             rows.append(dict(campus=campus, article_id=r.article_id, year=o.year, draw_rank=o.draw_rank, mode=r['mode'],
-                             model_key=r.model_key, key=r.key, q=list_share(sents, hits, lists, o.year), n_sent=len(sents),
+                             model_key=r.model_key, key=r.key, q=list_share(sents, hits, lists, o.year), qd=list_distinct(hits, lists, o.year), n_sent=len(sents),
                              words=len(text.split()), ai_words=aw, dashes=ld, overlap8=len(g8 & o8) / max(1, len(g8))))
         print(f'{campus}: {len(r_sub)} rewrites scored', flush=True)
     out = pd.DataFrame(rows)
@@ -190,6 +199,7 @@ def main(args):
                          ratio_lo=round(np.quantile(boots, 0.025), 3), ratio_hi=round(np.quantile(boots, 0.975), 3),
                          linear_change=round(g.share.mean() - b.share.mean(), 4),
                          count_ratio=round(g.q.mean() / b.q.mean(), 3),
+                         distinct_ratio=round((g.qd.mean() / g.words.mean()) / (b.qd.mean() / b.words.mean()), 3),
                          words_ratio=round(g.words.mean() / b.words.mean(), 3),
                          ai_words=round(g.ai_words.mean(), 2), ai_words_orig=round(b.ai_words.mean(), 2),
                          dashes=round(g.dashes.mean(), 2), dashes_orig=round(b.dashes.mean(), 2)))
@@ -202,6 +212,9 @@ def main(args):
     pr['shift'] = pr.q / pr.n_sent.clip(lower=1) - pr.q0 / pr.n0.clip(lower=1)
     pr['shift_count'] = pr.q - pr.q0
     pert = pr.groupby('rule')[['shift', 'shift_count']].mean()
+    polish_shift = summ[(summ.model == '4b') & summ['mode'].isin(POLISH_GRADED)].set_index('mode').linear_change
+    for m, v in polish_shift.items():          # graded polish is part of the suite (proposal 5.3)
+        pert.loc[m, 'shift'] = v
     content = summ[(summ.model == '4b') & summ['mode'].isin(CONTENT_MODES)].set_index('mode').linear_change
     rule = dict(perturbation_shift=pert['shift'].round(5).to_dict(), perturbation_count_shift=pert['shift_count'].round(4).to_dict(),
                 content_shift=content.round(5).to_dict(), fraction=PT.UNIT_RULE_FRACTION,
@@ -211,14 +224,22 @@ def main(args):
     pr.to_parquet(RW / 'perturbation_scores_v8.parquet', index=False)
     (RW / 'unit_rule_v8.json').write_text(json.dumps(dict(rule, created=time.strftime('%Y-%m-%d %H:%M')), indent=1))
 
-    s4 = summ[(summ.model == '4b') & summ['mode'].isin(CONTENT_MODES) & (summ.ratio < 1)]
-    if len(s4):
-        least = s4.loc[s4.ratio.idxmax()]
-        res = dict(least_destructive_mode=least['mode'], ratio=float(least.ratio),
-                   sesoi_log=round(float(-np.log(1 - ADOPTION + ADOPTION * least.ratio)), 4),
-                   sesoi_linear=round(float(-ADOPTION * least.linear_change), 5), adoption=ADOPTION, interim=True)
-    else:
-        res = dict(note='no content-generating mode lowers grounding', interim=True)
+    # Smallest effect (experiments 6.3): the drop at 10 percent adoption of the least destructive of the
+    # realistic content-generating modes with a net decline in Qwen3 4B: notes drafting, drafting with
+    # record passages, and partial adoption. Given in both units, because the unit rule may switch it.
+    res = dict(adoption=ADOPTION, candidate_modes=SESOI_MODES, interim=True)
+    s4 = summ[(summ.model == '4b') & summ['mode'].isin(SESOI_MODES)]
+    for unit, col in (('sentence_share', 'ratio'), ('distinct_per_word', 'distinct_ratio')):
+        neg = s4[s4[col] < 1]
+        if len(neg):
+            least = neg.loc[neg[col].idxmax()]
+            res[unit] = dict(least_destructive_mode=least['mode'], ratio=float(least[col]),
+                             sesoi_log=round(float(-np.log(1 - ADOPTION + ADOPTION * least[col])), 4))
+        else:
+            res[unit] = dict(note='no candidate mode lowers grounding in this unit: the outcome is gated')
+    least_share = s4[s4.ratio < 1]
+    if len(least_share):
+        res['sentence_share']['sesoi_linear'] = round(float(-ADOPTION * least_share.loc[least_share.ratio.idxmax()].linear_change), 5)
     print(json.dumps(res), flush=True)
     (RW / 'sesoi_grounding_v8.json').write_text(json.dumps(dict(res, created=time.strftime('%Y-%m-%d %H:%M')), indent=1))
 

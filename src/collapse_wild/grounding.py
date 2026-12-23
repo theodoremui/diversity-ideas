@@ -594,8 +594,12 @@ class Grounding:
             self._hits = [candidate_hits(s, self.candidates) for s in self.sentences]
         return self._hits
 
-    def score(self, idx, lists, draws=None):
-        """Mean qualifying-sentence count over draws (and over both halves for opinion) per article."""
+    def score(self, idx, lists, draws=None, distinct=False):
+        """Mean qualifying-sentence count over draws (and over both halves for opinion) per article.
+
+        With distinct=True it is instead the number of distinct list names in the article's scored
+        sentences: the unit the plan switches to when the perturbation-triggered unit rule fires
+        (proposal 5.3; perturb.unit_rule), used with word count as exposure."""
         guard(self.campus, self.df.loc[idx])
         draws = draws or self.draws
         hits = self.hits()
@@ -614,7 +618,10 @@ class Grounding:
                 for d in range(draws):
                     L = lists.get((year[i], h, d))
                     if L is not None:
-                        vals.append(sum(1 for s in hs if not s.isdisjoint(L)))
+                        if distinct:
+                            vals.append(len(set().union(*hs) & L) if hs else 0)
+                        else:
+                            vals.append(sum(1 for s in hs if not s.isdisjoint(L)))
             if vals:
                 out[k] = float(np.mean(vals))
         return out

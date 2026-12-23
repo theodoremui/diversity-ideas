@@ -11,7 +11,9 @@ The script reads the version 8 panels written by grounding_v8.py (scores, dates 
 bylines are dropped on loading), computes no outcome after 2021 and prints only aggregates.
 
 Usage, from the repository root:
-    uv run --frozen --group collapse-wild python scripts/09_collapse_wild/m_heldout.py [B]
+    uv run --frozen --group collapse-wild python scripts/09_collapse_wild/m_heldout.py [B] [--unit distinct]
+--unit distinct uses distinct documented entities per piece with word count as exposure, the unit the
+perturbation-triggered rule switches to (proposal 5.3); the default is qualifying sentences.
 B is the number of week-bootstrap draws used for the spread of M (default 99).
 
 Output: data/derived/09_collapse_wild/heldout/m_grounding_v8.json (Git ignores it).
@@ -33,7 +35,9 @@ from src.collapse_wild.writers import COVERED_FROM
 
 HELD = ('dartmouth', 'upenn', 'utaustin')
 TEXT_COLUMNS = ['title', 'writer', 'authors']
-OUT = DERIVED / 'heldout' / 'm_grounding_v8.json'
+UNIT = 'distinct' if '--unit' in sys.argv and sys.argv[sys.argv.index('--unit') + 1] == 'distinct' else 'sentences'
+SPEC = dict(outcome='q_distinct', exposure='words') if UNIT == 'distinct' else {}
+OUT = DERIVED / 'heldout' / f"m_grounding_v8{'_distinct' if UNIT == 'distinct' else ''}.json"
 
 
 def load(campus):
@@ -51,22 +55,38 @@ def summary(es):
 
 
 def main():
-    B = int(next((a for a in sys.argv[1:] if not a.startswith('--')), 99))
+    B = int(next((a for a in sys.argv[1:] if a.isdigit()), 99))
     D.REFERENCE = '2021F'   # see the docstring: M does not depend on the reference semester
     t0 = time.time()
     first = {c: COVERED_FROM[c] for c in HELD}
     panels = {c: D.add_keys(load(c), first=first) for c in HELD}
-    res = dict(reference_used='2021F', first_semester=first, B=B, per_campus={}, rows={})
+    res = dict(unit=UNIT, reference_used='2021F', first_semester=first, B=B, per_campus={}, rows={})
     for c, p in panels.items():
         res['rows'][c] = dict(news=int((p.desk != 'opinion').sum()), opinion=int((p.desk == 'opinion').sum()))
-        res['per_campus'][c] = summary(D.calendar_event_study(p))
+        res['per_campus'][c] = summary(D.calendar_event_study(p, **SPEC))
     pooled = pd.concat(panels.values(), ignore_index=True)
-    es = D.calendar_event_study(pooled)
+    es = D.calendar_event_study(pooled, **SPEC)
     res['pooled'] = summary(es)
-    draws = D.week_bootstrap(pooled, B=B)
+    draws = D.week_bootstrap(pooled, B=B, **SPEC)
     Ms = np.array([D.smoothness_M(pd.Series(r, index=es.index)) for r in np.asarray(draws)])
     res['pooled_bootstrap_M'] = dict(median=float(np.nanmedian(Ms)), p05=float(np.nanpercentile(Ms, 5)),
                                      p95=float(np.nanpercentile(Ms, 95)))
+    # Planning width (experiments 6.3): the spread between campuses of their centred pre-2022 placebo
+    # contrasts, turned into the expected half-width of the campus-level one-sided limit for G campuses.
+    from scipy import stats
+    es_c = {c: D.calendar_event_study(p, **SPEC) for c, p in panels.items()}
+    plac = {}
+    for c, e in es_c.items():
+        vals = {dt: D.three_by_three(e, dt) for dt in D.placebo_dates(COVERED_FROM[c])}
+        vals = {dt: v for dt, v in vals.items() if pd.notna(v)}
+        m = float(np.mean(list(vals.values())))
+        plac[c] = {dt: v - m for dt, v in vals.items()}
+    dates = sorted(set.intersection(*[set(v) for v in plac.values()]), key=D.semester_index)
+    sds = [float(np.std([plac[c][dt] for c in HELD], ddof=1)) for dt in dates]
+    sd = float(np.sqrt(np.mean(np.square(sds))))
+    res['planning_width'] = dict(placebo_dates=dates, between_campus_sd=sd, by_G={
+        G: dict(se=sd / np.sqrt(G), half_width_975=float(stats.t.ppf(0.975, G - 1) * sd / np.sqrt(G)))
+        for G in (3, 4, 5)})
     ms = [res['per_campus'][c]['M'] for c in HELD]
     res['campus_spread_M'] = dict(min=min(ms), max=max(ms))
     res['seconds'] = round(time.time() - t0)
@@ -76,6 +96,7 @@ def main():
     for c in HELD:
         r = res['per_campus'][c]
         print(c, 'M', round(r['M'], 3), 'at', r['semester_of_M'], 'largest jump', round(r['largest_jump'], 3))
+    print('planning width', json.dumps(res['planning_width']['by_G']), 'between-campus sd', round(res['planning_width']['between_campus_sd'], 3))
     print('pooled M', round(res['pooled']['M'], 3), 'at', res['pooled']['semester_of_M'],
           'largest jump', round(res['pooled']['largest_jump'], 3))
 
