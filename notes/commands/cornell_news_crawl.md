@@ -91,4 +91,4 @@ while true; do clear; uv run python -m src.ingest.opinions --desk news --root da
 ```
 
 The crawl log from earlier background runs is
-`data/corpus/news_2010_2026/collect_2016_2026.log`.
+`data/corpus/news_2010_2026/logs/cornell/collect_2016_2026.log`.

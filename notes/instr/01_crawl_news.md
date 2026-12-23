@@ -58,7 +58,7 @@ The opinion archive's schema covers most of these. Confirm that each one is fill
   - Never use it for training. Cornell, Dartmouth and Penn prohibit AI training, and Penn limits downloads to personal use.
   - Commit code, tests, config and aggregate reports only. Never commit article text or per-article tables.
 - **No content analysis.** Do not compute named entities, local-name lists, topic models, AI detectors or any other content measure on this text. The analysis is pre-registered. Your job ends at collection and aggregate counts: articles, words, coverage, extraction rules and failure reasons.
-- **Resources.** Run one paper and one collector process at a time. Keep the built-in disk caps: 5 GiB of temporary downloads and a 10 GiB free-space reserve. Do not write to the external drive except through the existing `backup` command, and only if asked.
+- **Resources.** Several papers may be crawled at once, one collector process per paper. Each process keeps its own publisher's robots.txt delays and rate limits, so running papers in parallel does not raise the load on any one site. Keep the built-in disk caps: 5 GiB of temporary downloads and a 10 GiB free-space reserve. Do not write to the external drive except through the existing `backup` command, and only if asked.
 - **Git.** Work on a new branch. Do not commit or push unless the user asks. Stop only the processes you started.
 - **Writing style.** Use plain English in any notes or docs you write, and do not use em dashes.
 
