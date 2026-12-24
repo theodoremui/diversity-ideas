@@ -47,6 +47,10 @@ BODIES = {
         "2018/04/17/garden/",
         '<article><div class="e-con-inner"><p>Unrelated headline</p></div><div class="elementor-widget-theme-post-content">{}</div></article>',
     ),
+    "northwestern": (
+        "2018/04/17/opinion/garden/",
+        '<div id="sno-story-body-content">{}</div>',
+    ),
     "upenn": (
         "article/2018/04/garden",
         '<article class="full-article"><div class="article-content">{}</div></article>',
@@ -63,6 +67,7 @@ BODIES = {
         "2018/4/17/garden",
         '<article><div class="tdb_single_content">{}</div></article>',
     ),
+    "ucla": ("2018/04/17/garden/", '<div class="css-5xst8t">{}</div>'),
     "ucr": ("1234/garden/", '<article><div class="td-post-content">{}</div></article>'),
     "ucsantacruz": (
         "2018/04/17/garden/",
@@ -74,6 +79,10 @@ BODIES = {
     "utaustin": (
         "2018/04/17/garden/",
         '<div class="sno-story-body"><div id="sno-story-body-content">{}</div></div>',
+    ),
+    "uwmadison": (
+        "opinion/column/2018/04/17/garden/",
+        '<div id="sno-story-body-content">{}</div>',
     ),
 }
 
@@ -250,6 +259,19 @@ def test_metadata_and_url_precision():
         publication(site, {"datePublished": "2009-09-09"}, [])
     with pytest.raises(Excluded):
         publication(site, {"datePublished": "2030-09-09"}, [])
+
+
+@pytest.mark.parametrize(
+    ("school", "path"),
+    [
+        ("northwestern", "/2018/11/19/opinion/a-campus-column/"),
+        ("uwmadison", "/opinion/column/2017/10/18/a-campus-column/"),
+    ],
+)
+def test_midwest_site_dates_and_article_paths(school, path):
+    site = SITES[school]
+    assert site.is_article(site.url(path))
+    assert parsed_date("2021-03-03T06:30:00+00:00", site) == "2021-03-03"
 
 
 def test_nested_json_displayed_date_and_author():

@@ -111,6 +111,7 @@ The old measure mostly found names that the paper had used before. The later rer
 
 - **Check the novelty score on human labels.** The constructed examples and the grounding scores cannot tell us which real updates the scorer will miss or which claims the drafts kept. [Evaluation and drafting plans](09_experiments.md)
 - **Resolve remaining archive and campus questions.** The older Penn gaps and more recent Dartmouth gaps can bias the field comparison in different directions. Final campus eligibility also depends on coverage and rights. [Legacy audit](#35-legacy-articles-missing-from-the-archive), [Work plan](09_analysis_tasks.md)
+- **Scope narrowed on Dec 23.** The side tests T3 to T7, the exploratory analyses, the diagnostics, the frontier comparison and several baselines and label samples were dropped before any held-out outcome was computed, so the remaining evidence gaps concern B1, C1 to C4 and the co-primary field tests. [Scope decision](09_experiments_appendix.md#scope-decision-dec-23)
 - **Finish the field test under the second freeze.** The first freeze fixed grounding decisions and completed a dry run on permitted material. The final campus pool, novelty decisions, and any additional news-only check are recorded at the next freeze. [Freeze record](freeze/first_freeze_packet.md), [Run procedure](09_experiments_appendix.md#freeze-and-run-procedure)
 
 <a id="6-reproducing-the-checks"></a>

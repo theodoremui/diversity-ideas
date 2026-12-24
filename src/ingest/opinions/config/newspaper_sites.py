@@ -96,7 +96,7 @@ class Site:
                     "yale",
                 }
                 else "Chicago"
-                if self.key == "utaustin"
+                if self.key in {"northwestern", "utaustin", "uwmadison"}
                 else "Los_Angeles"
             )
         )

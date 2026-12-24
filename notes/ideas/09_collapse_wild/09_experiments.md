@@ -42,11 +42,9 @@ A fair comparison also needs a credible pre-release trend. The protocol checks t
 
 <a id="secondary-and-descriptive-analyses"></a>
 
-### Why look at writers and speech?
+### What was left out
 
-- A change among returning writers asks whether the same people wrote differently. A change among newcomers can also reflect who took up writing. Report participation and check what different mixes of newcomers could explain.
-- Student quotes give a narrower check on whether changes appear in speech as well as prose. Compare with faculty and named administrators quoted in the same coverage. Reporter choices about whom to quote and what to print can affect the result.
-- Later analyses ask whether text from different campuses became more alike even after names were hidden, and whether the pattern changed across periods of less and more search. These comparisons leave the cause open. [Supporting analyses](09_experiments_appendix.md#secondary-and-descriptive-analyses)
+On December 23 the study dropped its side analyses so that the work goes into the measure, the drafting study and the main field comparison. The dropped analyses looked at returning writers and newcomers, at student quotes in news, and at whether campuses became more alike once names were hidden. With three to five campuses they had almost no chance of a clear result. The remaining field tests are the two co-primary comparisons, the change in novelty yield between the periods of less and more search, and the check that AI-style wording rose. [Scope decision](09_experiments_appendix.md#scope-decision-dec-23)
 
 <a id="decision-rules"></a>
 <a id="state-rules"></a>

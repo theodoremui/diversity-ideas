@@ -2,16 +2,16 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-It follows **version 8 of the plan (Dec 21, 2026)**. When the plan documents change in a way that affects how work is done (a new version, a campus added or dropped, a freeze, a schedule change, a new rule), update this file in the same session and bump the version line above. If this file and the plan disagree, the plan in `notes/ideas/09_collapse_wild/` wins; fix this file.
+It follows **version 8 of the plan (Dec 21, 2026), as amended Dec 23** (Northwestern and Wisconsin added as backup campuses; OSF registration dropped, so each freeze is a Git tag and a hash manifest; scope narrowed, see `09_experiments_appendix.md`, "Scope decision"). When the plan documents change in a way that affects how work is done (a new version, a campus added or dropped, a freeze, a schedule change, a new rule), update this file in the same session and bump the version line above. If this file and the plan disagree, the plan in `notes/ideas/09_collapse_wild/` wins; fix this file.
 
 ## Scope
 
 This repo is for **proposal 09, Knowledge Collapse in the Wild** (working title "Testing for Knowledge Collapse with Entity-Grounded Novelty: Student Newspapers before and after ChatGPT"). The question: did student opinion writing keep adding local knowledge after generative AI arrived, or did it start restating what was already published? The target is ACL 2027 (ARR deadline Jan 4, 2027).
 
 Version 8 rests on three studies:
-- **Study 1** tests the measure, entity-grounded novelty, against about 340 hand labels and against simpler measures and local model judges. Novelty enters the field test as a confirmatory outcome only if it passes the gate B1.
+- **Study 1** tests the measure, entity-grounded novelty, against about 340 hand labels (plus 40 repeat labels, 120 local-reference labels and a second reader on 50 items if one is available) and against five baselines: local-name count, embedding similarity, trigram overlap, AlignScore and a Qwen3 8B judge. Novelty enters the field test as a confirmatory outcome only if it passes the gate B1.
 - **Study 2** is a controlled drafting study. Notes are built by rule from 200 pre-2022 columns (50 from each paper campus), and local models draft from the notes alone, from the notes plus campus record paragraphs, and from the notes plus record and outside paragraphs. Its checks C1 to C4 are fixed at the first freeze.
-- **Study 3** is the pre-registered field test: opinion relative to news on the same campus and month, at the held-out campuses, from 2014 (where coverage allows) to 2026.
+- **Study 3** is the held-out field test: opinion relative to news on the same campus and month, at the held-out campuses, from 2014 (where coverage allows) to 2026. Its tests are T1a, T1b, T2 and the first stage.
 
 The two co-primary outcomes are **grounding** (documented local reference) and **entity-grounded novelty** ("novelty" for short). "Contribution" is only the theory term.
 
@@ -85,11 +85,11 @@ The long jobs (`rewrite_columns.py`, `extract_entities.py`) append results after
 
 **Analyse only `PAPER_CAMPUSES`.** Don't spend compute on other campuses for rewrites, extraction or scoring. Text from every collected campus still enters the reference sample that decides whether a name is common elsewhere.
 - **Dropped on Dec 21:** UC San Diego, because its news is too thin for the local lists.
-- **Opinion-only, not analysed:** UC Riverside, UC Santa Cruz, UCSB and Swarthmore.
-- **May join the held-out pool:** UC Davis and Oregon. Their opinion sections are collected. They join only if the user's own news crawls, run with the same collector and rules, are validated by Dec 27, and the final pool is fixed at the second freeze. Until then, treat them like any held-out campus: no post-2022 outcome, and no work on them unless the user asks.
-- **May leave:** Dartmouth and Penn have been asked for permission. If either paper declines, at any time, its text is deleted, it leaves the study and the results are recomputed without it.
+- **Opinion-only, not analysed:** UC Riverside, UC Santa Cruz, UCSB and Swarthmore. UC Davis was also dropped on Dec 23. None of these is pursued further.
+- **May join the held-out pool:** Oregon (opinion collected; news crawl running on Dec 23), and Northwestern and Wisconsin (`uwmadison`), added by the user on Dec 23 as backups in case Penn or Dartmouth refuse permission (news crawls started Dec 23; opinion not yet collected). Each joins only if both sections, collected by the user with the same collector and rules, are validated by Dec 27 and its terms allow the use. Every campus eligible then enters the pool, which is fixed at the second freeze. Until then, treat them like any held-out campus: no post-2022 outcome, and no work on them unless the user asks.
+- **May leave:** Dartmouth's and Penn's terms require permission. The user emailed both on Dec 23 (drafts in `notes/ideas/09_collapse_wild/permission_requests.md`); replies are pending. If either paper declines, at any time, its text is deleted, it leaves the study and the results are recomputed without it.
 
-**Campus constants are copied in several places.** `HELD_OUT` in `settings.py` and the hard-coded `HELD_OUT` in `extract_entities.py` still include `ucsd`. `CAMPUSES_WITH_NEWS` keeps `ucsd` on purpose, because the rewrite sample's seeds depend on its order. Per-campus entries also live in `PAPERS` (`settings.py`), `EXCLUDED_NAMES` (`grounding.py`) and `COVERED_FROM` (`writers.py`). Ask before changing any of these, because cached outputs depend on them. If UC Davis or Oregon joins, all of them need the new campus together.
+**Campus constants are copied in several places.** `HELD_OUT` in `settings.py` and the hard-coded `HELD_OUT` in `extract_entities.py` still include `ucsd`. `CAMPUSES_WITH_NEWS` keeps `ucsd` on purpose, because the rewrite sample's seeds depend on its order. Per-campus entries also live in `PAPERS` (`settings.py`), `EXCLUDED_NAMES` (`grounding.py`) and `COVERED_FROM` (`writers.py`). Ask before changing any of these, because cached outputs depend on them. If UC Davis, Oregon, Northwestern or Wisconsin joins, all of them need the new campus together.
 
 ## Code conventions
 
@@ -113,10 +113,10 @@ The long jobs (`rewrite_columns.py`, `extract_entities.py`) append results after
 - Never send article text to hosted APIs, hosted models or the HAIC cluster.
 - Never train or fine-tune on it, classifiers included. Frequency tables, thresholds, cluster centres on pretrained embeddings and mixing weights are analysis, not training, and stay on the machine.
 - Cornell, Dartmouth and Penn prohibit AI training, and Penn limits downloads to personal use.
-- The **frontier anchor** is exploratory only and enters no decision rule. It uses 20 topic prompts the authors write (five per paper campus), each run with search on and off. The prompts contain no archive text and name no student. The user runs the API script with their own key, and the outputs are scored locally and never released or quoted word for word. You may draft prompts for the user to edit.
+- The **frontier anchor** (hosted assistants on author-written prompts) was dropped on Dec 23. Don't propose or run it.
 
 **No crawling.**
-- New crawls are run by the user, not by Claude. The paper's ethics statement says so, so keep it true. This includes the UC Davis and Oregon news crawls and the HTTP status check of missing legacy URLs, which touches the live sites.
+- New crawls are run by the user, not by Claude. The paper's ethics statement says so, so keep it true. This includes the UC Davis, Oregon, Northwestern and Wisconsin crawls and the HTTP status check of missing legacy URLs, which touches the live sites.
 - You may write and test collector code offline (`notes/instr/01_crawl_news.md`), but don't run it against live sites.
 - Without asking, run only `status`, `verify` and `--help` from `src.ingest.opinions`. Every other subcommand crawls or changes the archive, including `validate`. Ask first.
 - Never override an access hold in `src/ingest/opinions/config/newspapers.yaml`, and respect robots.txt. UC Davis disallows its archive pages, and a crawl must leave them out.
@@ -128,14 +128,14 @@ The long jobs (`rewrite_columns.py`, `extract_entities.py`) append results after
 - Bylines in derived files are replaced by keyed hashes, with the key kept apart from the data. Released tables have no cell smaller than ten writers.
 - Examples in the paper are paraphrased, taken from text before 2022, and name no student.
 - Articles in the 2023 legacy files that are gone from the live sites are never scored, quoted or used to fill a gap. Only counts by year are kept.
-- Released: code, prompts, the frozen plan and registrations, the label protocol, aggregate tables and figures. Not released: article text, labels that contain article text, and per-article scores.
+- Released: code, prompts, the frozen plan and the freeze tags, the label protocol, aggregate tables and figures. Not released: article text, labels that contain article text, and per-article scores.
 
 **Freeze.** One development campus, two freezes, then one held-out run. Details are in `09_experiments.md`, Section 6.3.
 - **Timeline:**
   - Dec 21 to 22: grounding and the decision code are finished on Cornell. The grounding code and the crisis and flashpoint lists are tagged in Git before any event study on pre-2022 held-out text.
-  - Dec 23: first freeze (everything except novelty). **Done:** tag `v8-first-freeze-2026-12-23`, commit `8b45d49`, manifest `notes/ideas/09_collapse_wild/freeze/first_freeze_manifest.json` (check with `freeze_manifest.py first --check`). Rule A, the distinct-entity unit, M = 0.874 and the reference pool (`grounding.REFERENCE_POOL`) are frozen; the OSF upload is the author's. The final functions move into `src/collapse_wild/` with exact tests, the snapshots are pinned, the frozen code has a dry run on pre-2022 held-out text, and the user uploads an embargoed OSF registration.
+  - Dec 23: first freeze (everything except novelty). **Done:** tag `v8-first-freeze-2026-12-23`, commit `8b45d49`, manifest `notes/ideas/09_collapse_wild/freeze/first_freeze_manifest.json` (check with `freeze_manifest.py first --check`). Rule A, the distinct-entity unit, M = 0.874 and the reference pool (`grounding.REFERENCE_POOL`) are frozen. The final functions moved into `src/collapse_wild/` with exact tests, the snapshots are pinned, and the frozen code had a dry run on pre-2022 held-out text. An embargoed OSF registration of this freeze was also deposited on Dec 23, but it is not used further.
   - Dec 23 to 25: novelty is built on Cornell and committed on Dec 25, before it meets any test label or scores any held-out rewrite. It is then tested on the pre-2022 and rewrite arms of B1.
-  - Dec 27: second freeze, with a second dry run and a second OSF registration. It fixes the final pool, including UC Davis and Oregon if their news is validated. Unfinished steps are declared exploratory.
+  - Dec 27: second freeze, with a second dry run, recorded by a Git tag and a manifest like the first. It fixes the final pool, including Oregon, Northwestern and Wisconsin if their archives are validated and their terms allow the use. Unfinished steps are declared exploratory.
   - Dec 27 to 29: the single held-out run. It first draws the 100 post-2022 items of B1 and pauses before any aggregate is computed. The user labels them and commits the file with a checksum, and then the run resumes.
   - Dec 30 to Jan 3: writing. Jan 4: anonymize and submit.
 - **Allowed before the run:**
@@ -147,6 +147,7 @@ The long jobs (`rewrite_columns.py`, `extract_entities.py`) append results after
   - reading or hand-labelling that text before the second freeze
 - **Crash rule.** If the run crashes, only a fix that does not depend on any output (a missing file, a memory limit, a path typo) is allowed. It is logged with its time and commit before the run restarts from the beginning.
 - Any other change after a freeze is labelled exploratory and reported next to the frozen result.
+- **Scope (Dec 23).** T3 to T7, E1 to E6, the diagnostic modes, the frontier anchor, entity density, DeBERTa, SummaC and the Gemma judge as baselines, the extra Study 2 metrics, the page-text and corroboration label samples, the wild bootstrap, calibrated shares and the missing-URL status check were dropped before any held-out outcome. T5 to T7 enter the frozen claim code (`reading_rule.py`) as `gated`; don't change the frozen code to remove them, and don't build any dropped item unless the user asks.
 - Update this section after each freeze and after the run.
 
 **Writing (notes, proposals, docstrings, SVG labels).**

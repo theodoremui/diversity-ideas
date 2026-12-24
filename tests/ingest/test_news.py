@@ -310,7 +310,7 @@ def test_cli_selects_the_news_desk_and_its_root(tmp_path, capsys):
         assert "cornell" in capsys.readouterr().out
     finally:
         select_desk("opinion")
-    assert NEWS_ROOT.name == "news_2010_2026" and len(SITES) == 16
+    assert NEWS_ROOT.name == "news_2010_2026" and SITES == load_sites("opinion")
 
 
 def test_fast_mode_ignores_crawl_delay_but_not_archive_pace(monkeypatch):

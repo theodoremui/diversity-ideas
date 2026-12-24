@@ -36,6 +36,12 @@ layouts:
     title: 'article h1'
     date: 'article time'
     author: 'article .tdb-author-name'
+  dailybruin:
+    listing: 'div[class*="style_card"] a[href]'
+    body: ['div.css-5xst8t']
+    title: 'h1'
+    author: 'h3 a[href^="/author/"]'
+    date: 'h4.css-j9zx4m'
 papers:
   brown:
     name: The Brown Daily Herald
@@ -200,6 +206,63 @@ papers:
       /category/opinions/letters-to-the-editor/: Letters to the Editor
       /category/opinions/letters-to-the-community/: Letters to the Community
       /category/opinions/op-eds/: Op-Eds
+  northwestern:
+    name: The Daily Northwestern
+    college: Northwestern University
+    domain: dailynorthwestern.com
+    layout: sno
+    path: '^/\d{4}/\d{1,2}/\d{1,2}/(?:[^/]+/)*[^/]+/?$'
+    pilot:
+      - /2014/04/06/opinion/douglas-how-california-validated-my-decision-to-come-to-nu/
+      - /2018/11/19/opinion/gutierrez-i-deserve-to-feel-safe-on-campus/
+      - /2026/12/12/opinion/attar-open-letter-of-gratitude-to-my-northwestern-peers/
+    sections:
+      /category/opinion/: Opinion
+      /category/opinion/columns/: Columns
+      /category/opinion/contributors/: Contributors
+      /category/opinion/editorials/: Editorials
+      /category/opinion/from-the-newsroom/: From the Newsroom
+      /category/opinion/letters-to-editor/: Letters to the Editor
+    # The site's robots.txt disallows query URLs, including WordPress API queries.
+    # News sections use the publisher's menu; El Diario remains to be reviewed.
+    news:
+      pilot:
+        - /2010/09/20/campus/administration/northwestern-reaches-2-million-settlement-with-sunshine-family/
+        - /2019/02/26/campus/new-council-to-aid-in-hiring-asian-american-and-latinx-studies-faculty-though-students-still-push-for-department-status/
+        - /2026/12/18/top-stories/northwestern-community-advocates-seek-answers-following-dr-samer-attars-november-dismissal/
+      sections:
+        /category/campus/: Campus
+        /category/city/: City
+        /category/campus/academic/: Academic
+        /category/campus/administration/: Administration
+        /category/campus/alumni/: Alumni
+        /category/campus/campus-safety/: Campus Safety
+        /category/campus/events-campus/: Campus Events
+        /category/campus/faculty/: Faculty
+        /category/campus/greek/: Greek Life
+        /category/campus/mental-health-campus/: Campus Mental Health
+        /category/campus/sciencetechnology/: Science and Technology
+        /category/campus/studentgovernment/: Student Government
+        /category/campus/studentgroups/: Student Groups
+        /category/national-policy/: National Policy
+        /category/city/arts-and-technology/: Arts and Technology
+        /category/city/business/: Business
+        /category/city/education/: Education
+        /category/city/events/: City Events
+        /category/city/politics/: Politics
+        /category/city/city-council/: City Council
+        /category/city/mental-health-city/: City Mental Health
+        /category/data-visualization/: Data Visualization
+        # REVIEW: /category/el-diario/ includes Spanish-language coverage.
+      excluded:
+        /category/opinion/: Collected separately by the opinion desk.
+        /category/ae/: Arts and entertainment are out of scope.
+        /category/sports/: Sports desk is out of scope.
+        /category/photo/: Photo galleries are not written news.
+        /category/video/: Video is not written news.
+        /category/audio/: Audio is not written news.
+        /category/games/: Games are not written news.
+        /category/multimedia/: Multimedia is not written news.
   upenn:
     archive: https://onlinebooks.library.upenn.edu/webbin/serial?id=dailypennsylvanian
     # The main index skips from June 2009 to September 2011.
@@ -391,6 +454,56 @@ papers:
       /category/humor: Humor
       /category/advice-column: Dear Aggie...
       /category/senior2020: Senior Columns 2020
+  ucla:
+    name: Daily Bruin
+    college: UC Los Angeles
+    domain: dailybruin.com
+    layout: dailybruin
+    # Category pages render only the newest ten stories; their dynamic
+    # pagination is not yet supported by the collector. Do not treat a
+    # completed listing as a complete historical archive.
+    pilot:
+      - /2012/10/29/letter-from-the-editor
+      - /2019/09/15/registering-isnt-enough-ucla-should-teach-students-how-to-be-informed-voters
+      - /2026/12/01/learning-is-not-linear-ucla-students-deserve-more-support-in-math
+    sections:
+      /category/opinion: Opinion
+      /category/community: Community
+      /category/editorials: Editorials
+      /category/opinion-columns: Opinion Columns
+    news:
+      pilot:
+        - /2012/11/20/students-focus-on-immigration
+        - /2019/05/21/students-say-they-are-left-in-the-dark-about-how-university-allocates-their-fees
+        - /2026/12/22/judge-orders-restoration-of-1-2b-in-federal-grants-for-uc-affiliated-research
+      sections:
+        /category/news: News
+        /category/a-closer-look: A Closer Look
+        /category/academics-news: Academics
+        /category/california: California
+        /category/campus: Campus
+        /category/crime: Crime
+        /category/fire: Fire
+        /category/higher-education: Higher Education
+        /category/homelessness: Homelessness
+        /category/international: International
+        /category/los-angeles: Los Angeles
+        /category/los-angeles-city-council: Los Angeles City Council
+        /category/national: National
+        /category/obituaries: Obituaries
+        /category/regents: Regents
+        /category/science-health: Science & Health
+        /category/student-government: Student Government
+        /category/transportation: Transportation
+        /category/university-of-california: UC
+        /category/westwood: Westwood
+      excluded:
+        /category/feature-photos: Photo galleries are out of scope.
+        /category/opinion: Collected separately by the opinion desk.
+        /category/sports: Sports desk is out of scope.
+        /category/arts-entertainment: Arts and entertainment are out of scope.
+        /category/quad: The Quad is the features desk.
+        /category/cartoons: Cartoons are not written news.
   ucr:
     archive: https://calisphere.org/collections/82/
     name: The Highlander
@@ -858,6 +971,89 @@ papers:
         /category/high-school-sports/: Sports desk is out of scope.
         /category/sponsored/: Newsroom pages, advertising and corrections are not news reporting.
         /category/sports-videos/: Sports desk is out of scope.
+  uwmadison:
+    name: The Badger Herald
+    college: University of Wisconsin–Madison
+    domain: badgerherald.com
+    layout: sno
+    path: '^/(?:[^/]+/)*\d{4}/\d{1,2}/\d{1,2}/[^/]+/?$'
+    pilot:
+      - /opinion/2012/11/27/path-lighting-choice/
+      - /opinion/column/2017/10/18/board-of-regents-speech-policy-a-triumph-for-liberty/
+      - /opinion/2026/12/22/the-rhode-to-hell-what-the-backlash-to-hailey-biebers-nyt-interview-says-about-women-in-business/
+    sections:
+      /category/opinion/: Opinion
+      /category/opinion/column/: Column
+      /category/opinion/letter-to-the-editor/: Letter to the Editor
+      /category/opinion/op-ed/: Op-Ed
+      /category/opinion/point-counterpoint/: Point-counterpoint
+      /category/guest-column/: Guest Column
+      /category/opinion-desk/: Opinion Desk
+    # News categories were proposed by the scout from the category list.
+    news:
+      pilot:
+        - /news/madison/2012/12/30/hit-and-run/
+        - /news/campus/2019/12/16/uwpd-issues-crime-warning-continues-to-investigate-vilas-hall-battery/
+        - /news/campus/2026/12/22/uw-announces-specific-rural-healthcare-track-for-md-students/
+      sections:
+        /category/news/: News
+        /category/news/campus/: UW–Madison Campus
+        /category/news/madison/: City of Madison
+        /category/news/wisconsin/: State of Wisconsin
+        /category/news/science-news/: Science News
+        /category/news/wisconsin/uw-system/: UW System
+        /category/electionweblog/: Election Weblog
+        /category/news/breaking/: Breaking News
+        /category/higher-edu/: Higher Education
+        /category/news/science-news/uw-research/: UW Research
+        /category/election-2024/: Election 2024
+        /category/thecitywithin/: The City Within
+        /category/news/investigative-news/: Investigative
+        /category/live-election-coverage/: Live Election Coverage
+        # REVIEW: Classify these additional categories before collecting them.
+        # /category/artsetc/: ArtsEtc
+        # /category/extrapoints/: Extra Points
+        # /category/banter/: Banter
+        # /category/extrapoints-2/: extrapoints
+        # /category/past-editions/: Past Editions
+        # /category/thebeatgoeson/: the beat goes on
+        # /category/mediastories/: Media Stories
+        # /category/visuals/: Visuals
+        # /category/hump-day/: Hump Day
+        # /category/muckrakers/: Muckrakers
+        # /category/therepublic1/: the republic
+        # /category/indepth/: In-Depth
+        # /category/special/: Special
+        # /category/artsetc/madtown-crier/: Madtown Crier
+        # /category/artsetc/comedy/: Comedy
+        # /category/artsetc/chew-on-this/: Chew On This
+        # /category/simplysumptuous/: Simply Sumptuous
+        # /category/artsetc/album/: Album
+        # /category/developing/: Developing
+        # /category/sidebar/: Sidebar
+        # /category/artsetc/comedy-2/: Comedy
+        # /category/dirty-bird/: Dirty Bird
+        # /category/federal-candidates/: Federal Candidates
+        # /category/specialstudentchoiceawards/: Student Choice Awards
+        # Small categories left out: Fabulous & Broke, Class Critic,
+        # Afterthoughts Weblog, Development Weblog, Timelessly Trendy,
+        # Public Editor, StoriesEtc, Beats, Meaningful Monday, Print,
+        # Explainer, Quarantimes, Sweet Talk, From the Desk of the Editor,
+        # developmentweblogOther, Special Editions, developmentweblogInprogress,
+        # Voter Guide.
+      excluded:
+        /category/opinion/: Collected separately by the opinion desk.
+        /category/guest-column/: Collected separately by the opinion desk.
+        /category/opinion-desk/: Collected separately by the opinion desk.
+        /category/sports/: Sports desk is out of scope.
+        /category/features/: Features desk is out of scope.
+        /category/artsetc/: Arts and entertainment are out of scope.
+        /category/music/: Arts and entertainment are out of scope.
+        /category/film/: Arts and entertainment are out of scope.
+        /category/multimedia/: Multimedia is not written news.
+        /category/feature-photo/: Photo galleries are not written news.
+        /category/podcast/: Podcasts are not written news.
+        /category/uncategorized/: Uncategorized posts carry no desk label.
   utaustin:
     name: The Daily Texan
     sitemap: /wp-sitemap.xml
