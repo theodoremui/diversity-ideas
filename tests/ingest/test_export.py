@@ -4,6 +4,7 @@ import pyarrow.parquet as pq
 import pytest
 from test_extract import article
 
+from src.ingest.opinions import FIRST, LAST
 from src.ingest.opinions.storage.snapshot_backup import backup, copy_verified
 from src.ingest.opinions.quality.integrity_checks import check_frontier, duplicate_index
 from src.ingest.opinions.storage.snapshot_export import validate, verify_snapshot
@@ -78,11 +79,12 @@ def test_export_repeatable_samples_and_null_days(populated):
     assert not len(pq.read_table(root / "metadata/failures.parquet"))
     with (root / "reports/monthly.csv").open() as file:
         months = list(csv.DictReader(file))
-    assert len(months) == 16 * 17 * 12
+    years = LAST - FIRST + 1
+    assert len(months) == len(SITES) * years * 12
     assert {m["state"] for m in months} >= {"verified_empty", "incomplete", "observed"}
-    assert len((root / "reports/coverage.csv").read_text().splitlines()) == 273
+    assert len((root / "reports/coverage.csv").read_text().splitlines()) == len(SITES) * years + 1
     html = (root / "reports/coverage.html").read_text()
-    assert html.count("data-name=") == 272
+    assert html.count("data-name=") == len(SITES) * years
     assert "seedling70" not in html and "Support the garden" not in html
     before = (root / "current").resolve()
     add(
@@ -186,7 +188,7 @@ def test_aggregate_audit_reconciles_private_rows(populated):
     root = populated.root
     with (root / "reports/audit.csv").open() as f:
         rows = list(csv.DictReader(f))
-    assert len(rows) == 272
+    assert len(rows) == len(SITES) * (LAST - FIRST + 1)
     assert all(int(r["sampled"]) == min(3, int(r["articles"])) for r in rows)
     assert (
         sum(int(r["review"]) + int(r["passed"]) for r in rows)
@@ -240,7 +242,7 @@ def test_all_heatmap_measurements_match_the_annual_table(populated):
         "unresolved_dated_urls",
     ]
     assert len(html.select("#measures button")) == len(columns)
-    assert len(buttons) == len(rows) == 272
+    assert len(buttons) == len(rows) == len(SITES) * (LAST - FIRST + 1)
     for btn, row in zip(buttons, rows, strict=True):
         assert (
             btn["data-name"] == f"{SITES[row['institution']].college} · {row['year']}"

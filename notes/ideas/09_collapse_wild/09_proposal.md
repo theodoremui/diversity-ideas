@@ -53,9 +53,9 @@ A student might ask the grant office for its March figures and put the answer in
 
 ![Three questions. Can the score recognize a new claim? What does AI keep from the same notes? What changed in published opinion relative to news?](images/explainer-studies.svg)
 
-1. **Check the measure.** A person reads a candidate claim and earlier passages, then judges whether the claim was already made. We test the scorer on examples set aside during development and compare it with simpler methods. Novelty must pass this check before it can support a planned field conclusion.
+1. **Check the measure.** A person reads a candidate claim and earlier passages, then judges whether the claim was already made. We test the scorer on examples set aside during development and compare it with simpler methods, a standard consistency model and a local model judge. Novelty must pass this check before it can support a planned field conclusion.
 2. **Change one thing about the drafts.** We build notes from real columns published before ChatGPT. The same notes go into two AI drafts, and one also receives old campus articles. We track whether each draft keeps the writer’s claims and whether added claims appear in the passages. We also test edits meant just to polish the writing.
-3. **Compare published opinion with staff news.** We compare the two sections on the same campus in the same month, before and after ChatGPT. Both cover many of the same events. We use Cornell to develop the method and reserve other campuses for the field test. We plot both sections, check pre-release trends, and rerun the comparison with major flashpoint stories removed. We also look at returning and new writers and compare what students and faculty or administrators say in news quotes. [Experiment guide](09_experiments.md)
+3. **Compare published opinion with staff news.** We compare the two sections on the same campus in the same month, before and after ChatGPT. Both cover many of the same events. We use Cornell to develop the method and reserve other campuses for the field test. We plot both sections, check pre-release trends, and rerun the comparison with major flashpoint stories removed. [Experiment guide](09_experiments.md)
 
 ## What the comparison can tell us
 
