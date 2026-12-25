@@ -37,6 +37,9 @@ from .settings import HELD_OUT, SEED
 
 NOVELTY = dict(record_months=24, trigram=3, closest_for_numbers=3, placebo_max=200)
 ENCODERS = {'minilm': 'sentence-transformers/all-MiniLM-L6-v2', 'mpnet': 'sentence-transformers/all-mpnet-base-v2'}
+# Fitted on the Cornell development labels on Dec 24 (scripts/09_collapse_wild/novelty_fit.py): MPNet, read on the
+# 48 news follow-ups, with the same-quantity number rule. Not yet committed as the novelty freeze.
+NOVELTY_CONFIG = dict(encoder='mpnet', t_excess=0.145, t_trigram=0.30, number_rule='same_quantity')
 MASK = 'someone'
 
 STOPWORDS = set("""a an the and or but if then so of to in on at by for with from as is are was were be been being
@@ -134,6 +137,63 @@ def changed_number(statement, closest_record):
         return False
     r = set().union(*(numbers_in(x) for x in closest_record)) if closest_record else set()
     return bool(s - r)
+
+
+MULTIPLIERS = {'thousand': 1e3, 'million': 1e6, 'billion': 1e9}
+UNIT_SKIP = STOPWORDS | {'more', 'additional', 'new', 'extra', 'total', 'percent', 'pct'}
+
+
+def quantities_in(text):
+    """Numbers and dates with what they count (Dec 24 rule): each item is (kind, unit, value). Kinds and values
+    follow numbers_in. For a bare number the unit is the next content word ('23 students' gives
+    ('n', 'students', 23)), after an optional thousand, million or billion that scales the value; with no
+    content word after it the unit is ''. Days, percents, years and months use their kind as the unit."""
+    t = text.lower().replace(',', '')
+    toks = re.findall(r"\d+(?:\.\d+)?%?|[a-z]+", t)
+    out = set()
+    for i, tok in enumerate(toks):
+        if re.fullmatch(r"\d+(?:\.\d+)?%?", tok):
+            if tok.endswith('%'):
+                out.add(('pct', 'pct', float(tok[:-1])))
+                continue
+            val = float(tok)
+        elif tok in NUMBER_WORDS:
+            val = float(NUMBER_WORDS[tok])
+        elif tok in MONTHS:
+            out.add(('month', 'month', MONTHS[tok]))
+            continue
+        else:
+            continue
+        k = i + 1
+        if k < len(toks) and toks[k] in MULTIPLIERS:
+            val *= MULTIPLIERS[toks[k]]
+            k += 1
+        nxt = toks[k] if k < len(toks) else ''
+        if nxt in UNIT_DAYS:
+            out.add(('days', 'days', val * UNIT_DAYS[nxt]))
+        elif nxt in ('percent', 'pct'):
+            out.add(('pct', 'pct', val))
+        elif 1900 <= val <= 2100 and float(val).is_integer() and k == i + 1:
+            out.add(('year', 'year', val))
+        else:
+            while k < len(toks) and (toks[k] in UNIT_SKIP or not toks[k].isalpha()):
+                k += 1
+            unit = toks[k] if k < len(toks) and k <= i + 4 else ''
+            out.add(('n', unit, val))
+    return out
+
+
+def changed_quantity(statement, closest_record):
+    """The Dec 24 number rule: True if the statement gives a value for a quantity (same kind and unit) that one
+    of the closest record sentences also gives, and no closest sentence gives that same value. A number the
+    record never mentions, or a bare number with no unit, does not count, so a repeated claim with an extra
+    figure added is not new by this route; the dissimilarity route can still find it new."""
+    s = quantities_in(statement)
+    if not s or not closest_record:
+        return False
+    r = set().union(*(quantities_in(x) for x in closest_record))
+    seen = {(k, u) for k, u, _ in r}
+    return any((k, u) in seen and (k, u, v) not in r for k, u, v in s if u)
 
 
 def is_experience(doc, has_campus_entity):
@@ -275,23 +335,37 @@ def entity_types(df, cache_ents, names, tiers):
 
 # ----------------------------------------------------------------------------- embeddings and similarity
 
-class Encoder:
-    """A pretrained sentence encoder, used as it is, on the CPU, with an in-memory cache by text."""
+def encoder_device():
+    """'mps' (the Apple GPU) when it is available, else 'cpu'. CW_ENCODER_DEVICE overrides it. Added Dec 24 because
+    MPNet on the CPU takes about a second per statement, too slow for the held-out statements; the GPU gives the
+    same decisions on the development items (embeddings agree to about 1e-6)."""
+    forced = os.environ.get('CW_ENCODER_DEVICE')
+    if forced:
+        return forced
+    import torch
+    return 'mps' if torch.backends.mps.is_available() else 'cpu'
 
-    def __init__(self, key):
+
+class Encoder:
+    """A pretrained sentence encoder, used as it is, on the Apple GPU when available (else the CPU), with an
+    in-memory cache by text."""
+
+    def __init__(self, key, device=None):
         if os.path.exists('/Volumes/TheodoreMui/hf_cache'):
             os.environ['HF_HOME'] = '/Volumes/TheodoreMui/hf_cache'
         os.environ['HF_HUB_OFFLINE'] = '1'
         os.environ['TRANSFORMERS_OFFLINE'] = '1'
         from sentence_transformers import SentenceTransformer
         self.key = key
-        self.model = SentenceTransformer(ENCODERS[key], device='cpu')
+        self.device = device or encoder_device()
+        self.model = SentenceTransformer(ENCODERS[key], device=self.device)
+        self.batch = 128 if self.device == 'mps' else 64
         self.cache = {}
 
     def __call__(self, texts):
         todo = [t for t in dict.fromkeys(texts) if t not in self.cache]
         if todo:
-            emb = self.model.encode(todo, batch_size=64, normalize_embeddings=True, show_progress_bar=False)
+            emb = self.model.encode(todo, batch_size=self.batch, normalize_embeddings=True, show_progress_bar=False)
             self.cache.update(zip(todo, emb))
         return np.stack([self.cache[t] for t in texts]) if texts else np.zeros((0, 1))
 
@@ -316,7 +390,8 @@ def statement_features(text, ents, name, date, store, encoder, placebo_store, ty
     masked = mask_sentence(text, ents, store.names)
     out = dict(name=name, record_n=int(len(rec)), early=store.early_mention(name, date))
     if len(rec) == 0:
-        out.update(sim_record=np.nan, sim_placebo=np.nan, excess=np.nan, trigram_share=0.0, changed_number=False)
+        out.update(sim_record=np.nan, sim_placebo=np.nan, excess=np.nan, trigram_share=0.0, changed_number=False,
+                   changed_quantity=False)
         return out
     rec_masked = [store.masked(int(s)) for s in rec]
     e = encoder([masked] + rec_masked)
@@ -333,11 +408,15 @@ def statement_features(text, ents, name, date, store, encoder, placebo_store, ty
     out['trigram_share'] = store.trigram_share(masked, rec)
     closest = [store.s.text.iat[int(rec[k])] for k in np.argsort(-sims)[:NOVELTY['closest_for_numbers']]]
     out['changed_number'] = changed_number(text, closest)
+    out['changed_quantity'] = changed_quantity(text, closest)
     return out
 
 
-def decide(features, t_excess, t_trigram):
+def decide(features, t_excess, t_trigram, number_rule='any'):
     """The route by which a statement is new, or None if it is not new.
+
+    number_rule picks the changed-number flag: 'any' (the Dec 21 rule, kept as the default so that older
+    outputs and tests are unchanged) or 'same_quantity' (the Dec 24 rule chosen for the novelty commit).
 
     A statement with no same-entity sentence in its 24-month record is new: an early mention if the
     entity first appears in the campus's text only on or after the piece's date, otherwise 'absent' (the
@@ -348,6 +427,7 @@ def decide(features, t_excess, t_trigram):
     if features['excess'] == features['excess'] and features['excess'] < t_excess \
             and features['trigram_share'] < t_trigram:
         return 'dissimilar'
-    if features['changed_number']:
+    flag = features['changed_quantity'] if number_rule == 'same_quantity' else features['changed_number']
+    if flag:
         return 'number'
     return None
