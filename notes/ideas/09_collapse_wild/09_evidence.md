@@ -11,6 +11,7 @@ The Cornell development notebook found that local names became more common in bo
 - **Cornell development.** Both sections gained local mentions in the old notebook. Opinion's apparent change relative to news was sensitive to how the gap was measured. An increase in news can look like an opinion decline in a gap alone. [Cornell development estimates](#cornell-development-analyses)
 - **Controlled drafts.** All three local models used more distinct listed names per word when they received earlier articles alongside the same notes. This is a grounding result. The check on whether the writers' new claims survived is still pending. [Grounding scores](#december-23-grounding-scores-of-all-three-local-models)
 - **Constructed Cornell examples.** The prototype separated clear paraphrases from first reports. The human benchmark will test harder cases such as lightly updated follow-up stories. [Early novelty check](#cornell-novelty-features-and-drafting-inputs-dec-22)
+- **Cornell development labels.** On 90 usable hand-labelled statements, the dissimilarity score ranked new above already-stated statements less well than on the constructed examples (AUROC 0.688 with MiniLM). [Dec 24 fit](#cornell-development-labels-and-novelty-fit-dec-24)
 - **Simulated outcomes.** The frozen grounding rule often misses small changes and can report a relative decline when only news jumps. Those are known effects planted in artificial series built from pre-release data. [Frozen simulation results](freeze/first_freeze_packet.md#2-simulation-of-rule-a-in-the-primary-unit)
 
 ![Evidence sources and scope. Archive audit checks the inputs, controlled drafts check model behavior, and simulated timelines check the test. The held-out field result is pending.](images/explainer-evidence.svg)
@@ -97,6 +98,37 @@ The old measure mostly found names that the paper had used before. The later rer
 
 [How the examples were constructed](09_evidence_appendix.md#cornell-novelty-features-and-drafting-inputs-dec-22)
 
+## Cornell development labels and novelty fit, Dec 24
+
+**Source: author labels on the 100 Cornell development items.** The author finished the labels on Dec 24: 73 new, 17 already stated and 10 unusable. The 90 usable items were compared with the novelty features computed on Dec 21 and 22. AUROC here is how often a statement labelled new has a lower similarity to its record than one labelled already stated. Intervals are 90% bootstrap intervals.
+
+| Check | MiniLM | MPNet |
+|---|---|---|
+| Excess similarity, all 90 items | 0.688 (0.57 to 0.80) | 0.645 (0.51 to 0.77) |
+| Record similarity without the placebo, all 90 | 0.719 (0.61 to 0.82) | 0.679 (0.56 to 0.79) |
+| Excess similarity, 48 news follow-ups | 0.766 (0.62 to 0.90) | 0.815 (0.70 to 0.91) |
+| Cutoffs fitted on the 48 follow-ups, as planned (at least 90% paraphrase rejection) | t_x 0.310, t_3 0.10 | t_x 0.145, t_3 0.15 |
+| Follow-ups: balanced accuracy; recall, specificity, precision | 0.726; 0.90, 0.56, 0.90 | 0.731; 0.80, 0.67, 0.91 |
+| Paraphrases rejected, first reports flagged new | 0.90, 0.93 | 0.94, 0.81 |
+| Cutoffs fitted on all 90 instead | t_x 0.075, t_3 0.30 | t_x 0.145, t_3 0.15 |
+| All 90: balanced accuracy; recall, specificity, precision | 0.635; 0.74, 0.53, 0.87 | 0.603; 0.80, 0.41, 0.85 |
+
+**Same-quantity number rule, Dec 24.** The author chose MPNet and a number rule that counts a number as changed only when the closest record sentences give a different value for the same quantity (same kind and unit). With the MPNet features recomputed (the earlier columns were reproduced exactly), the fit on the 48 follow-ups gives t_x 0.145 and t_3 0.30: balanced accuracy 0.829, recall 0.77, specificity 0.89, precision 0.97, with 0.956 of paraphrases rejected and 0.72 of first reports flagged new. The number route now fires on 1 of the 17 already-stated items instead of 7. On all 90 items balanced accuracy is 0.664 (specificity 0.59). General opinion remains weak: 4 of its 5 already-stated items are still flagged new, through the dissimilarity route. Config and report: `novelty/config_cornell.json`, `novelty/fit_report_cornell.json`.
+
+Under the Dec 21 rule, the changed-number route flags 7 of the 17 already-stated items as new, which is the main source of false positives. Precision is high mainly because 81% of usable items are labelled new. On the follow-up stratum alone the score clears 0.75 with either encoder, but the general news and opinion items pull the total down. No cutoff has been committed; the choice is recorded in the [task list](09_analysis_tasks.md).
+
+## Verifier first pass on Cornell development items, Dec 24
+
+**Source: the first 100 Cornell development labels (90 usable, 17 already stated, 5 of them opinion).** Following the adoption rule written before the run, a local NLI model (DeBERTa v3 base) checked whether any of the 5 closest earlier same-entity sentences entails the statement. Each score was cut where recall on all usable items stays at least 0.70.
+
+| Score | AUROC (90% interval) | Opinion AUROC | Specificity, all / opinion | Paraphrases rejected |
+|---|---|---|---|---|
+| MPNet excess (committed scorer) | 0.645 (0.51 to 0.77) | 0.60 | 0.59 / 0.20 | 0.966 |
+| NLI verifier alone | 0.648 (0.53 to 0.76) | 0.48 | 0.59 / 0.40 | 0.993 |
+| Mean rank of the two | 0.701 (0.57 to 0.83) | 0.55 | 0.65 / 0.40 | 0.997 |
+
+The combined score meets all four conditions of the rule on these items: an AUROC gain of 0.056 (the bar is 0.05), higher opinion specificity, paraphrase rejection above 0.90, and an added field cost of about 1.5 GPU hours (131 NLI pairs a second on the Apple GPU, 5 pairs per statement). The margin is thin. The opinion specificity gain is one item out of five, and both new scores rank opinion items worse than MPNet does. The decision is therefore taken on all 140 development items, after the author labels the 40 extra opinion statements. Running the encoder on the Apple GPU changed no feature by more than 1.5e-6 and no flag. Files: `novelty/verifier_eval_cornell.json`, `novelty/verifier_*_mpnet_deberta.parquet`.
+
 <a id="pre-release-simulations-and-rewrite-diagnostics"></a>
 <a id="grounding-list-stability-and-pre-release-curvature"></a>
 <a id="planted-grounding-declines-and-false-claims"></a>
@@ -111,6 +143,7 @@ The old measure mostly found names that the paper had used before. The later rer
 
 - **Check the novelty score on human labels.** The constructed examples and the grounding scores cannot tell us which real updates the scorer will miss or which claims the drafts kept. [Evaluation and drafting plans](09_experiments.md)
 - **Resolve remaining archive and campus questions.** The older Penn gaps and more recent Dartmouth gaps can bias the field comparison in different directions. Final campus eligibility also depends on coverage and rights. [Legacy audit](#35-legacy-articles-missing-from-the-archive), [Work plan](09_analysis_tasks.md)
+- **Oregon cannot join (Dec 25).** Its news crawl stopped at the site's access challenge with 0.56 to 0.64 of 2024 and 2025 pages captured, below the coverage rule, so the held-out pool stays at three campuses. [Task list](09_analysis_tasks.md#plan-for-a-main-track-paper-december-24)
 - **Scope narrowed on Dec 23.** The side tests T3 to T7, the exploratory analyses, the diagnostics, the frontier comparison and several baselines and label samples were dropped before any held-out outcome was computed, so the remaining evidence gaps concern B1, C1 to C4 and the co-primary field tests. [Scope decision](09_experiments_appendix.md#scope-decision-dec-23)
 - **Finish the field test under the second freeze.** The first freeze fixed grounding decisions and completed a dry run on permitted material. The final campus pool, novelty decisions, and any additional news-only check are recorded at the next freeze. [Freeze record](freeze/first_freeze_packet.md), [Run procedure](09_experiments_appendix.md#freeze-and-run-procedure)
 

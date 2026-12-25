@@ -2,8 +2,8 @@
 import numpy as np
 import pandas as pd
 
-from src.collapse_wild.novelty import (MASK, SentenceStore, changed_number, content_trigrams, decide,
-                                       mask_sentence, numbers_in, statement_features)
+from src.collapse_wild.novelty import (MASK, SentenceStore, changed_number, changed_quantity, content_trigrams, decide,
+                                       mask_sentence, numbers_in, quantities_in, statement_features)
 
 
 def test_numbers_normalized():
@@ -17,6 +17,32 @@ def test_changed_number():
     assert changed_number('The wait was 23 days this December.', ['The wait was 10 days.'])
     assert not changed_number('The wait was two weeks.', ['Students waited 14 days.'])
     assert not changed_number('The office is slow.', ['The wait was 10 days.'])
+
+
+def test_quantities_carry_units():
+    assert ('n', 'students', 1200.0) in quantities_in('Enrollment rose to 1,200 students in 2019.')
+    assert ('year', 'year', 2019.0) in quantities_in('Enrollment rose to 1,200 students in 2019.')
+    assert ('days', 'days', 14.0) in quantities_in('The wait was two weeks.')
+    assert ('n', 'grant', 5e6) in quantities_in('The 5 million grant ended.')
+
+
+def test_changed_quantity_needs_the_same_quantity():
+    assert changed_quantity('The wait was 23 days.', ['The wait was 10 days.'])
+    assert changed_quantity('The board has 17 members.', ['The board has 15 members.'])
+    assert changed_quantity('In 2020 the office moved.', ['The office moved in 2018.'])
+    assert not changed_quantity('The wait was two weeks.', ['Students waited 14 days.'])
+    assert not changed_quantity('The board added 3 seats to its 15 members.', ['The board has 15 members.'])
+    assert not changed_quantity('The lab hired 40 staff.', ['The hall holds 300 students.'])
+    assert not changed_quantity('The lab hired 40 staff.', [])
+    # the Dec 21 rule counts any number the record lacks
+    assert changed_number('The lab hired 40 staff.', ['The hall holds 300 students.'])
+
+
+def test_decide_number_rule_switch():
+    f = dict(record_n=5, early=False, excess=0.5, trigram_share=0.5, changed_number=True, changed_quantity=False)
+    assert decide(f, 0.1, 0.2) == 'number'
+    assert decide(f, 0.1, 0.2, number_rule='same_quantity') is None
+    assert decide(dict(f, changed_quantity=True), 0.1, 0.2, number_rule='same_quantity') == 'number'
 
 
 def test_masking_and_trigrams():
