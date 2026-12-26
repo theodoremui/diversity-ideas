@@ -1,0 +1,36 @@
+cornell clean start 2016 articles 6433 writers 896
+  local, ratio: wit 1.38 [1.05,1.80] | mentions 982, writers 264, log sd 0.131
+  local, with tenure x lag: wit 1.54 [1.22,2.01]; tk 1.08 [1.01,1.19] | mentions 982, writers 264, log sd 0.138
+  local, tenure 1 to 3: wit 1.71 [1.03,2.75] | mentions 657, writers 163, log sd 0.244
+  any year mention: wit 1.08 [0.94,1.25] | mentions 2886, writers 499, log sd 0.071
+  news only: wit 1.44 [1.06,1.88] | mentions 856, writers 189, log sd 0.157
+  opinion only: wit 1.00 [0.41,2.08] | mentions 126, writers 77, log sd 0.416
+  same entity, year and lag: wit 1.54 [0.90,2.62] | mentions 1912, writers 264, log sd 0.315
+  same, not covered by the writer then: wit 1.24 [0.86,2.80] | mentions 1725, writers 264, log sd 0.317
+dartmouth clean start 2010 articles 5397 writers 694
+  local, ratio: wit 1.01 [0.83,1.22] | mentions 1072, writers 259, log sd 0.112
+  local, with tenure x lag: wit 1.05 [0.79,1.30]; tk 1.02 [0.94,1.11] | mentions 1072, writers 259, log sd 0.137
+  local, tenure 1 to 3: wit 1.00 [0.74,1.56] | mentions 702, writers 153, log sd 0.203
+  any year mention: wit 1.06 [0.95,1.22] | mentions 2812, writers 423, log sd 0.063
+  news only: wit 1.00 [0.84,1.26] | mentions 995, writers 208, log sd 0.110
+  opinion only: wit 1.19 [0.48,3.22] | mentions 77, writers 52, log sd 0.516
+  same entity, year and lag: wit 0.74 [0.40,1.26] | mentions 2034, writers 259, log sd 0.322
+  same, not covered by the writer then: wit 0.76 [0.29,1.42] | mentions 1927, writers 258, log sd 0.440
+upenn clean start 2011 articles 12496 writers 1183
+  local, ratio: wit 1.08 [0.92,1.28] | mentions 2114, writers 449, log sd 0.080
+  local, with tenure x lag: wit 1.09 [0.91,1.29]; tk 1.01 [0.94,1.05] | mentions 2114, writers 449, log sd 0.092
+  local, tenure 1 to 3: wit 1.00 [0.75,1.33] | mentions 1493, writers 263, log sd 0.142
+  any year mention: wit 1.08 [1.00,1.20] | mentions 5122, writers 705, log sd 0.047
+  news only: wit 1.06 [0.91,1.22] | mentions 2028, writers 391, log sd 0.079
+  opinion only: wit 1.77 [0.55,5.46] | mentions 86, writers 62, log sd 0.591
+  same entity, year and lag: wit 1.03 [0.78,1.44] | mentions 3900, writers 449, log sd 0.193
+  same, not covered by the writer then: wit 0.93 [0.52,1.28] | mentions 3622, writers 447, log sd 0.256
+utaustin clean start 2011 articles 14844 writers 1435
+  local, ratio: wit 1.16 [0.94,1.44] | mentions 1715, writers 414, log sd 0.117
+  local, with tenure x lag: wit 1.13 [0.86,1.43]; tk 0.99 [0.90,1.07] | mentions 1715, writers 414, log sd 0.142
+  local, tenure 1 to 3: wit 1.26 [0.96,1.84] | mentions 976, writers 183, log sd 0.178
+  any year mention: wit 1.05 [0.91,1.17] | mentions 4599, writers 736, log sd 0.067
+  news only: wit 1.06 [0.84,1.38] | mentions 1426, writers 269, log sd 0.134
+  opinion only: wit 1.86 [1.20,2.92] | mentions 289, writers 161, log sd 0.238
+  same entity, year and lag: wit 1.23 [0.81,2.10] | mentions 3080, writers 414, log sd 0.249
+  same, not covered by the writer then: wit 1.28 [0.80,1.97] | mentions 2858, writers 412, log sd 0.265

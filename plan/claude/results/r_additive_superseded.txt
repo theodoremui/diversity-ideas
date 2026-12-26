@@ -1,0 +1,16 @@
+cornell articles 7736 writers 1011 with witness variation within an article 4623
+  loc: +0.0178 [+0.0073,+0.0303] base 0.0301 relative +59%
+  notown: +0.0002 [-0.0102,+0.0100] base 0.0301 relative +1%
+  oth: +0.0112 [-0.0026,+0.0233] base 0.0678 relative +17%
+dartmouth articles 4119 writers 533 with witness variation within an article 2691
+  loc: +0.0062 [-0.0062,+0.0178] base 0.0431 relative +14%
+  notown: -0.0087 [-0.0214,+0.0026] base 0.0431 relative -20%
+  oth: +0.0152 [-0.0061,+0.0345] base 0.0811 relative +19%
+upenn articles 9715 writers 959 with witness variation within an article 5741
+  loc: +0.0150 [+0.0065,+0.0247] base 0.0360 relative +42%
+  notown: -0.0025 [-0.0115,+0.0077] base 0.0360 relative -7%
+  oth: +0.0077 [-0.0045,+0.0181] base 0.0600 relative +13%
+utaustin articles 11720 writers 1183 with witness variation within an article 4854
+  loc: +0.0197 [+0.0103,+0.0298] base 0.0229 relative +86%
+  notown: +0.0044 [-0.0049,+0.0144] base 0.0229 relative +19%
+  oth: +0.0049 [-0.0065,+0.0151] base 0.0474 relative +10%

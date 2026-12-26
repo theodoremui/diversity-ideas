@@ -1,5 +1,7 @@
 # Experiments: checking the measure, the drafts, and the newspaper record
 
+> **Current scope, Dec 25:** Study Q is the paper's main experiment. The earlier novelty benchmark, second freeze and held-out field test described below were dropped before any held-out outcome was computed. See [Study Q's rules](../../../plan/study_optimization/study_q_rules.md) and the [current work plan](09_analysis_tasks.md).
+
 <a id="09-testing-for-knowledge-collapse-with-entity-grounded-novelty-student-newspapers-before-and-after-chatgpt-experiments"></a>
 
 The [proposal](09_proposal.md) uses a column on emergency rent aid to separate **grounding** (which local entities the article names) from **novelty** (which eligible claims it adds to the earlier record). The experiments ask whether we can recognize those claims, what an AI assistant does with them under controlled conditions, and how published writing changed. Each experiment answers a different question.
@@ -59,6 +61,8 @@ The protocol distinguishes an observed direction, evidence strong enough for a d
 ## When the rules are fixed
 
 The first freeze pins the grounding analysis and checked inputs. The novelty scorer is committed before it sees test labels. The second freeze fixes the final campus pool and the rules for either result of the last benchmark check. The held-out run pauses for local labeling before it computes field aggregates, then resumes with the same frozen rules. [Full freeze and run procedure](09_experiments_appendix.md#freeze-and-run-procedure), [Current tasks](09_analysis_tasks.md)
+
+**Study Q (exploratory, Dec 25).** The main experiment asks whether adding related articles makes a draft keep less of the writer's own local names while the count of local names holds. It uses 300 columns and is tagged `study-q-rules-2026-12-v2`. [Rules](../../../plan/study_optimization/study_q_rules.md)
 
 <a id="inference"></a>
 <a id="8-why-this-is-new-and-significant"></a>

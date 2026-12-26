@@ -1,0 +1,61 @@
+saved core columns: UT Austin 24, Cornell 14; 4000 simulations
+
+150 core columns, Qwen3 8B at Cornell borrowed
+  own C-A -8.2 (SE 0.82); count C/A 0.997 (SE 0.015); own C-D SE 0.92, detects 2.6 points
+  if the saved result is exactly right: own names fall 100%, count holds 90%, both 90%
+  if the loss is half as large:         own names fall 100%, count holds 90%, both 90%
+  count part alone, if the true ratio is 1.00: 93%
+  count part alone, if the true ratio is 0.98: 54%
+  count part alone, if the true ratio is 0.97: 28%
+  count part alone, if the true ratio is 0.95: 2%
+  allowing for so few saved columns:    own names fall 100%, count holds 70%, both 70% | spread of count C/A 0.037
+  cause, true C-D +0: related cost more 3%, close enough to equal 97%, neither 0%
+  cause, true C-D -2: related cost more 58%, close enough to equal 42%, neither 0%
+  cause, true C-D -3: related cost more 90%, close enough to equal 10%, neither 0%
+  cause, true C-D -4: related cost more 99%, close enough to equal 1%, neither 0%
+  "any added text" also needs D-A below zero: SE 0.91; chance if D loses 7 points 100%, 3.5 points 97%
+
+150 core columns, Qwen3 8B at Cornell copied
+  own C-A -10.0 (SE 1.06); count C/A 0.988 (SE 0.018); own C-D SE 0.98, detects 2.8 points
+  if the saved result is exactly right: own names fall 100%, count holds 54%, both 54%
+  if the loss is half as large:         own names fall 100%, count holds 54%, both 54%
+  count part alone, if the true ratio is 1.00: 77%
+  count part alone, if the true ratio is 0.98: 37%
+  count part alone, if the true ratio is 0.97: 19%
+  count part alone, if the true ratio is 0.95: 2%
+  allowing for so few saved columns:    own names fall 100%, count holds 52%, both 52% | spread of count C/A 0.046
+  cause, true C-D +0: related cost more 2%, close enough to equal 97%, neither 1%
+  cause, true C-D -2: related cost more 53%, close enough to equal 47%, neither 0%
+  cause, true C-D -3: related cost more 86%, close enough to equal 14%, neither 0%
+  cause, true C-D -4: related cost more 98%, close enough to equal 2%, neither 0%
+  "any added text" also needs D-A below zero: SE 0.89; chance if D loses 7 points 100%, 3.5 points 98%
+
+300 core columns, Qwen3 8B at Cornell borrowed
+  own C-A -8.2 (SE 0.57); count C/A 0.997 (SE 0.010); own C-D SE 0.65, detects 1.8 points
+  if the saved result is exactly right: own names fall 100%, count holds 100%, both 100%
+  if the loss is half as large:         own names fall 100%, count holds 100%, both 100%
+  count part alone, if the true ratio is 1.00: 100%
+  count part alone, if the true ratio is 0.98: 83%
+  count part alone, if the true ratio is 0.97: 50%
+  count part alone, if the true ratio is 0.95: 3%
+  allowing for so few saved columns:    own names fall 100%, count holds 79%, both 79% | spread of count C/A 0.036
+  cause, true C-D +0: related cost more 2%, close enough to equal 98%, neither 0%
+  cause, true C-D -2: related cost more 87%, close enough to equal 13%, neither 0%
+  cause, true C-D -3: related cost more 100%, close enough to equal 0%, neither 0%
+  cause, true C-D -4: related cost more 100%, close enough to equal 0%, neither 0%
+  "any added text" also needs D-A below zero: SE 0.64; chance if D loses 7 points 100%, 3.5 points 100%
+
+300 core columns, Qwen3 8B at Cornell copied
+  own C-A -10.0 (SE 0.74); count C/A 0.988 (SE 0.013); own C-D SE 0.69, detects 1.9 points
+  if the saved result is exactly right: own names fall 100%, count holds 83%, both 83%
+  if the loss is half as large:         own names fall 100%, count holds 83%, both 83%
+  count part alone, if the true ratio is 1.00: 97%
+  count part alone, if the true ratio is 0.98: 63%
+  count part alone, if the true ratio is 0.97: 34%
+  count part alone, if the true ratio is 0.95: 2%
+  allowing for so few saved columns:    own names fall 100%, count holds 62%, both 62% | spread of count C/A 0.044
+  cause, true C-D +0: related cost more 3%, close enough to equal 97%, neither 0%
+  cause, true C-D -2: related cost more 82%, close enough to equal 18%, neither 0%
+  cause, true C-D -3: related cost more 99%, close enough to equal 1%, neither 0%
+  cause, true C-D -4: related cost more 100%, close enough to equal 0%, neither 0%
+  "any added text" also needs D-A below zero: SE 0.63; chance if D loses 7 points 100%, 3.5 points 100%

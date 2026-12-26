@@ -1,0 +1,2 @@
+corpus 128 s
+1652 unused columns by 333 writers; of 200 checked, share with at least 12, 15, 18 statements: [0.775, 0.5, 0.27] | notes are 50% of the column in those with 15 or more 166 s

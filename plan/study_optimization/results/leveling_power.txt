@@ -1,0 +1,5 @@
+Gini: A 0.647, C 0.595, and A if every draft simply gained the same 0.25 names per 1,000 words 0.597
+names per 1,000 words in the draft gained for each 1 in the human column (1 = differences between columns fully kept): A 0.91, C 0.82, C minus A -0.09 (-0.14 to -0.04)
+150+60: leveling (C minus A) -0.052, SE 0.013; chance of an interval below zero if as saved 99%, if half as large 50%; hours, three arms 18.1
+150+90: leveling (C minus A) -0.052, SE 0.011; chance of an interval below zero if as saved 100%, if half as large 67%; hours, three arms 20.7
+120+60: leveling (C minus A) -0.052, SE 0.013; chance of an interval below zero if as saved 99%, if half as large 49%; hours, three arms 15.5

@@ -1,0 +1,24 @@
+
+Dartmouth, Penn, UT Austin; three models: 150 columns, 60 core
+  core: own names -7.2 (-10.7 to -4.0) | count C/A 1.00 (0.96 to 1.05) | count C/human 0.90 (0.85 to 0.96)
+  test 1, second half (gap) +0.073 (+0.030 to +0.122) | added names that are not the writer's own, C minus A, as a share of A's names +0.097 (+0.055 to +0.152) | correlation over resamples 0.74
+  150 new core columns: SE of count C/A 0.014; chance the 95% interval stays above 0.95 as saved 95%, if the count is unchanged 95%
+  all columns: count C/human 1.02 (0.95 to 1.09) | by model {'4b': np.float64(0.95), '8b': np.float64(1.01), 'gemma': np.float64(1.08)}
+  test 3 with 150 + 60 columns: chance the 90% interval is inside 0.90 to 1.10 as saved 87%, if truly 1.00 91%
+  test 4, slope C minus A -0.089 (-0.142 to -0.034) | slope change from the lost own names alone -0.059 (-0.109 to -0.017) | what is left -0.030 (-0.071 to +0.017)
+
+UT Austin; three models: 50 columns, 24 core
+  core: own names -5.2 (-8.2 to -2.6) | count C/A 1.03 (0.97 to 1.11) | count C/human 0.93 (0.85 to 1.01)
+  test 1, second half (gap) +0.066 (+0.015 to +0.143) | added names that are not the writer's own, C minus A, as a share of A's names +0.088 (+0.030 to +0.175) | correlation over resamples 0.92
+  150 new core columns: SE of count C/A 0.013; chance the 95% interval stays above 0.95 as saved 100%, if the count is unchanged 97%
+  all columns: count C/human 0.99 (0.91 to 1.09) | by model {'4b': np.float64(0.98), '8b': np.float64(0.98), 'gemma': np.float64(1.01)}
+  test 3 with 150 + 60 columns: chance the 90% interval is inside 0.90 to 1.10 as saved 100%, if truly 1.00 100%
+  test 4, slope C minus A -0.026 (-0.105 to +0.061) | slope change from the lost own names alone -0.033 (-0.072 to +0.005) | what is left +0.007 (-0.059 to +0.079)
+
+UT Austin and Cornell; Qwen3 4B and Gemma: 100 columns, 38 core
+  core: own names -9.0 (-13.6 to -4.8) | count C/A 1.01 (0.94 to 1.09) | count C/human 0.93 (0.86 to 1.00)
+  test 1, second half (gap) +0.092 (+0.037 to +0.163) | added names that are not the writer's own, C minus A, as a share of A's names +0.112 (+0.052 to +0.189) | correlation over resamples 0.82
+  150 new core columns: SE of count C/A 0.019; chance the 95% interval stays above 0.95 as saved 87%, if the count is unchanged 75%
+  all columns: count C/human 1.05 (0.96 to 1.17) | by model {'4b': np.float64(1.04), 'gemma': np.float64(1.06)}
+  test 3 with 150 + 60 columns: chance the 90% interval is inside 0.90 to 1.10 as saved 36%, if truly 1.00 64%
+  test 4, slope C minus A -0.062 (-0.145 to +0.007) | slope change from the lost own names alone -0.057 (-0.106 to -0.018) | what is left -0.004 (-0.063 to +0.048)

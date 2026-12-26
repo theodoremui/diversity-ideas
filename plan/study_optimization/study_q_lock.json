@@ -1,0 +1,63 @@
+{
+ "created": "2026-12-25 16:42",
+ "columns": {
+  "utaustin core": 150,
+  "cornell core": 150,
+  "utaustin other": 30,
+  "cornell other": 30
+ },
+ "drafts": {
+  "core": 2700,
+  "other": 360
+ },
+ "screening": {
+  "utaustin": {
+   "screened other": 208,
+   "screened core": 150,
+   "pool": 2568,
+   "writers": 180
+  },
+  "cornell": {
+   "screened other": 510,
+   "screened core": 150,
+   "fewer than five related passages": 5,
+   "pool": 1652,
+   "writers": 180
+  }
+ },
+ "balance": {
+  "words": {
+   "C": 249.25,
+   "D": 242.54
+  },
+  "local_names": {
+   "C": 3.22,
+   "D": 3.2
+  },
+  "news": {
+   "C": 3.18,
+   "D": 3.18
+  },
+  "recent": {
+   "C": 3.0,
+   "D": 3.0
+  },
+  "match_steps": {
+   "[0, 0.15]": 1489,
+   "[1, 0.5]": 5,
+   "[0, 0.3]": 3,
+   "[1, 0.3]": 3
+  }
+ },
+ "snapshots": {
+  "news": "c5823806ccbf722864b6775e23992340f69d66e94fb0e23fdcb6f3f73d18ee11",
+  "opinion": "b0fdb7a496654cf8b490f8a0258e16851c7a5ce2595824b2e3ace59682b01b4c"
+ },
+ "columns_sha256": "b01ff0c3f00fe4fd4b9292f5c7aff7744fe2fd75abcf7d5b56fd132334f6cc87",
+ "borrowed_sha256": "4eaac35d7089883ca45af2a37f803628cc7eaa1bf3897b07951723a30403e32e",
+ "files": {
+  "study_q.py": "c21fb8d49567af94fb0b110adccdc3de0ac4955634de98f3f608f5106e1b0fec",
+  "study_q_rules.md": "dcffcd3204b3eb78deb283b8036c6aadd2d56db04f0f4086bca25769282f716a",
+  "test_study_q.py": "36b03eec83aab946ecfedc65e7cec5c88dbde0a4a8cfc68b62c59fe58fd13be6"
+ }
+}

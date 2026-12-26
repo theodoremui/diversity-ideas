@@ -1,0 +1,7 @@
+all | local names a word, against the human original: A 0.91 (0.86 to 0.95) C 1.04 (0.97 to 1.12) | C against A 1.14 (1.07 to 1.23) | own share kept A 0.80 (0.77 to 0.84) C 0.73 (0.69 to 0.77)
+4b | local names a word, against the human original: A 0.85 (0.78 to 0.91) C 0.90 (0.82 to 0.99) | C against A 1.06 (0.97 to 1.17) | own share kept A 0.77 (0.71 to 0.82) C 0.71 (0.65 to 0.77)
+8b | local names a word, against the human original: A 1.01 (0.94 to 1.08) C 1.03 (0.93 to 1.13) | C against A 1.02 (0.94 to 1.11) | own share kept A 0.81 (0.74 to 0.87) C 0.72 (0.63 to 0.79)
+gemma | local names a word, against the human original: A 0.88 (0.83 to 0.94) C 1.17 (1.07 to 1.30) | C against A 1.33 (1.21 to 1.47) | own share kept A 0.84 (0.79 to 0.89) C 0.77 (0.71 to 0.82)
+correlation, change in own names with change in names from passages: 0.04 | own names change a draft: borrowed more -0.14 (n 73), did not -0.25 (n 209)
+where total names come from, per 100 drafts: own -22, passages +39, all +15
+drafts with NO own name available: total A 0.15 C 0.55

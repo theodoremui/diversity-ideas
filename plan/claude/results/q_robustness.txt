@@ -1,0 +1,14 @@
+held-out all models | exact -0.072 [-0.102,-0.046] p 0.0000 names 948 | loose -0.063 [-0.094,-0.037] p 0.0000 names 900
+    columns losing / gaining / same 44 10 40 | without the 5 largest losses -0.05 | mean per column -0.071
+held-out 4b | exact -0.060 [-0.128,+0.000] p 0.0927 names 316 | loose -0.063 [-0.117,-0.015] p 0.0277 names 300
+held-out 8b | exact -0.092 [-0.136,-0.047] p 0.0001 names 316 | loose -0.077 [-0.120,-0.034] p 0.0030 names 300
+held-out gemma | exact -0.063 [-0.118,-0.012] p 0.0247 names 316 | loose -0.050 [-0.108,+0.006] p 0.0924 names 300
+cornell all models | exact -0.113 [-0.191,-0.043] p 0.0070 names 160 | loose -0.078 [-0.144,-0.013] p 0.0703 names 154
+    columns losing / gaining / same 10 1 16 | without the 5 largest losses -0.036 | mean per column -0.114
+cornell 4b | exact -0.050 [-0.125,+0.023] p 0.3525 names 80 | loose -0.013 [-0.078,+0.057] p 1.0000 names 77
+cornell gemma | exact -0.175 [-0.284,-0.082] p 0.0046 names 80 | loose -0.143 [-0.239,-0.049] p 0.0160 names 77
+all four all models | exact -0.078 [-0.105,-0.052] p 0.0000 names 1108 | loose -0.065 [-0.094,-0.041] p 0.0000 names 1054
+    columns losing / gaining / same 54 11 56 | without the 5 largest losses -0.057 | mean per column -0.081
+all four 4b | exact -0.058 [-0.116,-0.008] p 0.0414 names 396 | loose -0.053 [-0.098,-0.013] p 0.0274 names 377
+all four 8b | exact -0.092 [-0.135,-0.050] p 0.0001 names 316 | loose -0.077 [-0.121,-0.032] p 0.0008 names 300
+all four gemma | exact -0.086 [-0.138,-0.036] p 0.0007 names 396 | loose -0.069 [-0.120,-0.019] p 0.0069 names 377

@@ -1,0 +1,32 @@
+3022 statements, 200 columns; distinctive words a statement: median 6.0
+chance level (another column's draft): word share 0.14
+
+== share: kept in notes-only 58.2%
+  B-A -2.0 (SE 0.56, z -3.5); SE for 49 columns 1.14
+  C-A -4.5 (SE 0.55, z -8.1); SE for 49 columns 1.11
+  C-B -2.5 (SE 0.56, z -4.4); SE for 49 columns 1.13
+  same prompt, new seed, draft_notes_only: -1.4 (SE 1.87); statement SD of change 28; column SD 10.8
+  same prompt, new seed, draft_record: -0.9 (SE 1.47); statement SD of change 26; column SD 8.8
+  same prompt, new seed, draft_record_outside: +1.0 (SE 1.45); statement SD of change 30; column SD 11.1
+  statement SD of change, different prompts 28 column SD 10.0
+  correlation of column changes across models [ 0.02  0.07 -0.12]
+
+== idf: kept in notes-only 57.3%
+  B-A -1.9 (SE 0.59, z -3.3); SE for 49 columns 1.18
+  C-A -4.4 (SE 0.57, z -7.7); SE for 49 columns 1.14
+  C-B -2.4 (SE 0.58, z -4.2); SE for 49 columns 1.17
+  same prompt, new seed, draft_notes_only: -1.1 (SE 1.89); statement SD of change 29; column SD 11.5
+  same prompt, new seed, draft_record: -0.6 (SE 1.44); statement SD of change 27; column SD 8.9
+  same prompt, new seed, draft_record_outside: +1.5 (SE 1.45); statement SD of change 31; column SD 11.0
+  statement SD of change, different prompts 29 column SD 10.1
+  correlation of column changes across models [-0.02  0.1  -0.1 ]
+
+== half: kept in notes-only 57.1%
+  B-A -1.2 (SE 0.75, z -1.6); SE for 49 columns 1.52
+  C-A -3.4 (SE 0.80, z -4.3); SE for 49 columns 1.61
+  C-B -2.2 (SE 0.76, z -2.9); SE for 49 columns 1.54
+  same prompt, new seed, draft_notes_only: -4.1 (SE 2.93); statement SD of change 50; column SD 18.0
+  same prompt, new seed, draft_record: -2.3 (SE 2.34); statement SD of change 47; column SD 13.6
+  same prompt, new seed, draft_record_outside: -3.4 (SE 2.13); statement SD of change 48; column SD 15.2
+  statement SD of change, different prompts 49 column SD 17.5
+  correlation of column changes across models [-0.04  0.03 -0.18]

@@ -2,22 +2,20 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-It follows **version 8 of the plan (Dec 21, 2026), as amended Dec 23 and Dec 24** (Dec 23: OSF registration dropped, so each freeze is a Git tag and a hash manifest; scope narrowed, see `09_experiments_appendix.md`, "Scope decision". Dec 24: the paper leads with the measure and the drafting study, with the field test as an application; a faster schedule moves the second freeze to Dec 26; Oregon fails the coverage rule; Wisconsin and Northwestern are kept only as replacements under a replacement rule; see `09_analysis_tasks.md`, "Plan for a main-track paper"). When the plan documents change in a way that affects how work is done (a new version, a campus added or dropped, a freeze, a schedule change, a new rule), update this file in the same session and bump the version line above. If this file and the plan disagree, the plan in `notes/ideas/09_collapse_wild/` wins; fix this file.
+It follows **version 8 of the plan (Dec 21, 2026), as amended through Dec 25**. On Dec 25 the author made Study Q the paper's main experiment and dropped the novelty benchmark and held-out field test. When the plan changes in a way that affects work, update this file in the same session. If this file and the plan disagree, the current decision in `notes/ideas/09_collapse_wild/09_analysis_tasks.md` wins; fix this file.
 
 ## Scope
 
-This repo is for **proposal 09, Knowledge Collapse in the Wild** (working title "Testing for Knowledge Collapse with Entity-Grounded Novelty: Student Newspapers before and after ChatGPT"). The question: did student opinion writing keep adding local knowledge after generative AI arrived, or did it start restating what was already published? The target is ACL 2027 (ARR deadline Jan 4, 2027).
-
-Version 8 rests on three studies:
-- **Study 1** tests the measure, entity-grounded novelty, against about 340 hand labels (plus 40 repeat labels, 120 local-reference labels and a second reader on 50 items if one is available) and against five baselines: local-name count, embedding similarity, trigram overlap, AlignScore and a Qwen3 8B judge. Novelty enters the field test as a confirmatory outcome only if it passes the gate B1.
-- **Study 2** is a controlled drafting study. Notes are built by rule from 200 pre-2022 columns (50 from each paper campus), and local models draft from the notes alone, from the notes plus campus record paragraphs, and from the notes plus record and outside paragraphs. Its checks C1 to C4 are fixed at the first freeze.
-- **Study 3** is the held-out field test: opinion relative to news on the same campus and month, at the held-out campuses, from 2014 (where coverage allows) to 2026. Its tests are T1a, T1b, T2 and the first stage.
-
-The two co-primary outcomes are **grounding** (documented local reference) and **entity-grounded novelty** ("novelty" for short). "Contribution" is only the theory term.
+This repo supports an ACL 2027 paper led by **Study Q**: does adding related newspaper articles make a draft keep less of the writer's own local detail, and more so than unrelated articles? Q is exploratory and changes nothing frozen. It uses 300 pre-2022 columns (150 UT Austin, 150 Cornell), arms A, C and D, three models, and 2,700 core drafts. Rules: `plan/study_optimization/study_q_rules.md`; code: `study_q.py` beside it, which imports `rewrite_columns.py` and must not edit it.
+- **Approved and tagged:** `study-q-rules-2026-12-v2`, which replaced `study-q-rules-2026-12` on Dec 25 before any draft (the core doubled; tests and pass marks unchanged). Don't change `study_q.py`, its rules, tests or lock file.
+- **Run:** consult the current status in `09_analysis_tasks.md` and the tagged rules. Keep other GPU jobs off while Q runs. The Mac must be plugged in. Start or continue with `caffeinate -i uv run --frozen --group collapse-wild python plan/study_optimization/study_q.py run`; `check`, `status` and `stop` are the other safe commands.
+- **After the core:** the check on whole statements, the "keep every point in the notes" fix (900 drafts) and the robustness checks. Their rules were approved and tagged `study-q-followups-2026-12` on Dec 25, before any core result. Don't change `study_q_followups.py`, its rules or its tests. The author does the 120 local-reference labels.
+- **No results before all 2,700 core drafts exist.** Don't open or summarize the drafts; use `status`, which shows counts and speed only.
+- The novelty benchmark, second freeze, held-out field run, crowding-out pilot and further crawls were dropped. The earlier plan and its evidence remain as records. The current work plan lists Q's secondary evidence and remaining tasks.
 
 Everything else is archived and out of date. Don't build on it, run it or update it unless asked. That includes:
 - `src/fact_shift/`, `notebooks/fact_shift/`, `scripts/experiment_1/` and `tests/fact_shift/`
-- `src/archive/`, `notebooks/archive/` and `notes/archive/`
+- `src/campus_discourse/`, `notebooks/campus_discourse/` and `notes/archive/`
 - proposal 08 and the top-level `config/*.yaml`
 
 The opinion archive collector (`src/ingest/opinions/`) is not a study. It is the data source for 09.
@@ -29,8 +27,8 @@ The opinion archive collector (`src/ingest/opinions/`) is not a study. It is the
 | What has been checked in the data, and what data is still needed (Section 7) | `notes/ideas/09_collapse_wild/09_evidence.md` |
 | Current status and every task to the deadline | `notes/ideas/09_collapse_wild/09_analysis_tasks.md` |
 | User's task specs (binding) | `notes/instr/` (for example `02_cornell_analysis.md` for the notebook, `00_git_pr.md` for branches and PRs) |
-| Development notebook | `notebooks/collapse_wild/01_cornell_development.ipynb` |
-| Shared code | `src/collapse_wild/`: `settings.py`, `corpus.py`, `cleaning.py`, `coverage.py`, `grounding.py`, `designs.py`, `writers.py`, `reading_rule.py`, `pipeline.py` |
+| Development notebook | `notebooks/retrieval_effects/01_cornell_development.ipynb` |
+| Shared code | `src/retrieval_effects/`: `settings.py`, `corpus.py`, `cleaning.py`, `coverage.py`, `grounding.py`, `designs.py`, `writers.py`, `reading_rule.py`, `pipeline.py` |
 | Task scripts | `scripts/09_collapse_wild/` |
 | Tests | `tests/collapse_wild/` |
 | Scoring rubric for plans | `notes/ideas/reviews/review_rubric.md` |
@@ -42,7 +40,7 @@ The opinion archive collector (`src/ingest/opinions/`) is not a study. It is the
 
 ## Commands
 
-Run everything from the repository root. Always sync both groups. `uv sync` is exact, so leaving out `collapse-wild` uninstalls spaCy, GLiNER, MLX and the rest.
+The proposal 09 commands below are retained as a historical reference, not an active run schedule. For Study Q use the tagged rules and current work plan. Run everything from the repository root. Always sync both groups. `uv sync` is exact, so leaving out `collapse-wild` uninstalls spaCy, GLiNER, MLX and the rest.
 
 ```sh
 uv sync --frozen --group dev --group collapse-wild
@@ -68,7 +66,7 @@ The long jobs (`rewrite_columns.py`, `extract_entities.py`) append results after
 
 ## Data
 
-- **Input.** `src/collapse_wild/corpus.py` reads the validated archive snapshots through their `current` links:
+- **Input.** `src/retrieval_effects/corpus.py` reads the validated archive snapshots through their `current` links:
   - opinion: `data/corpus/opinions_2010_2026/current` (snapshot `b0fdb7a4`, validated Dec 19)
   - news: `data/corpus/news_2010_2026/current` (snapshot `c5823806`, validated Dec 21)
 - **Snapshot contents.** Article text is in `articles/<school>/<year>.parquet`. Filter on `extraction_status` and check `review_flags` before analysis.
@@ -79,7 +77,9 @@ The long jobs (`rewrite_columns.py`, `extract_entities.py`) append results after
 
 ## Campuses
 
-`src/collapse_wild/settings.py` is the source of truth.
+The field-study campus decisions below are historical; Q's sample is fixed in its tagged rules. Do not resume the dropped field work.
+
+`src/retrieval_effects/settings.py` is the source of truth.
 - `DEVELOPMENT_CAMPUS = 'cornell'`
 - `PAPER_CAMPUSES = cornell, dartmouth, upenn, utaustin` (Cornell for development, the other three held out)
 
@@ -94,10 +94,12 @@ The long jobs (`rewrite_columns.py`, `extract_entities.py`) append results after
 
 ## Code conventions
 
+The `src/collapse_wild` symlink preserves the import paths and file paths used by the frozen code.
+
 **Settings are copied by hand.** The notebook has its own `SETTINGS` cell and does not import `settings.py`. Some scripts hard-code constants too, for example `HELD_OUT`, `LABELS` and `FIRST_YEAR` in `extract_entities.py`. If you change a value, update every copy together.
 
-**`src/collapse_wild/` is the reference implementation (author decision, Dec 22).**
-- The notebook stays a readable development record, but the frozen code is `src/collapse_wild/` with the task scripts in `scripts/09_collapse_wild/`. The field-test decision for grounding is `scripts/09_collapse_wild/frozen_run.py`.
+**`src/retrieval_effects/` is the reference implementation (author decision, Dec 22).**
+- The notebook stays a readable development record, but the frozen code is `src/retrieval_effects/` with the task scripts in `scripts/09_collapse_wild/`. The field-test decision for grounding is `scripts/09_collapse_wild/frozen_run.py`.
 - `tests/collapse_wild/test_frozen_cornell.py` recomputes Cornell's numbers from `src/` and the frozen Cornell panel and compares them with `frozen_cornell_expected.json` to relative 1e-12. It reads local derived files and skips where they are missing.
 - `scripts/09_collapse_wild/freeze_manifest.py first [--check]` records and checks the hashes of the frozen code, the pinned snapshots and the derived inputs (`notes/ideas/09_collapse_wild/freeze/`).
 - The primary scoring unit is distinct documented entities with word-count exposure (`designs.PRIMARY_SPEC`), because the unit rule fired on Dec 22. Function defaults keep the sentence unit so that older reruns and tests are unchanged; pass the spec explicitly.
@@ -131,10 +133,10 @@ The long jobs (`rewrite_columns.py`, `extract_entities.py`) append results after
 - Articles in the 2023 legacy files that are gone from the live sites are never scored, quoted or used to fill a gap. Only counts by year are kept.
 - Released: code, prompts, the frozen plan and the freeze tags, the label protocol, aggregate tables and figures. Not released: article text, labels that contain article text, and per-article scores.
 
-**Freeze.** One development campus, two freezes, then one held-out run. Details are in `09_experiments.md`, Section 6.3.
+**Earlier field-study freeze.** The second freeze and held-out run below were dropped on Dec 25. The first freeze remains a historical record, and its protections still apply. Q's separate tagged rules govern the current experiment.
 - **Timeline:**
   - Dec 21 to 22: grounding and the decision code are finished on Cornell. The grounding code and the crisis and flashpoint lists are tagged in Git before any event study on pre-2022 held-out text.
-  - Dec 23: first freeze (everything except novelty). **Done:** tag `v8-first-freeze-2026-12-23`, commit `8b45d49`, manifest `notes/ideas/09_collapse_wild/freeze/first_freeze_manifest.json` (check with `freeze_manifest.py first --check`). Rule A, the distinct-entity unit, M = 0.874 and the reference pool (`grounding.REFERENCE_POOL`) are frozen. The final functions moved into `src/collapse_wild/` with exact tests, the snapshots are pinned, and the frozen code had a dry run on pre-2022 held-out text. An embargoed OSF registration of this freeze was also deposited on Dec 23, but it is not used further.
+  - Dec 23: first freeze (everything except novelty). **Done:** tag `v8-first-freeze-2026-12-23`, commit `8b45d49`, manifest `notes/ideas/09_collapse_wild/freeze/first_freeze_manifest.json` (check with `freeze_manifest.py first --check`). Rule A, the distinct-entity unit, M = 0.874 and the reference pool (`grounding.REFERENCE_POOL`) are frozen. The final functions moved into `src/retrieval_effects/` with exact tests, the snapshots are pinned, and the frozen code had a dry run on pre-2022 held-out text. An embargoed OSF registration of this freeze was also deposited on Dec 23, but it is not used further.
   - Dec 23 to 25: novelty is built on Cornell and committed on Dec 25 (about 14:00), before it meets any test label or scores any held-out rewrite. The user may label test items before the commit, but Claude must not open any test-label file until the commit. Decided Dec 24: MPNet with the same-quantity number rule, the encoder on the Apple GPU, and an NLI verifier only if it meets the written adoption rule on all 140 Cornell development items. It is then tested on the pre-2022 and rewrite arms of B1.
   - Dec 26 (evening): second freeze, with a second dry run, recorded by a Git tag and a manifest like the first. It fixes the pool (Dartmouth, Penn and UT Austin) and declares the descriptive outputs (each section's series, the news-only check, the spring-2025-on estimates, the first stage in both windows). Unfinished steps are declared exploratory.
   - Dec 26 to 27: the single held-out run. It first draws the 100 post-2022 items of B1 and pauses before any aggregate is computed. The user labels them on the morning of Dec 27 and commits the file with a checksum, and then the run resumes. Results are expected that afternoon; the evening is a restart buffer, because the user is away Dec 28 to 30 without the Mac.

@@ -1,0 +1,12 @@
+columns with an own name: 63%
+SEs. own: points. count ratios: percent.   Hours: three models, 34 s a draft
+190 with + 110 without: own C-A 1.13, own C-D 1.14 (detects 3.2); count C/A 2.3%, C/human 2.5%; chance C-human 90% interval sits inside 10% if truly equal 98%; 3 arms 25.5 h, 4 arms 34.0 h
+150 with +  50 without: own C-A 1.24, own C-D 1.28 (detects 3.6); count C/A 3.0%, C/human 3.1%; chance C-human 90% interval sits inside 10% if truly equal 89%; 3 arms 17.0 h, 4 arms 22.7 h
+180 with +  60 without: own C-A 1.16, own C-D 1.17 (detects 3.3); count C/A 2.7%, C/human 2.8%; chance C-human 90% interval sits inside 10% if truly equal 94%; 3 arms 20.4 h, 4 arms 27.2 h
+200 with +  40 without: own C-A 1.09, own C-D 1.11 (detects 3.1); count C/A 3.0%, C/human 3.0%; chance C-human 90% interval sits inside 10% if truly equal 91%; 3 arms 20.4 h, 4 arms 27.2 h
+220 with +  60 without: own C-A 1.02, own C-D 1.05 (detects 2.9); count C/A 2.6%, C/human 2.6%; chance C-human 90% interval sits inside 10% if truly equal 97%; 3 arms 23.8 h, 4 arms 31.7 h
+240 with +   0 without: own C-A 0.98, own C-D 1.00 (detects 2.8); count C/A 1.4%, C/human 1.8%; chance C-human 90% interval sits inside 10% if truly equal 100%; 3 arms 20.4 h, 4 arms 27.2 h
+true C-D 0 : C below D 3%, equal within 4 points 91%, unclear 6%
+true C-D -2 : C below D 40%, equal within 4 points 53%, unclear 8%
+true C-D -3 : C below D 72%, equal within 4 points 21%, unclear 7%
+true C-D -4 : C below D 93%, equal within 4 points 5%, unclear 2%

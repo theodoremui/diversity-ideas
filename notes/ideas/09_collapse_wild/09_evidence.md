@@ -1,5 +1,7 @@
 # Evidence so far
 
+> **Current scope, Dec 25:** Study Q is the main experiment. The evidence below is background from the earlier plan; the novelty benchmark and held-out field test were dropped before any held-out outcome was computed. See the [current work plan](09_analysis_tasks.md).
+
 <a id="1-summary"></a>
 
 ## What we know as of December 23, 2026
@@ -11,7 +13,7 @@ The Cornell development notebook found that local names became more common in bo
 - **Cornell development.** Both sections gained local mentions in the old notebook. Opinion's apparent change relative to news was sensitive to how the gap was measured. An increase in news can look like an opinion decline in a gap alone. [Cornell development estimates](#cornell-development-analyses)
 - **Controlled drafts.** All three local models used more distinct listed names per word when they received earlier articles alongside the same notes. This is a grounding result. The check on whether the writers' new claims survived is still pending. [Grounding scores](#december-23-grounding-scores-of-all-three-local-models)
 - **Constructed Cornell examples.** The prototype separated clear paraphrases from first reports. The human benchmark will test harder cases such as lightly updated follow-up stories. [Early novelty check](#cornell-novelty-features-and-drafting-inputs-dec-22)
-- **Cornell development labels.** On 90 usable hand-labelled statements, the dissimilarity score ranked new above already-stated statements less well than on the constructed examples (AUROC 0.688 with MiniLM). [Dec 24 fit](#cornell-development-labels-and-novelty-fit-dec-24)
+- **Cornell development labels.** On 117 usable hand-labelled statements, the committed MPNet score ranks new above already-stated statements with AUROC 0.627, strong on news follow-ups (0.815) but at chance on opinion. An entailment verifier did not meet its adoption rule. [Verifier decision](#verifier-decision-on-all-140-cornell-development-items-dec-25)
 - **Simulated outcomes.** The frozen grounding rule often misses small changes and can report a relative decline when only news jumps. Those are known effects planted in artificial series built from pre-release data. [Frozen simulation results](freeze/first_freeze_packet.md#2-simulation-of-rule-a-in-the-primary-unit)
 
 ![Evidence sources and scope. Archive audit checks the inputs, controlled drafts check model behavior, and simulated timelines check the test. The held-out field result is pending.](images/explainer-evidence.svg)
@@ -128,6 +130,33 @@ Under the Dec 21 rule, the changed-number route flags 7 of the 17 already-stated
 | Mean rank of the two | 0.701 (0.57 to 0.83) | 0.55 | 0.65 / 0.40 | 0.997 |
 
 The combined score meets all four conditions of the rule on these items: an AUROC gain of 0.056 (the bar is 0.05), higher opinion specificity, paraphrase rejection above 0.90, and an added field cost of about 1.5 GPU hours (131 NLI pairs a second on the Apple GPU, 5 pairs per statement). The margin is thin. The opinion specificity gain is one item out of five, and both new scores rank opinion items worse than MPNet does. The decision is therefore taken on all 140 development items, after the author labels the 40 extra opinion statements. Running the encoder on the Apple GPU changed no feature by more than 1.5e-6 and no flag. Files: `novelty/verifier_eval_cornell.json`, `novelty/verifier_*_mpnet_deberta.parquet`.
+
+## Verifier decision on all 140 Cornell development items, Dec 25
+
+**Source: the author's labels on the 100 development items and the 40 extra opinion items (labelled Dec 25, 10:20; 26 new, 1 already stated, 13 unusable).** Together: 117 usable items, 18 already stated, 47 opinion items with 6 already stated.
+
+| Score | AUROC (90% interval) | Opinion AUROC | Specificity, all / opinion | Paraphrases rejected |
+|---|---|---|---|---|
+| MPNet excess (committed scorer) | 0.627 (0.50 to 0.75) | 0.49 | 0.56 / 0.17 | 0.969 |
+| NLI verifier alone | 0.597 (0.48 to 0.72) | 0.42 | 0.50 / 0.33 | 0.990 |
+| Mean rank of the two | 0.665 (0.53 to 0.80) | 0.44 | 0.61 / 0.33 | 0.997 |
+
+The combined score's AUROC gain is 0.038, below the 0.05 the adoption rule requires, so the verifier is not adopted and novelty stays MPNet with the same-quantity rule (t_x 0.145, t_3 0.30). Two findings matter for B1. First, on opinion statements no score ranks already-stated items below new ones better than chance (opinion AUROC 0.42 to 0.49, on only 6 already-stated items). Second, the author labelled only 13% of usable opinion statements as already stated (6 of 47), against 81% new overall, so opinion sentences about local entities rarely restate the 24-month record in the author's judgment. On news follow-ups MPNet remains strong (0.815). Since B1 requires AUROC of at least 0.75 in each test arm, and the pre-release arm is 40% opinion and 40% general news, a B1 failure is now the more likely outcome. File: `novelty/verifier_eval_cornell.json`.
+
+<a id="novelty-depends-on-the-placebo-draw-dec-25"></a>
+
+#### Novelty depends on the placebo draw (Dec 25)
+
+**Source: `novelty_placebo_draw.py` on Cornell development data only.** Novelty subtracts the closest match in one random sample of sentences from another campus. The check redrew that sample 200 times for each statement. The first draw reproduces the saved features to 1e-6.
+
+| Cornell development items | Saved draw | 200 draws, median (5th to 95th percentile) | Exact average over all draws |
+|---|---:|---:|---:|
+| AUROC, 48 follow-ups | 0.815 | 0.758 (0.695 to 0.812) | 0.781 |
+| AUROC, all 117 usable items | 0.627 | 0.643 (0.589 to 0.690) | 0.663 |
+| AUROC, 47 opinion items | 0.492 | 0.577 (0.463 to 0.696) | 0.614 |
+| Balanced accuracy, follow-ups, cutoffs 0.145 and 0.30 | 0.829 | 0.699 (0.624 to 0.786) | 0.650 |
+
+The decision changes in at least 5% of draws for 30% of the first 100 items. Refitted with the exact average, the cutoffs are 0.11 and 0.30, with follow-up balanced accuracy 0.778 (measured on the items used to fit) and 96% of paraphrases rejected. All values rest on 18 already-stated items. The change was proposed and not made, because the author dropped the novelty measure on Dec 25.
 
 <a id="pre-release-simulations-and-rewrite-diagnostics"></a>
 <a id="grounding-list-stability-and-pre-release-curvature"></a>

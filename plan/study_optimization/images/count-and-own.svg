@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="With five retrieved passages the count of local names matches the human original while the share of the writer's own names falls to 73 percent">
+<rect width="760" height="420" fill="#ffffff"/>
+<text x="40" y="34" font-size="17" font-weight="bold" fill="#1b1f24">The count recovers. The writer's share does not.</text>
+<text x="40" y="56" font-size="13" fill="#4d555e">150 columns, three models. Both lines are shares of the human original. Bars are 95% intervals.</text>
+<line x1="90" x2="560" y1="330.0" y2="330.0" stroke="#e3e6e9" stroke-width="1"/><text x="80" y="334.0" font-size="12" text-anchor="end" fill="#4d555e">60%</text>
+<line x1="90" x2="560" y1="282.0" y2="282.0" stroke="#e3e6e9" stroke-width="1"/><text x="80" y="286.0" font-size="12" text-anchor="end" fill="#4d555e">70%</text>
+<line x1="90" x2="560" y1="234.0" y2="234.0" stroke="#e3e6e9" stroke-width="1"/><text x="80" y="238.0" font-size="12" text-anchor="end" fill="#4d555e">80%</text>
+<line x1="90" x2="560" y1="186.0" y2="186.0" stroke="#e3e6e9" stroke-width="1"/><text x="80" y="190.0" font-size="12" text-anchor="end" fill="#4d555e">90%</text>
+<line x1="90" x2="560" y1="138.0" y2="138.0" stroke="#6b737c" stroke-width="1"/><text x="80" y="142.0" font-size="12" text-anchor="end" fill="#4d555e">100%</text>
+<line x1="90" x2="560" y1="90.0" y2="90.0" stroke="#e3e6e9" stroke-width="1"/><text x="80" y="94.0" font-size="12" text-anchor="end" fill="#4d555e">110%</text>
+<text x="572" y="160.0" font-size="12" fill="#4d555e">100% is the human column</text>
+<polyline points="170,175.0 340,119.3 510,130.8" fill="none" stroke="#1f66c1" stroke-width="2"/>
+<line x1="170" x2="170" y1="196.1" y2="152.9" stroke="#1f66c1" stroke-width="2"/><circle cx="170" cy="175.0" r="5" fill="#1f66c1" stroke="#ffffff" stroke-width="2"/><text x="128" y="180.0" font-size="13" fill="#1b1f24">92%</text>
+<line x1="340" x2="340" y1="146.2" y2="86.6" stroke="#1f66c1" stroke-width="2"/><circle cx="340" cy="119.3" r="5" fill="#1f66c1" stroke="#ffffff" stroke-width="2"/><text x="350" y="110.3" font-size="13" fill="#1b1f24">104%</text>
+<line x1="510" x2="510" y1="163.4" y2="91.0" stroke="#1f66c1" stroke-width="2"/><circle cx="510" cy="130.8" r="5" fill="#1f66c1" stroke="#ffffff" stroke-width="2"/><text x="520" y="121.8" font-size="13" fill="#1b1f24">101%</text>
+<text x="572" y="128.8" font-size="13" font-weight="bold" fill="#1b1f24">Local names per word</text>
+<polyline points="170,232.6 340,236.9 510,266.6" fill="none" stroke="#b8500b" stroke-width="2"/>
+<line x1="170" x2="170" y1="250.3" y2="214.8" stroke="#b8500b" stroke-width="2"/><circle cx="170" cy="232.6" r="5" fill="#b8500b" stroke="#ffffff" stroke-width="2"/><text x="128" y="237.6" font-size="13" fill="#1b1f24">80%</text>
+<line x1="340" x2="340" y1="255.6" y2="219.6" stroke="#b8500b" stroke-width="2"/><circle cx="340" cy="236.9" r="5" fill="#b8500b" stroke="#ffffff" stroke-width="2"/><text x="350" y="253.9" font-size="13" fill="#1b1f24">79%</text>
+<line x1="510" x2="510" y1="286.8" y2="247.0" stroke="#b8500b" stroke-width="2"/><circle cx="510" cy="266.6" r="5" fill="#b8500b" stroke="#ffffff" stroke-width="2"/><text x="520" y="283.6" font-size="13" fill="#1b1f24">73%</text>
+<text x="572" y="270.6" font-size="13" font-weight="bold" fill="#1b1f24">Writer's own names kept</text>
+<text x="170" y="358" font-size="13" text-anchor="middle" fill="#1b1f24">Notes only</text><text x="170" y="375" font-size="13" text-anchor="middle" fill="#1b1f24"></text>
+<text x="340" y="358" font-size="13" text-anchor="middle" fill="#1b1f24">Notes and three</text><text x="340" y="375" font-size="13" text-anchor="middle" fill="#1b1f24">recent passages</text>
+<text x="510" y="358" font-size="13" text-anchor="middle" fill="#1b1f24">Notes and five</text><text x="510" y="375" font-size="13" text-anchor="middle" fill="#1b1f24">passages</text>
+<text x="40" y="404" font-size="12" fill="#4d555e">Exploratory. Saved drafts of 2016 to 2021 columns from Dartmouth, Penn and UT Austin.</text></svg>

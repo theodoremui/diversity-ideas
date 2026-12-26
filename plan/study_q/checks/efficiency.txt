@@ -1,0 +1,32 @@
+columns with at least 1, 2, 3 own names: {'cornell': ['54%', '28%', '18%'], 'dartmouth': ['42%', '28%', '24%'], 'upenn': ['72%', '46%', '36%'], 'utaustin': ['74%', '50%', '32%'], 'all': ['60%', '38%', '28%']}
+median seconds a draft: {'4b': 29.4, '8b': 38.0, 'gemma': 34.8}
+no screening: 200 saved columns, 2.0 names a column, C-A -7.8
+   100 new columns, 900 drafts,  8.5 h | standard error C-A 1.95, C-B 2.00 | difference detected 80% of the time 5.6 | chance to confirm no difference within 4 points 3%
+   120 new columns, 1080 drafts, 10.2 h | standard error C-A 1.78, C-B 1.82 | difference detected 80% of the time 5.1 | chance to confirm no difference within 4 points 19%
+   150 new columns, 1350 drafts, 12.8 h | standard error C-A 1.59, C-B 1.63 | difference detected 80% of the time 4.6 | chance to confirm no difference within 4 points 38%
+   200 new columns, 1800 drafts, 17.0 h | standard error C-A 1.37, C-B 1.40 | difference detected 80% of the time 3.9 | chance to confirm no difference within 4 points 63%
+   300 new columns, 2700 drafts, 25.6 h | standard error C-A 1.12, C-B 1.16 | difference detected 80% of the time 3.3 | chance to confirm no difference within 4 points 86%
+at least 1 name: 121 saved columns, 3.3 names a column, C-A -7.8
+   100 new columns, 900 drafts,  8.5 h | standard error C-A 1.51, C-B 1.53 | difference detected 80% of the time 4.3 | chance to confirm no difference within 4 points 48%
+   120 new columns, 1080 drafts, 10.2 h | standard error C-A 1.41, C-B 1.41 | difference detected 80% of the time 3.9 | chance to confirm no difference within 4 points 62%
+   150 new columns, 1350 drafts, 12.7 h | standard error C-A 1.25, C-B 1.26 | difference detected 80% of the time 3.5 | chance to confirm no difference within 4 points 77%
+   200 new columns, 1800 drafts, 17.0 h | standard error C-A 1.06, C-B 1.09 | difference detected 80% of the time 3.0 | chance to confirm no difference within 4 points 91%
+   300 new columns, 2700 drafts, 25.4 h | standard error C-A 0.89, C-B 0.90 | difference detected 80% of the time 2.5 | chance to confirm no difference within 4 points 99%
+at least 2 names: 76 saved columns, 4.6 names a column, C-A -8.0
+   100 new columns, 900 drafts,  8.2 h | standard error C-A 1.27, C-B 1.32 | difference detected 80% of the time 3.7 | chance to confirm no difference within 4 points 71%
+   120 new columns, 1080 drafts,  9.8 h | standard error C-A 1.16, C-B 1.18 | difference detected 80% of the time 3.3 | chance to confirm no difference within 4 points 85%
+   150 new columns, 1350 drafts, 12.3 h | standard error C-A 1.05, C-B 1.07 | difference detected 80% of the time 3.0 | chance to confirm no difference within 4 points 93%
+   200 new columns, 1800 drafts, 16.4 h | standard error C-A 0.90, C-B 0.92 | difference detected 80% of the time 2.6 | chance to confirm no difference within 4 points 98%
+   300 new columns, 2700 drafts, 24.6 h | standard error C-A 0.75, C-B 0.77 | difference detected 80% of the time 2.2 | chance to confirm no difference within 4 points 100%
+at least 3 names: 55 saved columns, 5.6 names a column, C-A -7.9
+   100 new columns, 900 drafts,  8.3 h | standard error C-A 1.20, C-B 1.21 | difference detected 80% of the time 3.4 | chance to confirm no difference within 4 points 82%
+   120 new columns, 1080 drafts, 10.0 h | standard error C-A 1.12, C-B 1.13 | difference detected 80% of the time 3.2 | chance to confirm no difference within 4 points 89%
+   150 new columns, 1350 drafts, 12.5 h | standard error C-A 1.00, C-B 0.98 | difference detected 80% of the time 2.7 | chance to confirm no difference within 4 points 97%
+   200 new columns, 1800 drafts, 16.6 h | standard error C-A 0.86, C-B 0.85 | difference detected 80% of the time 2.4 | chance to confirm no difference within 4 points 99%
+   300 new columns, 2700 drafts, 24.9 h | standard error C-A 0.70, C-B 0.70 | difference detected 80% of the time 2.0 | chance to confirm no difference within 4 points 100%
+at least 2 names, Cornell and UT Austin: 39 saved columns, 4.2 names a column, C-A -7.4
+   100 new columns, 900 drafts,  7.0 h | standard error C-A 1.13, C-B 1.29 | difference detected 80% of the time 3.6 | chance to confirm no difference within 4 points 75%
+   120 new columns, 1080 drafts,  8.3 h | standard error C-A 1.03, C-B 1.16 | difference detected 80% of the time 3.3 | chance to confirm no difference within 4 points 86%
+   150 new columns, 1350 drafts, 10.4 h | standard error C-A 0.91, C-B 1.06 | difference detected 80% of the time 3.0 | chance to confirm no difference within 4 points 93%
+   200 new columns, 1800 drafts, 13.9 h | standard error C-A 0.80, C-B 0.90 | difference detected 80% of the time 2.5 | chance to confirm no difference within 4 points 99%
+   300 new columns, 2700 drafts, 20.9 h | standard error C-A 0.65, C-B 0.73 | difference detected 80% of the time 2.0 | chance to confirm no difference within 4 points 100%

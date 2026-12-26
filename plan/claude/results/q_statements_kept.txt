@@ -1,0 +1,17 @@
+8b 900 notes 150 columns; stated in draft {'A': 0.518, 'B': 0.464, 'C': 0.461, 'mismatch': 0.006} 214 s
+   B-A -0.053 [-0.091 -0.012]
+   C-A -0.057 [-0.094 -0.017]
+   C-B -0.003 [-0.046  0.034]
+4b 900 notes 150 columns; stated in draft {'A': 0.363, 'B': 0.36, 'C': 0.371, 'mismatch': 0.003} 236 s
+   B-A -0.003 [-0.042  0.033]
+   C-A +0.008 [-0.03   0.047]
+   C-B +0.011 [-0.023  0.047]
+gemma 900 notes 150 columns; stated in draft {'A': 0.46, 'B': 0.449, 'C': 0.408, 'mismatch': 0.01} 238 s
+   B-A -0.011 [-0.053  0.03 ]
+   C-A -0.052 [-0.092 -0.011]
+   C-B -0.041 [-0.086  0.003]
+
+[exited with code 0]
+pooled over three models 150 columns {'A': 0.447, 'B': 0.424, 'C': 0.413}
+   B-A -0.023 [-0.044  0.001]
+   C-A -0.034 [-0.057 -0.012]

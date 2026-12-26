@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 440" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#1f2933">
+<rect width="760" height="440" fill="#ffffff"/>
+<text x="24" y="32" font-size="17" font-weight="bold">Every draft gets the same notes. Only the passages change.</text>
+<rect x="24" y="100" width="170" height="164" rx="8" fill="#f3f5f7" stroke="#9aa5b1"/>
+<text x="109" y="84" text-anchor="middle" font-weight="bold">Writer's notes</text>
+<rect x="44" y="116" width="130" height="58" rx="6" fill="#cfe3f7"/><text x="109" y="150" text-anchor="middle">Group 1</text>
+<rect x="44" y="190" width="130" height="58" rx="6" fill="#fbe0c4"/><text x="109" y="224" text-anchor="middle">Group 2</text>
+<rect x="44" y="284" width="130" height="48" rx="6" fill="#e4dcf3" stroke="#7b61a8" stroke-dasharray="5 4"/><text x="109" y="304" text-anchor="middle">Held-back facts</text><text x="109" y="322" text-anchor="middle" font-size="12">never given as notes</text>
+<text x="250" y="84" font-weight="bold">Passages restate</text><text x="450" y="84" font-weight="bold">Notes tested for survival</text>
+<rect x="250" y="100" width="170" height="48" rx="6" fill="#e4dcf3"/><text x="335" y="129" text-anchor="middle">Held-back facts</text>
+<rect x="450" y="100" width="88" height="48" rx="6" fill="#cfe3f7"/><text x="494" y="129" text-anchor="middle">Group 1</text><rect x="542" y="100" width="88" height="48" rx="6" fill="#fbe0c4"/><text x="586" y="129" text-anchor="middle">Group 2</text>
+<text x="646" y="129" font-size="12">Main control</text>
+<rect x="250" y="160" width="170" height="48" rx="6" fill="#cfe3f7"/><text x="335" y="189" text-anchor="middle">Group 1</text>
+<rect x="450" y="160" width="180" height="48" rx="6" fill="#fbe0c4"/><text x="540" y="189" text-anchor="middle">Group 2</text>
+<text x="646" y="189" font-size="12">Repeats notes</text>
+<rect x="250" y="220" width="170" height="48" rx="6" fill="#fbe0c4"/><text x="335" y="249" text-anchor="middle">Group 2</text>
+<rect x="450" y="220" width="180" height="48" rx="6" fill="#cfe3f7"/><text x="540" y="249" text-anchor="middle">Group 1</text>
+<text x="646" y="249" font-size="12">Repeats notes</text>
+<rect x="250" y="280" width="170" height="48" rx="6" fill="#e4e7eb"/><text x="335" y="309" text-anchor="middle">Another column</text>
+<rect x="450" y="280" width="88" height="48" rx="6" fill="#cfe3f7"/><text x="494" y="309" text-anchor="middle">Group 1</text><rect x="542" y="280" width="88" height="48" rx="6" fill="#fbe0c4"/><text x="586" y="309" text-anchor="middle">Group 2</text>
+<text x="646" y="309" font-size="12">Second control</text>
+<text x="24" y="374" font-weight="bold">Crowding out:</text><text x="24" y="396">notes that were not repeated survive less often in the middle two rows than in the top row,</text>
+<text x="24" y="418">although the notes, topic and passage length are the same.</text>
+</svg>

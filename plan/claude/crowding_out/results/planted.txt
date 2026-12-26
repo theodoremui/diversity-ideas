@@ -1,0 +1,2 @@
+statements deleted 10.3%; score falls 8.3 points; a deleted statement still scores 0.19
+statements a column by campus, quartiles: {'cornell': {0.25: 12.0, 0.5: 13.5, 0.75: 18.0}, 'dartmouth': {0.25: 11.25, 0.5: 14.0, 0.75: 16.0}, 'upenn': {0.25: 14.0, 0.5: 17.5, 0.75: 20.75}, 'utaustin': {0.25: 13.0, 0.5: 16.0, 0.75: 18.0}} | share of columns with 15 or more: 0.56, 18 or more: 0.29 | words a statement 23

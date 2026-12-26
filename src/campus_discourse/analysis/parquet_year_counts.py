@@ -5,7 +5,7 @@
 # newspaper in a specific subject area
 # 
 # Usage:
-#        > python src/archive/analysis/parquet_year_counts.py <school> <subject>
+#        > python src/campus_discourse/analysis/parquet_year_counts.py <school> <subject>
 #
 # where:
 #        school  = name of school such as "harvard"
