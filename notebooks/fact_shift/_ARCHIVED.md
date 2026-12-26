@@ -1,1 +1,1 @@
-**Archived.** Notebooks for proposal 03. Not part of the current ACL 2027 study. See the [study map](../../STUDY_MAP.md).
+**Archived.** This folder holds the [guides and teaching materials](experiment_1/README.md) for Proposal 03. The notebooks and implementation are available at commit `87fb871`. See the [study map](../../STUDY_MAP.md).
