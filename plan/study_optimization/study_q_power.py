@@ -1,6 +1,6 @@
 """Chance that study Q's tests pass, from saved UT Austin and Cornell drafts only. Totals only. CPU, under a minute.
 
-It simulates 75 columns from each campus by resampling the saved core columns (two or more own names). The older
+It simulates 75 or 150 columns from each campus (150 is the core in force) by resampling the saved core columns (two or more own names). The older
 arm with three record passages (B) stands in for D, whose drafts do not exist. Qwen3 8B has no Cornell drafts, so
 its Cornell columns are filled in two ways and both are reported:
   borrowed   8B results of randomly chosen UT Austin core columns, independent of the other two models
@@ -42,18 +42,18 @@ CO = np.stack([saved('cornell', m) if m != '8b' else np.full((14, len(Q.FIELDS))
 assert UT.shape[0] == 24 and CO.shape[0] == 14 and np.isfinite(UT).all() and np.isfinite(CO[:, [0, 2]]).all()
 
 
-def draw(r, how, sims, redraw):
-    """Sums over 75 + 75 simulated columns, (sims, model, field)."""
+def draw(r, how, sims, redraw, n_each):
+    """Sums over n_each + n_each simulated columns, (sims, model, field)."""
     def pick(n_saved, n):
         if not redraw:
             return r.integers(n_saved, size=(sims, n))
         base = r.integers(n_saved, size=(sims, n_saved))
         return np.take_along_axis(base, r.integers(n_saved, size=(sims, n)), 1)
-    u, c = pick(24, 75), pick(14, 75)
+    u, c = pick(24, n_each), pick(14, n_each)
     C = CO[c].copy()
     if how == 'borrowed':
-        C[:, :, 1] = UT[r.integers(24, size=(sims, 75)), 1] if not redraw else UT[np.take_along_axis(
-            u[:, :24], r.integers(24, size=(sims, 75)), 1), 1]
+        C[:, :, 1] = UT[r.integers(24, size=(sims, n_each)), 1] if not redraw else UT[np.take_along_axis(
+            u[:, :24], r.integers(24, size=(sims, n_each)), 1), 1]
     else:
         C[:, :, 1] = np.nanmean(CO[:, [0, 2]], 1)[c]
     return UT[u].sum(1) + C.sum(1)
@@ -68,13 +68,13 @@ def passes(s, sd, shift=1.0):
     return loss.mean(), held.mean(), (loss & held).mean()
 
 
-print(f'saved core columns: UT Austin {len(UT)}, Cornell {len(CO)}; simulated 75 + 75; {SIMS} simulations')
-for how in ('borrowed', 'copied'):
+print(f'saved core columns: UT Austin {len(UT)}, Cornell {len(CO)}; {SIMS} simulations')
+for n_each, how in [(75, 'borrowed'), (75, 'copied'), (150, 'borrowed'), (150, 'copied')]:
     r = np.random.default_rng(5)
-    s = draw(r, how, SIMS, False)
+    s = draw(r, how, SIMS, False, n_each)
     v = {k: x.mean(-1) for k, x in Q.statistics(s).items()}
     sd = {k: x.std() for k, x in v.items()}
-    print(f'\nQwen3 8B at Cornell {how}')
+    print(f'\n{2 * n_each} core columns, Qwen3 8B at Cornell {how}')
     print('  own C-A {:+.1f} (SE {:.2f}); count C/A {:.3f} (SE {:.3f}); own C-D SE {:.2f}, detects {:.1f} points'.format(
         v['own C-A'].mean(), sd['own C-A'], v['count C/A'].mean(), sd['count C/A'], sd['own C-D'], 2.8 * sd['own C-D']))
     say = lambda x: 'own names fall %.0f%%, count holds %.0f%%, both %.0f%%' % tuple(100 * np.array(x))  # noqa: E731
@@ -83,7 +83,7 @@ for how in ('borrowed', 'copied'):
     n = r.normal(size=200000)
     for true in (1.0, .98, .97, .95):
         print(f'  count part alone, if the true ratio is {true:.2f}: {100 * np.mean(true + n * sd["count C/A"] - 1.96 * sd["count C/A"] > .95):.0f}%')
-    w = draw(r, how, SIMS, True)
+    w = draw(r, how, SIMS, True, n_each)
     print('  allowing for so few saved columns:   ', say(passes(w, sd)), '| spread of count C/A %.3f' % Q.statistics(w)['count C/A'].mean(-1).std())
     cd, da = sd['own C-D'], sd['own D-A']
     for t in (0, -2, -3, -4):

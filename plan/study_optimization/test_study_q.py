@@ -66,6 +66,22 @@ def test_quotas_fill_the_total():
     assert sum(Q.quotas(75, range(6)).values()) == 75 and max(Q.quotas(75, range(6)).values()) == 13
 
 
+def test_core_is_filled_first_with_one_column_per_writer(monkeypatch):
+    rows = [dict(article_id=f'c{i}', year=2016 + i % 6, authors=[f'Writer Number{"abcdefghijkl"[i % 12]}'], title='A title',
+                 kept_paragraphs=['Maple Hall and the Chess Club.' if i % 2 else 'Nothing local.'], kept_words=500) for i in range(48)]
+    df = pd.DataFrame(rows)
+    monkeypatch.setattr(Q, 'N', {'core': 5, 'other': 9})
+    monkeypatch.setattr(Q, 'eligible', lambda d, used: d)
+    monkeypatch.setattr(Q.RC, 'build_notes', lambda ps, names: [[0, 0, len(ps[0]), 'name']])
+    five = [dict(article_id='p', text='No name here.', source='record', desk='news')]
+    monkeypatch.setattr(Q.RC, 'column_passages', lambda i, c, t: dict(record=five * 3, outside=five * 2))
+    monkeypatch.setattr(Q, 'unrelated', lambda *a: five * 5)
+    got, _ = Q.screen('cornell', df, set(), LISTED, {}, None, None)
+    writers = [df.set_index('article_id').authors[c['article_id']][0] for c in got]
+    assert len(set(writers)) == len(got) and [c['group'] for c in got[:5]] == ['core'] * 5
+    assert all((len(c['own']) >= 2) == (c['group'] == 'core') for c in got) and {c['group'] for c in got[5:]} == {'other'}
+
+
 # ------------------------------------------------------------------------------------- prompts and order
 
 def columns(n_core=10, n_other=2):

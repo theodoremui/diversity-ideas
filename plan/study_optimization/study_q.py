@@ -17,7 +17,7 @@ From the repository root, with P="uv run --frozen --group collapse-wild python p
                                       after `stop`, or when another project job takes the GPU
     $P stop                           finish the current draft and end; returns when the GPU is free
     $P status                         counts and speed only
-    $P score                          refused until all 1,350 core drafts exist
+    $P score                          refused until all 2,700 core drafts exist
 """
 import argparse
 import collections
@@ -49,13 +49,13 @@ HERE = Path(__file__).resolve().parent
 OUT = DERIVED.parent / 'study_q'
 COLUMNS, DRAFTS, STOP, GPU_LOCK = OUT / 'columns.jsonl', OUT / 'drafts.jsonl', OUT / 'STOP', OUT / 'gpu.lock'
 LOCK = HERE / 'study_q_lock.json'
-TAG = 'study-q-rules-2026-12'
+TAG = 'study-q-rules-2026-12-v2'
 LOCKED_FILES = ['study_q.py', 'study_q_rules.md', 'test_study_q.py']
 
 CAMPUSES = ['utaustin', 'cornell']
 MODELS = ['4b', '8b', 'gemma']
 ARMS = {'core': ['A', 'C', 'D'], 'other': ['A', 'C']}
-N = {'core': 75, 'other': 30}          # per campus
+N = {'core': 150, 'other': 30}         # per campus
 BLOCK = 5                              # core columns per campus in one block
 SEED = 20261226
 SOURCES = "These passages are from earlier articles in the paper. Use them where they are useful.\n\n{passages}\n\n"
@@ -179,16 +179,16 @@ def quotas(total, years):
 
 
 def screen(campus, df, used, listed, notes_names, index, names_of):
-    """Choose columns in a fixed random order, year by year, one per writer, until both groups are full. A year
-    that runs short passes its places to the others. Returns (chosen, counts)."""
+    """Choose columns in a fixed random order, year by year, one per writer. The core
+    is filled first, then the others from what is left. A year that runs short passes its places to the other years.
+    Returns (chosen, counts)."""
     rng = np.random.default_rng([SEED, CAMPUSES.index(campus)])
     years = list(range(RC.YEARS[0], RC.YEARS[1] + 1))
     pool = eligible(df, used).sort_values('article_id').set_index('article_id', drop=False)
     order = {y: list(rng.permutation(pool[pool.year == y].index.to_numpy())) for y in years}
-    left = {g: quotas(N[g], years) for g in N}
     chosen, writers, seen = [], set(), collections.Counter()
 
-    def consider(aid, year):
+    def consider(aid, year, wanted, left):
         col = pool.loc[aid]
         w = writer_key(col.authors[0]) or col.authors[0].lower()
         if w in writers:
@@ -198,13 +198,13 @@ def screen(campus, df, used, listed, notes_names, index, names_of):
         p = RC.column_passages(index, col, title)
         related = p['record'] + p['outside']
         if len(related) < RC.DRAFT_RECORD_PARAGRAPHS + RC.DRAFT_OUTSIDE_PARAGRAPHS or not spans:
-            seen['fewer than five related passages'] += 1
+            seen['fewer than five related passages'] += wanted == 'core'
             return
         related = [dict(x, names=sorted(names_in(x['text'], listed))) for x in related]
         own = own_names(notes, title, [x['text'] for x in related], listed)
         group = 'core' if len(own) >= 2 else 'other'
-        seen[f'screened {group}'] += 1
-        if left[group][year] <= 0:
+        seen[f'screened {group}'] += wanted == 'core'
+        if group != wanted:
             return
         other = None
         if group == 'core':
@@ -213,19 +213,19 @@ def screen(campus, df, used, listed, notes_names, index, names_of):
             if other is None:
                 seen['core without matched unrelated passages'] += 1
                 return
-        left[group][year] -= 1
+        left[year] -= 1
         writers.add(w)
         chosen.append(dict(article_id=aid, campus=campus, group=group, year=int(year), rank=len(chosen), title=title,
                            words=int(col.kept_words), spans=spans, notes=notes, own=own, C=related, D=other))
 
-    for _ in range(2):
-        for y in years:
-            while order[y] and any(left[g][y] > 0 for g in N):
-                consider(order[y].pop(0), y)
-        for g in N:                                             # hand unfilled places to years with columns left
-            short = sum(left[g].values())
-            open_years = [y for y in years if order[y]]
-            left[g] = dict.fromkeys(years, 0) | (quotas(short, open_years) if open_years else {})
+    for g in N:
+        left, todo = quotas(N[g], years), {y: list(order[y]) for y in years}
+        for _ in range(3):
+            for y in years:
+                while todo[y] and left[y] > 0:
+                    consider(todo[y].pop(0), y, g, left)
+            open_years = [y for y in years if todo[y]]          # hand unfilled places to years with columns left
+            left = dict.fromkeys(years, 0) | (quotas(sum(left.values()), open_years) if open_years else {})
     return chosen, dict(seen, pool=len(pool), writers=len(writers))
 
 
