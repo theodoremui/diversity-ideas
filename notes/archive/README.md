@@ -19,4 +19,4 @@ Other material:
 - [reviews/](retired_ideas/reviews/): the adversarial review, improvement roadmap, review record and the November 27, 2026 quality assessment.
 - [exploration/](retired_ideas/exploration/): revised routes and general NLP extensions.
 - [retired_plan_prompts/](retired_plan_prompts/): prompts from the early planning of proposal 03, now retired.
-- `conditional_arguments_uncommitted_tests.patch`: proposal 03 test edits saved on December 18, 2026. They are now applied in [tests/fact_shift](../../tests/fact_shift/), and the code is in [src/fact_shift](../../src/fact_shift/).
+- `conditional_arguments_uncommitted_tests.patch`: Proposal 03 test edits saved on December 18, 2026. The retired implementation and notebooks are available at commit `87fb871`.

@@ -1,5 +1,7 @@
 # Run Experiment 1 on Stanford HAIC
 
+> **Archived guide.** The notebooks and launch scripts below are available at commit `87fb871`.
+
 The eight-event pilot runs notebooks **01–06**. Slurm saves the executed notebooks and data on HAIC scratch. You can disconnect after submitting a job.
 
 ## 1. Upload once from your Mac
@@ -56,7 +58,7 @@ SUBMIT=./scripts/experiment_1/submit.sh
 | Download the models once | `"$SUBMIT" fetch` |
 | 01 · Screen articles | `"$SUBMIT" 01 --time=2-12:00:00` |
 
-**01 pauses for source review.** If Slurm reports `FAILED` with exit code `3:0` and `$E1_LOGS/e1-01-JOB_ID.log` says `REVIEW PENDING`, complete the publication decisions in [01’s source review instructions](01_sample_events.ipynb). Keep the IDs and passages intact. Save the completed CSV at `$E1_PUBLICATIONS`.
+**01 pauses for source review.** If Slurm reports `FAILED` with exit code `3:0` and `$E1_LOGS/e1-01-JOB_ID.log` says `REVIEW PENDING`, complete the publication decisions in 01’s source review instructions (`01_sample_events.ipynb`). Keep the IDs and passages intact. Save the completed CSV at `$E1_PUBLICATIONS`.
 
 ```bash
 cp -n "$E1_RUN_DIR/review_queue.csv" "$E1_PUBLICATIONS"

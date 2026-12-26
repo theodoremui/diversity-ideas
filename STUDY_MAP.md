@@ -53,8 +53,8 @@ Finished. Keep these, because Q's plan and scripts refer to them.
 | Folder or file | What it was |
 |---|---|
 | [src/campus_discourse](src/campus_discourse/), [notebooks/campus_discourse](notebooks/campus_discourse/), [notes/archive](notes/archive/) | The 2023 and 2024 work, and proposals 01 to 07 |
-| [src/fact_shift](src/fact_shift/), [notebooks/fact_shift](notebooks/fact_shift/), [scripts/experiment_1](scripts/experiment_1/), [tests/fact_shift](tests/fact_shift/) | Code for proposal 03 |
-| `scripts/proposal03_computational_power.py`, `scripts/generate_cynicism_prevalence_graph.py` | One-off scripts for proposal 03 and the cynicism study |
+| [Proposal 03 writeups](notes/archive/retired_ideas/03_conditional_arguments/) and [experiment guides](notebooks/fact_shift/experiment_1/README.md) | The retired experiment's design and teaching materials. Its code and notebooks are in Git history. |
+| `scripts/generate_cynicism_prevalence_graph.py` | One-off script for the cynicism study |
 | [src/util](src/util/), [config](config/) | Helpers and settings for the 2023 scrapers |
 | [docs/plans](docs/plans/) | An earlier embedding proposal |
 | [publications/2024](publications/2024/) | The 2024 paper |
@@ -65,12 +65,8 @@ These moves would make the folders match this map. Do them in one commit, fix th
 
 | Move | To |
 |---|---|
-| `src/fact_shift`, `src/util` | `src/campus_discourse/` |
-| `notebooks/fact_shift` | `notebooks/campus_discourse/` |
-| `scripts/experiment_1` and the two one-off scripts | `scripts/archive/` |
-| `tests/fact_shift` | `tests/archive/` |
+| `src/util` | `src/campus_discourse/` |
+| `scripts/generate_cynicism_prevalence_graph.py` | `scripts/archive/` |
 | `config` | `src/campus_discourse/config/` |
 | `docs/plans` | `notes/archive/` |
 | Parked ideas in `plan/` | `plan/parked/` |
-
-The archived `fact_shift` code imports itself by its current path, so those imports need changing in the same commit.

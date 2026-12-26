@@ -14,7 +14,7 @@ This repo supports an ACL 2027 paper led by **Study Q**: does adding related new
 - The novelty benchmark, second freeze, held-out field run, crowding-out pilot and further crawls were dropped. The earlier plan and its evidence remain as records. The current work plan lists Q's secondary evidence and remaining tasks.
 
 Everything else is archived and out of date. Don't build on it, run it or update it unless asked. That includes:
-- `src/fact_shift/`, `notebooks/fact_shift/`, `scripts/experiment_1/` and `tests/fact_shift/`
+- The [Proposal 03 guides](notebooks/fact_shift/experiment_1/README.md). The retired implementation is in Git history.
 - `src/campus_discourse/`, `notebooks/campus_discourse/` and `notes/archive/`
 - proposal 08 and the top-level `config/*.yaml`
 
@@ -28,7 +28,7 @@ The opinion archive collector (`src/ingest/opinions/`) is not a study. It is the
 | Current status and every task to the deadline | `notes/ideas/09_collapse_wild/09_analysis_tasks.md` |
 | User's task specs (binding) | `notes/instr/` (for example `02_cornell_analysis.md` for the notebook, `00_git_pr.md` for branches and PRs) |
 | Development notebook | `notebooks/retrieval_effects/01_cornell_development.ipynb` |
-| Shared code | `src/retrieval_effects/`: `settings.py`, `corpus.py`, `cleaning.py`, `coverage.py`, `grounding.py`, `designs.py`, `writers.py`, `reading_rule.py`, `pipeline.py` |
+| Shared code | `src/retrieval_effects/`: `study_settings.py`, `archive_corpus.py`, `article_cleaning.py`, `archive_coverage.py`, `local_grounding.py`, `field_study_designs.py`, `writer_cohorts.py`, `claim_decisions.py`, `campus_pipeline.py` |
 | Task scripts | `scripts/09_collapse_wild/` |
 | Tests | `tests/collapse_wild/` |
 | Scoring rubric for plans | `notes/ideas/reviews/review_rubric.md` |
@@ -66,7 +66,7 @@ The long jobs (`rewrite_columns.py`, `extract_entities.py`) append results after
 
 ## Data
 
-- **Input.** `src/retrieval_effects/corpus.py` reads the validated archive snapshots through their `current` links:
+- **Input.** `src/retrieval_effects/archive_corpus.py` reads the validated archive snapshots through their `current` links:
   - opinion: `data/corpus/opinions_2010_2026/current` (snapshot `b0fdb7a4`, validated Dec 19)
   - news: `data/corpus/news_2010_2026/current` (snapshot `c5823806`, validated Dec 21)
 - **Snapshot contents.** Article text is in `articles/<school>/<year>.parquet`. Filter on `extraction_status` and check `review_flags` before analysis.
@@ -79,7 +79,7 @@ The long jobs (`rewrite_columns.py`, `extract_entities.py`) append results after
 
 The field-study campus decisions below are historical; Q's sample is fixed in its tagged rules. Do not resume the dropped field work.
 
-`src/retrieval_effects/settings.py` is the source of truth.
+`src/retrieval_effects/study_settings.py` is the source of truth.
 - `DEVELOPMENT_CAMPUS = 'cornell'`
 - `PAPER_CAMPUSES = cornell, dartmouth, upenn, utaustin` (Cornell for development, the other three held out)
 
@@ -94,7 +94,7 @@ The field-study campus decisions below are historical; Q's sample is fixed in it
 
 ## Code conventions
 
-The `src/collapse_wild` symlink preserves the import paths and file paths used by the frozen code.
+The legacy package `src/collapse_wild/` keeps the module paths used by Study Q and the first-freeze manifest. Its module symlinks point to the descriptive filenames in `src/retrieval_effects/`.
 
 **Settings are copied by hand.** The notebook has its own `SETTINGS` cell and does not import `settings.py`. Some scripts hard-code constants too, for example `HELD_OUT`, `LABELS` and `FIRST_YEAR` in `extract_entities.py`. If you change a value, update every copy together.
 

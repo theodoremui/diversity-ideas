@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Embedding agents: start here</title>
+<style><!--include:style.css-->
+main{max-width:1000px}.path{list-style:none;padding:0;margin:0}.path li{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr) 110px;gap:6px 26px;padding:20px 0;border-top:1px solid var(--line);margin:0}.path li:last-child{border-bottom:1px solid var(--line)}.path a{font-size:20px;font-weight:620}.path p{margin:0}.path span{color:var(--dim);font-size:15px;text-align:right}
+@media(max-width:700px){.path li{grid-template-columns:minmax(0,1fr)}.path span{text-align:left}}
+</style></head><body>
+<nav class="bar"><b><a href="index.html" aria-current="page">Embedding agents</a></b><a href="tutorial.html">Tutorial</a><a href="guide.html">Interactive guide</a><a href="slides_problem.html">Slides: the problem</a><a href="slides_experiment.html">Slides: the experiment</a></nav>
+<main>
+<h1>Can a second agent catch a misattributed argument before it bends a trend?</h1>
+<p class="lead">Student columns with nearby embeddings can endorse opposite policies, and columns on the same side can argue from different reasons. These materials teach a proposed study that asks whether agents can tell the difference, using one invented campus vote on a transit fee from start to finish.</p>
+<section id="map" style="padding-top:26px"><h2>Study map</h2><!--fig:study_map--></section>
+<section id="path" style="padding-top:44px"><h2>Take it in this order</h2>
+<ol class="path">
+<li><a href="slides_problem.html">1. The problem</a><p>Ten slides on what embedding distance measures, how a quoted objection becomes a false claim about a writer, and what the study can and cannot settle. Press N for notes.</p><span>10 slides</span></li>
+<li><a href="tutorial.html">2. The tutorial</a><p>The whole study with worked calculations, twelve figures and prediction exercises. Sections 1 to 8 build the measurement, 9 to 14 the experiments, 15 to 20 the interpretation.</p><span>21 sections</span></li>
+<li><a href="guide.html">3. The interactive guide</a><p>Turn the vectors, swap the evidence and the reader, and move the issue mix, quotation rate and abstentions while the counts stay in view. Open it beside sections 4, 7, 13 and 14.</p><span>4 labs</span></li>
+<li><a href="transit_fee_study.py">4. The runnable example</a><p>One Python file with no dependencies. It prints each step from vectors to the simulated results table. The reference output is in <a href="expected_output.txt" style="font-size:inherit;font-weight:400">expected_output.txt</a>.</p><span>12 steps</span></li>
+<li><a href="slides_experiment.html">5. The experiment</a><p>Fifteen slides that put the design, controls and decision rules together. A good test of what you have learned.</p><span>15 slides</span></li></ol></section>
+<section id="run" style="padding-top:44px"><h2>Run the example</h2>
+<p>From the repository root, with Python 3.9 or later:</p>
+<pre>python3 plan/idea_space_agents/tutorials/transit_fee_study.py            # all twelve steps
+python3 plan/idea_space_agents/tutorials/transit_fee_study.py 3 4        # the evidence records and what one error does
+python3 plan/idea_space_agents/tutorials/transit_fee_study.py --check    # prints: OK: output matches expected_output.txt</pre>
+<p>Agent answers in the script are written by hand, so it shows how records are passed on and scored. It gives no evidence about any model. <a href="tutorial.html#real">Section 20</a> explains how a local model replaces them and what the real study needs first.</p></section>
+<section id="status" style="padding-top:44px"><h2>What kind of number am I looking at?</h2>
+<div class="scroll"><table><tr><th>Tag</th><th>Meaning</th><th>Where you meet it</th></tr>
+<tr><td><span class="tag measured">● Measured</span></td><td>Published ICHMS 2026 aggregates, or a result from a cited paper</td><td>Annual distances for Stanford and Brown, Harvard block means, FEVER accuracy</td></tr>
+<tr><td><span class="tag proposed">◇ Proposed</span></td><td>A design or threshold in the plan. The experiment has not been run</td><td>The seven workflows, 24 and 112 claims, 84 campus pairs, the ±.05 band, device-hours</td></tr>
+<tr><td><span class="tag invented">▲ Invented</span></td><td>Made up for teaching, or scripted</td><td>Columns A to F, all vectors, every agent answer, the results table</td></tr></table></div></section>
+</main></body></html>

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Embedding agents: start here</title>
+<style>:root{color-scheme:dark;--bg:#000;--ink:#f3f3f1;--dim:#b4b8bf;--line:#3a3d44;--panel:#0e1013;--blue:#63bdff;--orange:#ffb14a;--green:#74e6a5;--pink:#ff8fc0;--yellow:#f3e36b}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:70px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.62 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+a{color:var(--blue);text-underline-offset:3px}a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--yellow);outline-offset:3px}
+h1{font-size:clamp(34px,5vw,54px);line-height:1.06;letter-spacing:-.02em;margin:0 0 .5em;font-weight:680;text-wrap:balance}
+h2{font-size:clamp(25px,3vw,33px);line-height:1.15;letter-spacing:-.012em;margin:0 0 .6em;font-weight:650;text-wrap:balance}
+h3{font-size:20px;line-height:1.3;margin:2em 0 .5em;font-weight:620}
+p{margin:0 0 1.05em}ul,ol{padding-left:1.3em;margin:0 0 1.1em}li{margin:.35em 0}
+code,pre{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:.88em}code{overflow-wrap:anywhere}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5}
+math{font-family:"STIX Two Math","Latin Modern Math","Cambria Math",math;font-size:1.08em}
+.eq{overflow-x:auto;overflow-y:hidden;padding:.3em 0 .6em;margin:.2em 0 1em}.eq math{font-size:1.16em}
+.bar{position:sticky;top:0;z-index:5;background:#000;border-bottom:1px solid var(--line);display:flex;gap:4px 20px;align-items:center;padding:12px max(4vw,16px);font-size:15px;overflow-x:auto;white-space:nowrap}
+.bar a{color:var(--dim);text-decoration:none;flex:none}.bar a:hover,.bar a[aria-current]{color:var(--ink)}.bar b{flex:none;font-weight:620}
+main{max-width:860px;margin:0 auto;padding:44px max(4vw,16px) 90px}
+section{padding-top:58px}section:first-of-type{padding-top:20px}
+.lead{font-size:20px;line-height:1.5;color:#dcdde0}
+.dim{color:var(--dim)}
+.figwrap{overflow-x:auto;margin:0}.figwrap svg{width:100%;height:auto;display:block;font-family:inherit}
+figure{margin:1.6em 0 1.8em}figcaption{color:var(--dim);font-size:15px;line-height:1.5;margin-top:10px}
+.scroll{overflow-x:auto;margin:1.1em 0 1.5em}table{border-collapse:collapse;width:100%;font-size:15.5px;line-height:1.45;font-variant-numeric:tabular-nums}
+th,td{text-align:left;vertical-align:top;padding:9px 14px 9px 0;border-bottom:1px solid var(--line)}th{font-weight:600;color:var(--dim)}td.n,th.n{text-align:right;white-space:nowrap}
+.tag{display:inline-block;font-size:13.5px;line-height:1.3;border:1px solid;border-radius:20px;padding:2px 10px 2px 8px;white-space:nowrap;font-weight:560}
+.measured{color:var(--blue)}.proposed{color:var(--green)}.invented{color:var(--orange)}
+details{border:1px solid var(--line);border-radius:8px;margin:1.4em 0;background:var(--panel)}summary{cursor:pointer;padding:14px 16px;font-weight:560}summary::marker{color:var(--yellow)}details>div{padding:0 16px 6px}details p{margin-bottom:.9em}
+.run{font-size:15px;color:var(--dim)}
+.a{color:var(--blue)}.o{color:var(--orange)}.g{color:var(--green)}
+button,select{font:inherit;font-size:16px;color:var(--ink);background:#15181d;border:1px solid #555a63;border-radius:7px;min-height:44px;padding:8px 14px}button{cursor:pointer}button:hover{border-color:var(--ink)}button[aria-pressed=true],button[aria-selected=true]{background:var(--ink);color:#000;border-color:var(--ink)}
+input[type=range]{width:100%;height:30px;accent-color:var(--yellow);margin:0}
+@media(max-width:600px){body{font-size:16px}table{font-size:14px}th,td{padding-right:10px}main{padding-top:28px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+main{max-width:1000px}.path{list-style:none;padding:0;margin:0}.path li{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr) 110px;gap:6px 26px;padding:20px 0;border-top:1px solid var(--line);margin:0}.path li:last-child{border-bottom:1px solid var(--line)}.path a{font-size:20px;font-weight:620}.path p{margin:0}.path span{color:var(--dim);font-size:15px;text-align:right}
+@media(max-width:700px){.path li{grid-template-columns:minmax(0,1fr)}.path span{text-align:left}}
+</style></head><body>
+<nav class="bar"><b><a href="index.html" aria-current="page">Embedding agents</a></b><a href="tutorial.html">Tutorial</a><a href="guide.html">Interactive guide</a><a href="slides_problem.html">Slides: the problem</a><a href="slides_experiment.html">Slides: the experiment</a></nav>
+<main>
+<h1>Can a second agent catch a misattributed argument before it bends a trend?</h1>
+<p class="lead">Student columns with nearby embeddings can endorse opposite policies, and columns on the same side can argue from different reasons. These materials teach a proposed study that asks whether agents can tell the difference, using one invented campus vote on a transit fee from start to finish.</p>
+<section id="map" style="padding-top:26px"><h2>Study map</h2><div class="figwrap" tabindex="0"><svg viewBox="0 0 900 290" role="img" aria-label="Study map from passage to column to pair, branching into the public benchmark and the campus analysis" style="min-width:680px"><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#b4b8bf"/></marker></defs><text x="10.0" y="40.0" font-size="16" fill="#f3f3f1" text-anchor="start" font-weight="600">One observation, followed upward</text><text x="10.0" y="62.0" font-size="14" fill="#b4b8bf" text-anchor="start" font-weight="400">Each arrow changes the unit being counted.</text><rect x="10" y="96" width="150" height="92" rx="8" fill="#0e1013" stroke="#63bdff" stroke-width="1.5" /><text x="24.0" y="122.0" font-size="16" fill="#f3f3f1" text-anchor="start" font-weight="600">Passage</text><text x="24.0" y="146.0" font-size="14" fill="#f3e36b" text-anchor="start" font-weight="400">A¶2, A¶6</text><text x="24.0" y="170.0" font-size="14" fill="#b4b8bf" text-anchor="start" font-weight="400">who says what</text><line x1="160.0" y1="142.0" x2="186.0" y2="142.0" stroke="#b4b8bf" stroke-width="1.6"  marker-end="url(#arr)"/><rect x="188" y="96" width="150" height="92" rx="8" fill="#0e1013" stroke="#63bdff" stroke-width="1.5" /><text x="202.0" y="122.0" font-size="16" fill="#f3f3f1" text-anchor="start" font-weight="600">Column</text><text x="202.0" y="146.0" font-size="14" fill="#f3e36b" text-anchor="start" font-weight="400">A</text><text x="202.0" y="170.0" font-size="14" fill="#b4b8bf" text-anchor="start" font-weight="400">answer and reason</text><line x1="338.0" y1="142.0" x2="364.0" y2="142.0" stroke="#b4b8bf" stroke-width="1.6"  marker-end="url(#arr)"/><rect x="366" y="96" width="150" height="92" rx="8" fill="#0e1013" stroke="#63bdff" stroke-width="1.5" /><text x="380.0" y="122.0" font-size="16" fill="#f3f3f1" text-anchor="start" font-weight="600">Column pair</text><text x="380.0" y="146.0" font-size="14" fill="#f3e36b" text-anchor="start" font-weight="400">A and B</text><text x="380.0" y="170.0" font-size="14" fill="#b4b8bf" text-anchor="start" font-weight="400">same or different</text><line x1="516.0" y1="142.0" x2="549.0" y2="72.0" stroke="#b4b8bf" stroke-width="1.6"  marker-end="url(#arr)"/><line x1="516.0" y1="142.0" x2="549.0" y2="218.0" stroke="#b4b8bf" stroke-width="1.6"  marker-end="url(#arr)"/><rect x="552" y="10" width="338" height="122" rx="8" fill="#0e1013" stroke="#74e6a5" stroke-width="1.5" /><text x="568.0" y="34.0" font-size="16" fill="#74e6a5" text-anchor="start" font-weight="600">Public benchmark</text><text x="568.0" y="57.0" font-size="14" fill="#f3f3f1" text-anchor="start" font-weight="400">Unit: claim family (24, then 112 more)</text><text x="568.0" y="76.0" font-size="14" fill="#f3f3f1" text-anchor="start" font-weight="400">Evidence: existing human labels, and</text><text x="568.0" y="95.0" font-size="14" fill="#f3f3f1" text-anchor="start" font-weight="400">speakers that a program assigned</text><text x="568.0" y="114.0" font-size="14" fill="#f3f3f1" text-anchor="start" font-weight="400">Stops at: these templates and claims</text><rect x="552" y="158" width="338" height="122" rx="8" fill="#0e1013" stroke="#ffb14a" stroke-width="1.5" stroke-dasharray="7 4"/><text x="568.0" y="182.0" font-size="16" fill="#ffb14a" text-anchor="start" font-weight="600">Campus analysis</text><text x="568.0" y="205.0" font-size="14" fill="#f3f3f1" text-anchor="start" font-weight="400">Unit: year, then a five-year period</text><text x="568.0" y="224.0" font-size="14" fill="#f3f3f1" text-anchor="start" font-weight="400">Evidence: agent output, archived text,</text><text x="568.0" y="243.0" font-size="14" fill="#f3f3f1" text-anchor="start" font-weight="400">and inserts with a known outside author</text><text x="568.0" y="262.0" font-size="14" fill="#f3f3f1" text-anchor="start" font-weight="400">Stops at: what a procedure reports</text><text x="10.0" y="222.0" font-size="14" fill="#b4b8bf" text-anchor="start" font-weight="400">The branches never merge into one number.</text><text x="10.0" y="243.0" font-size="14" fill="#b4b8bf" text-anchor="start" font-weight="400">Benchmark error rates cannot correct campus trends</text><text x="10.0" y="264.0" font-size="14" fill="#b4b8bf" text-anchor="start" font-weight="400">without assuming that errors transfer.</text></svg></div></section>
+<section id="path" style="padding-top:44px"><h2>Take it in this order</h2>
+<ol class="path">
+<li><a href="slides_problem.html">1. The problem</a><p>Ten slides on what embedding distance measures, how a quoted objection becomes a false claim about a writer, and what the study can and cannot settle. Press N for notes.</p><span>10 slides</span></li>
+<li><a href="tutorial.html">2. The tutorial</a><p>The whole study with worked calculations, twelve figures and prediction exercises. Sections 1 to 8 build the measurement, 9 to 14 the experiments, 15 to 20 the interpretation.</p><span>21 sections</span></li>
+<li><a href="guide.html">3. The interactive guide</a><p>Turn the vectors, swap the evidence and the reader, and move the issue mix, quotation rate and abstentions while the counts stay in view. Open it beside sections 4, 7, 13 and 14.</p><span>4 labs</span></li>
+<li><a href="transit_fee_study.py">4. The runnable example</a><p>One Python file with no dependencies. It prints each step from vectors to the simulated results table. The reference output is in <a href="expected_output.txt" style="font-size:inherit;font-weight:400">expected_output.txt</a>.</p><span>12 steps</span></li>
+<li><a href="slides_experiment.html">5. The experiment</a><p>Fifteen slides that put the design, controls and decision rules together. A good test of what you have learned.</p><span>15 slides</span></li></ol></section>
+<section id="run" style="padding-top:44px"><h2>Run the example</h2>
+<p>From the repository root, with Python 3.9 or later:</p>
+<pre>python3 plan/idea_space_agents/tutorials/transit_fee_study.py            # all twelve steps
+python3 plan/idea_space_agents/tutorials/transit_fee_study.py 3 4        # the evidence records and what one error does
+python3 plan/idea_space_agents/tutorials/transit_fee_study.py --check    # prints: OK: output matches expected_output.txt</pre>
+<p>Agent answers in the script are written by hand, so it shows how records are passed on and scored. It gives no evidence about any model. <a href="tutorial.html#real">Section 20</a> explains how a local model replaces them and what the real study needs first.</p></section>
+<section id="status" style="padding-top:44px"><h2>What kind of number am I looking at?</h2>
+<div class="scroll"><table><tr><th>Tag</th><th>Meaning</th><th>Where you meet it</th></tr>
+<tr><td><span class="tag measured">● Measured</span></td><td>Published ICHMS 2026 aggregates, or a result from a cited paper</td><td>Annual distances for Stanford and Brown, Harvard block means, FEVER accuracy</td></tr>
+<tr><td><span class="tag proposed">◇ Proposed</span></td><td>A design or threshold in the plan. The experiment has not been run</td><td>The seven workflows, 24 and 112 claims, 84 campus pairs, the ±.05 band, device-hours</td></tr>
+<tr><td><span class="tag invented">▲ Invented</span></td><td>Made up for teaching, or scripted</td><td>Columns A to F, all vectors, every agent answer, the results table</td></tr></table></div></section>
+</main></body></html>

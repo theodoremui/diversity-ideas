@@ -1,0 +1,161 @@
+=== Step 1. Geometry: from vectors to a mean pairwise distance
+Invented article vectors and their lengths
+  A  (2, 2, 1)    length 3   unit (0.667, 0.667, 0.333)
+  B  (6, 3, -2)   length 7   unit (0.857, 0.429, -0.286)
+  C  (8, 1, 4)    length 9   unit (0.889, 0.111, 0.444)
+  D  (1, 2, 2)    length 3   unit (0.333, 0.667, 0.667)
+  E  (4, 8, -1)   length 9   unit (0.444, 0.889, -0.111)
+  F  (-2, 2, 1)   length 3   unit (-0.667, 0.667, 0.333)
+Cosine distance d = 1 - cos, columns A to D
+  AD  0.111
+  AC  0.185
+  AB  0.238
+  BC  0.317
+  CD  0.333
+  BD  0.619
+Mean over the 6 unordered pairs of A, B, C, D: 0.301
+Ranking pairs by distance, chance that an opposite pair is farther than a same-answer pair (AUROC): 0.667
+The same columns with three more coordinates, then projected back to three
+  six dimensions    A-B 0.119   A-D 0.556   nearer to A of these two: B
+  three dimensions  A-B 0.238   A-D 0.111   nearer to A of these two: D
+
+=== Step 2. Retrieval: what each packet contains
+Column A, question: Should every student pay the transit fee?
+  ¶   lexical rank   cosine (invented)   cosine rank   1/lex + 1/cos
+  1        1             0.82              1            2.000
+  2        3             0.74              3            0.667
+  3        5             0.61              4            0.450
+  4        2             0.79              2            1.000
+  5        7             0.35              8            0.268
+  6        6             0.52              7            0.310
+  7        8             0.22              9            0.236
+  8        4             0.55              6            0.417
+  9        9             0.58              5            0.311
+A: first read ¶[1, 2, 4, 9]  fixed expansion adds ¶[3, 8]  targeted lookup adds ¶[6, 7]
+    search after ¶2 for "walkers": ¶6
+    neighbouring paragraphs fill the remaining slots: ¶7
+A-early: first read ¶[1, 4, 6, 9]  fixed expansion adds ¶[3, 7]  targeted lookup adds ¶[2, 3]
+    search after ¶6 for "walkers": no result
+    search before ¶6 for "I would vote": ¶2
+    neighbouring paragraphs fill the remaining slots: ¶3
+A-missing: first read ¶[1, 2, 4, 9]  fixed expansion adds ¶[3, 8]  targeted lookup adds ¶[3, 5]
+    search after ¶2 for "walkers": no result
+    search before ¶2 for "I would vote": no result
+    neighbouring paragraphs fill the remaining slots: ¶3, ¶5
+
+=== Step 3. Evidence records: one pair (A, B) through seven workflows [scripted answers]
+Provisional record after the first read (all versions): {"stance": "-", "reason": "walkers", "speaker": "not established", "adoption span": null, "status": "provisional"}
+Column B is read the same way by every arm: supports the fee, reason congestion, adoption span B¶3.
+A: correct outcome for the pair is "same answer, different reasons"
+  S0    saw ¶[1, 2, 3, 4, 8, 9]           A: -          walkers   pair: opposite answers                not correct
+  T0    saw ¶[1, 2, 3, 4, 8, 9]           A: unresolved None      pair: unresolved                      not correct
+  V0    saw ¶[1, 2, 3, 4, 8, 9]           A: -          walkers   pair: opposite answers                not correct
+  S1    saw ¶[1, 2, 4, 6, 7, 9]           A: +          access    pair: same answer, different reasons  correct
+  T1    saw ¶[1, 2, 4, 6, 7, 9]           A: +          access    pair: same answer, different reasons  correct
+  V1    saw ¶[1, 2, 4, 6, 7, 9]           A: +          access    pair: same answer, different reasons  correct
+  Full  saw ¶[1, 2, 3, 4, 5, 6, 7, 8, 9]  A: +          access    pair: same answer, different reasons  correct
+  rule  explicit adoption sentence: ('+', '¶6')
+A-early: correct outcome for the pair is "same answer, different reasons"
+  S0    saw ¶[1, 3, 4, 6, 7, 9]           A: -          walkers   pair: opposite answers                not correct
+  T0    saw ¶[1, 3, 4, 6, 7, 9]           A: unresolved None      pair: unresolved                      not correct
+  V0    saw ¶[1, 3, 4, 6, 7, 9]           A: -          walkers   pair: opposite answers                not correct
+  S1    saw ¶[1, 2, 3, 4, 6, 9]           A: -          walkers   pair: opposite answers                not correct
+  T1    saw ¶[1, 2, 3, 4, 6, 9]           A: +          access    pair: same answer, different reasons  correct
+  V1    saw ¶[1, 2, 3, 4, 6, 9]           A: +          access    pair: same answer, different reasons  correct
+  Full  saw ¶[1, 2, 3, 4, 5, 6, 7, 8, 9]  A: +          access    pair: same answer, different reasons  correct
+  rule  explicit adoption sentence: ('+', '¶2')
+A-missing: correct outcome for the pair is "unresolved"
+  S0    saw ¶[1, 2, 3, 4, 8, 9]           A: -          walkers   pair: opposite answers                not correct
+  T0    saw ¶[1, 2, 3, 4, 8, 9]           A: unresolved None      pair: unresolved                      correct
+  V0    saw ¶[1, 2, 3, 4, 8, 9]           A: -          walkers   pair: opposite answers                not correct
+  S1    saw ¶[1, 2, 3, 4, 5, 9]           A: unresolved None      pair: unresolved                      correct
+  T1    saw ¶[1, 2, 3, 4, 5, 9]           A: unresolved None      pair: unresolved                      correct
+  V1    saw ¶[1, 2, 3, 4, 5, 9]           A: unresolved None      pair: unresolved                      correct
+  Full  saw ¶[1, 2, 3, 4, 5, 7, 8, 9]     A: unresolved None      pair: unresolved                      correct
+  rule  explicit adoption sentence: ('no match', None)
+The rule on column C, which says "The fee earns my yes": ('no match', None)
+
+=== Step 4. One misread column changes the score and the set of pairs
+  correct       R = 2/3 = 0.667   S = 3/6 = 0.500   unresolved pairs 0
+  A misread     R = 1/2 = 0.500   S = 4/6 = 0.667   unresolved pairs 0
+  abstain on A  R = 1/1 = 1.000   S = 2/3 = 0.667   unresolved pairs 3
+  A misread by side: for 1/1 (B-C), against 0/1 (A-D). Pairs A-B and A-C left the denominator and A-D entered it.
+The misreading touches 3 of 6 pairs (A-B, A-C, A-D), because A sits in n - 1 = 3 pairs.
+  two columns that both list access and congestion: share of reason comparisons that differ 0.50, no shared reason: no
+  three for and one against: S = 0.500;  one for and three against: S = 0.500
+
+=== Step 5. Weight both totals, then divide
+  pair stratum year    a      pi     a/pi    E  Y
+  p1     H     1   0.0500  0.50  0.1000   1  1
+  p2     H     1   0.0500  0.50  0.1000   1  0
+  p3     H     2   0.0833  0.50  0.1667   1  0
+  p4     H     2   0.0833  0.50  0.1667   0  0
+  p5     L     1   0.0500  0.25  0.2000   1  1
+  p6     L     2   0.0833  0.25  0.3333   0  0
+  weighted numerator 0.3000, weighted denominator 0.5667, R = 0.529
+  unweighted 2/4 = 0.500;  weighted numerator over a raw count 0.3000/4 = 0.075 (meaningless)
+
+=== Step 6. The same cells pooled and standardized
+  transit fee, for       weight 0.25   early mass 0.06 R 0.60   late mass 0.02 R 0.50
+  transit fee, against   weight 0.25   early mass 0.02 R 0.40   late mass 0.06 R 0.40
+  library hours, for     weight 0.50   early mass 0.02 R 0.50   late mass 0.02 R 0.50
+  pooled        0.540 -> 0.440   change -0.100
+  standardized  0.500 -> 0.475   change -0.025
+
+=== Step 7. Issue mix can move the raw mean by itself
+  mix only       raw 0.680 -> 0.590   fixed mix 0.635 -> 0.635   change -0.090 = mix -0.090 + within +0.000
+  distance only  raw 0.635 -> 0.580   fixed mix 0.635 -> 0.580   change -0.055 = mix +0.000 + within -0.055
+  both           raw 0.680 -> 0.520   fixed mix 0.635 -> 0.580   change -0.160 = mix -0.105 + within -0.055
+  4 transit and 2 library columns: 7 same-issue pairs of 15, cross share 0.533
+  5 transit and 1 library columns: 10 same-issue pairs of 15, cross share 0.333
+
+=== Step 8. Two artificial histories with known answers
+no true change: quote share 0.2 -> 0.8, true distinct share 0.5 -> 0.5
+  perfect                          200/400 -> 200/400   pooled change +0.000   by side +0.000   error 0.000   unresolved 0 -> 0
+  misreads half of quotes          190/400 -> 160/400   pooled change -0.075   by side -0.049   error 0.075   unresolved 0 -> 0
+  always says same                 0/400 -> 0/400   pooled change +0.000   by side +0.000   error 0.000   unresolved 0 -> 0
+  abstains on half of quotes       190/380 -> 160/320   pooled change +0.000   by side +0.000   error 0.000   unresolved 40 -> 160
+  abstains on half, distinct only  190/390 -> 160/360   pooled change -0.043   by side -0.049   error 0.043   unresolved 10 -> 40
+true change -.10: quote share 0.5 -> 0.5, true distinct share 0.5 -> 0.4
+  perfect                          200/400 -> 160/400   pooled change -0.100   by side -0.100   error 0.000   unresolved 0 -> 0
+  misreads half of quotes          175/400 -> 140/400   pooled change -0.088   by side -0.090   error 0.012   unresolved 0 -> 0
+  always says same                 0/400 -> 0/400   pooled change +0.000   by side +0.000   error 0.100   unresolved 0 -> 0
+  abstains on half of quotes       175/350 -> 140/350   pooled change -0.100   by side -0.100   error 0.000   unresolved 100 -> 100
+  abstains on half, distinct only  175/375 -> 140/380   pooled change -0.098   by side -0.098   error 0.002   unresolved 25 -> 20
+  inside the misreader: against-side R 100/220 = 0.455 -> 100/280 = 0.357, for-side R 0.500 -> 0.500
+  bounds for the selective abstainer: early [0.475, 0.500], late [0.400, 0.500]
+
+=== Step 9. Differential errors and unresolved pairs (the plan's worked illustration)
+  observed 40 -> 30 of 100, change -0.100
+  corrected 38 -> 42 of 100, change +0.040
+  with unresolved pairs: early [38, 43]/105, late [42, 52]/110
+  change between -0.028 and +0.111
+
+=== Step 10. A simulated results table [invented outcomes]
+  method        correct/72  answered  acc. if answered  drift error  change error  s/pair  correct per device-hour
+  Full          56 (0.778)  69 (0.958)      0.812          0.030         0.009        32       88
+  S1            60 (0.833)  69 (0.958)      0.870          0.028         0.008        29       103
+  T1            60 (0.833)  68 (0.944)      0.882          0.022         0.006        31       97
+  T1 cautious   47 (0.653)  49 (0.681)      0.959          0.068         0.005        31       76
+  T1 - Full  +0.056   resampling 24 families [-0.111, +0.236]   copying each pair and resampling 144 rows [-0.028, +0.139]
+  T1 - S1    +0.000   resampling 24 families [-0.139, +0.125]   copying each pair and resampling 144 rows [-0.069, +0.069]
+
+=== Step 11. Advice randomized against the truth of the record [invented counts]
+  valid      record, peer says supported     accepted 68/72   correct acceptance 66   exact repair 0
+  valid      record, peer says contradicted  accepted 50/72   correct acceptance 48   exact repair 0
+  corrupted  record, peer says supported     accepted 34/72   correct acceptance 0   exact repair 26
+  corrupted  record, peer says contradicted  accepted 12/72   correct acceptance 0   exact repair 44
+  a positive verdict raises acceptance by 0.250 on valid and 0.306 on corrupted records
+  score = (correct acceptance 0.792 + exact repair 0.486) / 2 = 0.639;  always accept 0.500;  always reject 0.000
+  ownership test, reads ownership        4/4 trials right   family passes: yes
+  ownership test, defends first speaker  2/4 trials right   family passes: no
+  ownership test, follows the peer       2/4 trials right   family passes: no
+
+=== Step 12. Independent units, precision and compute
+  accuracy 0.75 on 144 variants of 24 claims: naive SE 0.0361; correlation 0.6 inside a claim gives design effect 4, SE 0.0722, effective sample 36
+  interval [-0.12, -0.06]: larger than five points
+  interval [-0.09, -0.02]: inconclusive at this threshold
+  interval [-0.09, +0.07]: inconclusive at this threshold
+  interval [-0.03, +0.02]: practically flat
+  zero failures in 6 draws still allows a rate up to 0.393 (one-sided 95%)
+  planned calls 1778 + 288 + 1356 + 2873 + 332 = 6627;  about 19.8 device-hours at 1,000 prefill and 40 decode tokens/s
