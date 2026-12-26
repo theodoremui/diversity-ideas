@@ -1,5 +1,7 @@
 # Are student newspapers adding new local information after ChatGPT?
 
+> **Current scope, Dec 25:** Study Q is the paper's main experiment. This proposal describes the earlier plan; its novelty benchmark and held-out field test were dropped before any held-out outcome was computed. See [Study Q's rules](../../../plan/study_optimization/study_q_rules.md) and the [current work plan](09_analysis_tasks.md).
+
 <a id="09-testing-for-knowledge-collapse-with-entity-grounded-novelty-student-newspapers-before-and-after-chatgpt"></a>
 
 A college can announce emergency rent aid for students at risk of losing their housing. A campus paper can tell readers whether that aid reached the students who qualified. An AI assistant can pull the program’s name and rules from an old story. The details that show how the program worked may only exist in a student’s reporting notes. **Can we measure what student columns add to the campus record, and did that change after ChatGPT became publicly available?**

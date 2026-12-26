@@ -1,6 +1,6 @@
 **Role**: You are an expert AI/ML research scientist specializing in NLP and computational social science.
 
-**Task**: Create a step-by-step tutorial notebook, `notebooks/collapse_wild/01_cornell_development.ipynb`, that analyses the Cornell data in full, including the articles published after 2022. Cornell is the campus we use to develop and tune the methods for the study described in `notes/ideas/09_collapse_wild/09_proposal.md`, so read that proposal first, paying most attention to Sections 5 and 6, along with `09_evidence.md` in the same folder.
+**Task**: Create a step-by-step tutorial notebook, `notebooks/retrieval_effects/01_cornell_development.ipynb`, that analyses the Cornell data in full, including the articles published after 2022. Cornell is the campus we use to develop and tune the methods for the study described in `notes/ideas/09_collapse_wild/09_proposal.md`, so read that proposal first, paying most attention to Sections 5 and 6, along with `09_evidence.md` in the same folder.
 
 I want to learn the data processing and NLP techniques by reading the notebook, so keep the main logic inside it and let the notebook build up gradually from simple steps to harder ones. Give each technique its own short function, and put a markdown cell before it that explains in everyday language what it does and why the study needs it, including where it tends to go wrong. Then try the function on one or two articles so a reader can see what goes in and what comes out before you run it on everything.
 
@@ -26,4 +26,4 @@ I want to learn the data processing and NLP techniques by reading the notebook, 
 2. A closing section in the notebook with a short plain-English summary of what you found, which choices you made and why, and what is still unresolved, followed by a draft list of the settings we will lock in before analysing any other campus.
 3. A brief message to me listing where the derived files were saved, how long the full run takes, and anything that needs my decision.
 
-Later, once I confirm the analysis is settled, I will ask you to copy the final functions unchanged into `src/collapse_wild/`, with offline tests in `tests/collapse_wild/` that reproduce the notebook's Cornell numbers to the last digit. That copy is what we will freeze and run on the other campuses.
+Later, once I confirm the analysis is settled, I will ask you to copy the final functions unchanged into `src/retrieval_effects/`, with offline tests in `tests/collapse_wild/` that reproduce the notebook's Cornell numbers to the last digit. That copy is what we will freeze and run on the other campuses.

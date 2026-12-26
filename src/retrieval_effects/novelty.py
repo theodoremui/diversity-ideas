@@ -36,6 +36,10 @@ from .grounding import GROUNDING, candidate_hits, normalize_name, normalize_text
 from .settings import HELD_OUT, SEED
 
 NOVELTY = dict(record_months=24, trigram=3, closest_for_numbers=3, placebo_max=200)
+# Piece-level and follow-up rules written Dec 25 on Cornell development data (see the last two sections).
+# same_statement: 90% of the Qwen2.5 3B paraphrases of a Cornell record sentence reach this similarity.
+STATEMENT = dict(same_statement=0.72)
+LATER = dict(months=12, closest=10, entail_min=0.5, shared_words=8, story_days=14, story_names=2)
 ENCODERS = {'minilm': 'sentence-transformers/all-MiniLM-L6-v2', 'mpnet': 'sentence-transformers/all-mpnet-base-v2'}
 # Fitted on the Cornell development labels on Dec 24 (scripts/09_collapse_wild/novelty_fit.py): MPNet, read on the
 # 48 news follow-ups, with the same-quantity number rule. Not yet committed as the novelty freeze.
@@ -247,8 +251,12 @@ class SentenceStore:
 
     @staticmethod
     def window(date, months=NOVELTY['record_months']):
-        """The record window of a piece: from 24 calendar months before its date to the day before it."""
-        d = pd.Timestamp(date).normalize()
+        """The record window of a piece: from 24 calendar months before its date to the day before it, as
+        [first day, publication day). A day that the earlier month lacks moves to that month's last day."""
+        d = pd.Timestamp(date)
+        if pd.isna(d):
+            raise ValueError('a statement needs a publication date: undated pieces have no record window')
+        d = d.normalize()
         lo = d - pd.DateOffset(months=months)
         return int(np.datetime64(lo, 'D').astype(np.int64)), int(np.datetime64(d, 'D').astype(np.int64))
 
@@ -372,8 +380,17 @@ class Encoder:
 
 def placebo_ids(placebo_store, date, wanted_type, k, placebo_types, seed_key):
     """k sentence IDs from another campus's record in the same months about an entity of the same type and
-    tier, drawn with a seed fixed by the statement, so the draw is the same on every run."""
+    tier, drawn with a seed fixed by the statement, so the draw is the same on every run. If the other
+    campus has none in the window, the pool widens to the same type at any tier, then to every listed name."""
     pool = placebo_store.window_by_type(date, placebo_types, wanted_type)
+    if len(pool) == 0 and wanted_type is not None:
+        same_label = [placebo_store.window_by_type(date, placebo_types, t)
+                      for t in sorted({t for t in placebo_types.values() if t and t[0] == wanted_type[0]})]
+        pool = np.unique(np.concatenate(same_label)) if same_label else pool
+    if len(pool) == 0:
+        every = [placebo_store.window_by_type(date, placebo_types, t)
+                 for t in sorted(set(placebo_types.values()), key=str)]
+        pool = np.unique(np.concatenate(every)) if every else pool
     if len(pool) == 0:
         return pool
     rng = np.random.default_rng(int(hashlib.sha1(f'{SEED}|{seed_key}'.encode()).hexdigest()[:8], 16))
@@ -431,3 +448,210 @@ def decide(features, t_excess, t_trigram, number_rule='any'):
     if flag:
         return 'number'
     return None
+
+
+# ----------------------------------------------------------------------------- sentences and pieces
+
+ROUTE_ORDER = ['number', 'dissimilar', 'absent', 'early']
+
+
+def decide_sentence(features, t_excess, t_trigram, number_rule='same_quantity'):
+    """One decision for a sentence from its features for every listed name in it.
+
+    The two-entity rule: the sentence is new only if it is new for each name. If the record about any of
+    its names already holds it, it repeats the record. It counts once however many names it has. The
+    route is the weakest one among the names, in ROUTE_ORDER, so a sentence that needs the changed-number
+    route for any name is reported there and drops out of the version without that route.
+
+    The continuous score (higher means more likely new) is minus the excess similarity, the lowest over
+    the names. A name with no record scores 3, above any similarity. A name whose excess is undefined
+    scores -3 and can only be new by a changed number."""
+    if not features:
+        raise ValueError('a scored sentence names at least one listed entity')
+    routes = [decide(f, t_excess, t_trigram, number_rule) for f in features]
+    score = min(3.0 if f['record_n'] == 0 else (-f['excess'] if f['excess'] == f['excess'] else -3.0)
+                for f in features)
+    route = None if None in routes else min(routes, key=ROUTE_ORDER.index)
+    return dict(new=route is not None, route=route, score=float(score), n_names=len(features))
+
+
+def same_statement(a, b, cutoff=STATEMENT['same_statement']):
+    """True if two sentences of one piece make the same statement: they share a listed name, their masked
+    texts are at least `cutoff` similar, and neither changes a quantity the other gives. Each is a dict
+    with `names`, `text` and `vec` (the normalized embedding of its masked text)."""
+    if not set(a['names']) & set(b['names']) or float(np.dot(a['vec'], b['vec'])) < cutoff:
+        return False
+    return not (changed_quantity(a['text'], [b['text']]) or changed_quantity(b['text'], [a['text']]))
+
+
+def distinct_statements(sentences, cutoff=STATEMENT['same_statement']):
+    """The sentences kept when each statement counts once: in reading order, a sentence that makes the same
+    statement as one already kept is dropped."""
+    kept = []
+    for s in sentences:
+        if not any(same_statement(s, k, cutoff) for k in kept):
+            kept.append(s)
+    return kept
+
+
+def piece_counts(sentences, n_sentences, words, cutoff=STATEMENT['same_statement']):
+    """The counts of one piece. `sentences` holds its grounded sentences in reading order, each a dict with
+    `names`, `text`, `vec`, `new`, `route` and `experience`.
+
+    First-person experience is set aside before novelty is counted, so it is in neither N nor the yield's
+    denominator (G - E). `n_new` counts distinct new statements and is the primary count, with `words` as
+    its exposure; `n_new_sentences` counts sentences. Every sentence here names a listed entity, so a
+    sentence whose only name is off the list (a new-name statement) can never enter N."""
+    eligible = [s for s in sentences if not s['experience']]
+    new = [s for s in eligible if s['new']]
+    kept = distinct_statements(new, cutoff)
+    out = dict(sentences=int(n_sentences), words=int(words), grounded=len(sentences),
+               experience=len(sentences) - len(eligible), eligible=len(eligible), n_new_sentences=len(new),
+               n_new=len(kept),
+               n_new_no_changed_number=len(distinct_statements([s for s in new if s['route'] != 'number'], cutoff)))
+    out.update({f'route_{r}': sum(s['route'] == r for s in kept) for r in ROUTE_ORDER})
+    return out
+
+
+# ----------------------------------------------------------------------------- the benchmark B1
+
+B1 = dict(auroc=0.75, precision=0.70, recall=0.50, precision_lower=0.60, lower_bound_from=100)
+
+
+def precision_lower(hits, flagged, level=0.90):
+    """The one-sided exact (Clopper-Pearson) lower confidence bound on a proportion."""
+    from scipy.stats import beta
+    return 0.0 if hits == 0 else float(beta.ppf(1 - level, hits, flagged - hits + 1))
+
+
+def b1_arm(labels, scores, flagged):
+    """B1 for one arm. `labels` are 'new', 'stated' or 'unusable'; `scores` and `flagged` come from
+    decide_sentence. Unusable items leave every statistic and are counted, and are never replaced.
+
+    The lower bound on precision applies when the arm was drawn with 100 items, whatever number remains
+    usable. An arm with no 'stated' or no 'new' item has no AUROC and does not pass: ranking was not shown."""
+    from sklearn.metrics import roc_auc_score
+    labels = np.asarray(labels, dtype=object)
+    if not set(labels) <= {'new', 'stated', 'unusable'}:
+        raise ValueError('labels must be new, stated or unusable')
+    use = labels != 'unusable'
+    y, s, f = labels[use] == 'new', np.asarray(scores, float)[use], np.asarray(flagged, bool)[use]
+    hits, nf = int((y & f).sum()), int(f.sum())
+    out = dict(drawn=len(labels), unusable=int((~use).sum()), usable=int(use.sum()), new=int(y.sum()),
+               stated=int((~y).sum()), flagged=nf,
+               auroc=float(roc_auc_score(y, s)) if y.any() and (~y).any() else None,
+               precision=hits / nf if nf else None, recall=hits / int(y.sum()) if y.any() else None,
+               specificity=float((~f[~y]).mean()) if (~y).any() else None,
+               precision_lower90=precision_lower(hits, nf) if nf else None)
+    needs_bound = len(labels) >= B1['lower_bound_from']
+    out['passes'] = bool(out['auroc'] is not None and out['precision'] is not None
+                         and out['auroc'] >= B1['auroc'] and out['precision'] >= B1['precision']
+                         and out['recall'] >= B1['recall']
+                         and (not needs_bound or out['precision_lower90'] >= B1['precision_lower']))
+    return out
+
+
+# ----------------------------------------------------------------------------- later-news corroboration
+
+ABOUT_OPINION = re.compile(r'\b(op-?eds?|columns?|columnists?|letters? to the editor|guest (essay|column)s?|'
+                           r'opinion (piece|section|article|essay)s?)\b', re.I)
+
+
+def shingles(text, k=LATER['shared_words']):
+    w = normalize_text_words(text)
+    return {' '.join(w[i:i + k]) for i in range(len(w) - k + 1)}
+
+
+def required_numbers(text):
+    """The numbers and dates a later sentence must repeat. A bare 'one' is left out, since it is mostly a
+    pronoun ('one of the')."""
+    return numbers_in(text) - {('n', 1.0)}
+
+
+class LaterNews:
+    """Staff news published after a piece, for corroboration. It reads the same store as the record, so the
+    held-out guard already applies. `writers` is one set of writer keys per row of the store's corpus."""
+
+    def __init__(self, store, writers, last_date):
+        self.store, self.writers = store, writers
+        news = store.s[store.s.desk == 'news']
+        self.last_day = int(np.datetime64(pd.Timestamp(last_date).normalize(), 'D').astype(np.int64))
+        self.rows = {int(r): g.index.to_numpy() for r, g in news.groupby('row')}
+        first = news.groupby('row').day.first().sort_values(kind='stable')
+        self.order, self.days = first.index.to_numpy(), first.to_numpy()
+
+    @staticmethod
+    def window(date):
+        """[the day after the piece, the same day 12 calendar months later], as day numbers."""
+        d = pd.Timestamp(date)
+        if pd.isna(d):
+            raise ValueError('a statement needs a publication date')
+        d = d.normalize()
+        day = lambda x: int(np.datetime64(x, 'D').astype(np.int64))  # noqa: E731
+        return day(d) + 1, day(d + pd.DateOffset(months=LATER['months']))
+
+    def articles(self, date):
+        """Rows of the staff news articles in the follow-up window, or None if the archive ends before it."""
+        lo, hi = self.window(date)
+        if hi > self.last_day:
+            return None
+        return self.order[np.searchsorted(self.days, lo):np.searchsorted(self.days, hi, side='right')]
+
+    def thinnest(self, dates):
+        """The fixed number of later articles for a campus: the fewest in any complete follow-up window."""
+        n = [len(a) for a in map(self.articles, pd.unique(pd.Series(dates))) if a is not None]
+        return min(n) if n else 0
+
+    def excluded(self, row, date, piece):
+        """Why one later article cannot corroborate this piece, or None. `piece` is a dict with `text`,
+        `names` (listed names), `writers` (keys) and `bylines` (names as printed)."""
+        if self.writers[row] & piece['writers']:
+            return 'same_author'
+        ids = self.rows[row]
+        text = ' '.join(self.store.s.text.iloc[ids])
+        flat = ' ' + ' '.join(normalize_text_words(text)) + ' '
+        if ABOUT_OPINION.search(text) or any(f" {' '.join(normalize_text_words(b))} " in flat
+                                             for b in piece['bylines'] if normalize_text_words(b)):
+            return 'about_opinion'
+        if shingles(text) & shingles(piece['text']):
+            return 'shared_words'
+        day = int(np.datetime64(pd.Timestamp(date).normalize(), 'D').astype(np.int64))
+        names = set().union(*self.store.s.names.iloc[ids])
+        if self.store.days[ids[0]] - day <= LATER['story_days'] and len(names & piece['names']) >= LATER['story_names']:
+            return 'same_story'
+        return None
+
+    def corroborate(self, text, ents, names, date, piece, encoder, nli, k_articles, seed_key):
+        """Whether later staff news states the same claim: None if the follow-up window is incomplete, else a
+        dict with `supported`, `mentioned` (a later article names the entity) and the exclusion counts.
+
+        k_articles articles are drawn from the window with a seed fixed by the piece, so every piece has the
+        same chance of being followed up. Among their sentences that name one of the statement's entities,
+        the ten closest by masked similarity are read, and one must entail the statement and carry all of its
+        numbers and dates."""
+        arts = self.articles(date)
+        if arts is None:
+            return None
+        if len(arts) > k_articles:
+            seed = int(hashlib.sha1(f'{SEED}|later|{seed_key}'.encode()).hexdigest()[:8], 16)
+            arts = np.random.default_rng(seed).choice(arts, size=k_articles, replace=False)
+        lo, hi = self.window(date)
+        ids = np.unique(np.concatenate([self.store.index.get(n, np.array([], dtype=int)) for n in names]))
+        d = self.store.days[ids]
+        chosen = set(int(a) for a in arts)
+        rows = self.store.s.row.to_numpy()
+        ids = np.array([i for i in ids[(d >= lo) & (d <= hi)] if int(rows[i]) in chosen], dtype=int)
+        out = dict(supported=False, mentioned=False, exclusions=collections.Counter())
+        why = {r: self.excluded(r, date, piece) for r in sorted({int(rows[i]) for i in ids})}
+        out['exclusions'].update(w for w in why.values() if w)
+        ids = np.array([i for i in ids if why[int(rows[i])] is None], dtype=int)
+        if len(ids) == 0:
+            return out
+        out['mentioned'] = True
+        e = encoder([mask_sentence(text, ents, self.store.names)] + [self.store.masked(int(i)) for i in ids])
+        top = ids[np.argsort(-(e[1:] @ e[0]), kind='stable')[:LATER['closest']]]
+        need = required_numbers(text)
+        cand = [t for t in self.store.s.text.iloc[top] if need <= numbers_in(t)]
+        if cand:
+            out['supported'] = bool(np.max(nli([(c, text) for c in cand])) >= LATER['entail_min'])
+        return out

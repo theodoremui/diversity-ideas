@@ -1,0 +1,14 @@
+"""Draws images/count-and-own.svg from results/headline.txt (held-out block). Static, one axis: both measures are shares of the human original."""
+import re
+t = open('plan/study_optimization/results/headline.txt').read().split('Cornell 50')[0]; g = lambda k: [float(x) for x in re.search(re.escape(k) + r'\s+([+-][\d.]+) \(([+-][\d.]+) to ([+-][\d.]+)\)', t).groups()]
+S = [('#1f66c1', 'Local names per word', [g(f'density {a} / human') for a in 'ABC'], -1), ('#b8500b', "Writer's own names kept", [g(f'own kept {a}') for a in 'ABC'], 1)]
+X = [170, 340, 510]; Y = lambda v: 330 - (v - .6) * 480; o = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="With five retrieved passages the count of local names matches the human original while the share of the writer\'s own names falls to 73 percent">',
+     '<rect width="760" height="420" fill="#ffffff"/>', '<text x="40" y="34" font-size="17" font-weight="bold" fill="#1b1f24">The count recovers. The writer\'s share does not.</text>', '<text x="40" y="56" font-size="13" fill="#4d555e">150 columns, three models. Both lines are shares of the human original. Bars are 95% intervals.</text>']
+for v in (.6, .7, .8, .9, 1.0, 1.1): o.append(f'<line x1="90" x2="560" y1="{Y(v):.1f}" y2="{Y(v):.1f}" stroke="{"#6b737c" if v == 1 else "#e3e6e9"}" stroke-width="1"/><text x="80" y="{Y(v) + 4:.1f}" font-size="12" text-anchor="end" fill="#4d555e">{v:.0%}</text>')
+o.append(f'<text x="572" y="{Y(1.0) + 22:.1f}" font-size="12" fill="#4d555e">100% is the human column</text>')
+for c, n, p, side in S:
+    o.append(f'<polyline points="{" ".join(f"{x},{Y(v[0]):.1f}" for x, v in zip(X, p))}" fill="none" stroke="{c}" stroke-width="2"/>')
+    for x, (e, lo, hi) in zip(X, p): o.append(f'<line x1="{x}" x2="{x}" y1="{Y(lo):.1f}" y2="{Y(hi):.1f}" stroke="{c}" stroke-width="2"/><circle cx="{x}" cy="{Y(e):.1f}" r="5" fill="{c}" stroke="#ffffff" stroke-width="2"/><text x="{x - 42 if x == X[0] else x + 10}" y="{Y(e) + (5 if x == X[0] else -9 if side < 0 else 17):.1f}" font-size="13" fill="#1b1f24">{e:.0%}</text>')
+    o.append(f'<text x="572" y="{Y(p[2][0]) + (-2 if side < 0 else 4):.1f}" font-size="13" font-weight="bold" fill="#1b1f24">{n}</text>')
+for x, l, m in zip(X, ('Notes only', 'Notes and three', 'Notes and five'), ('', 'recent passages', 'passages')): o.append(f'<text x="{x}" y="358" font-size="13" text-anchor="middle" fill="#1b1f24">{l}</text><text x="{x}" y="375" font-size="13" text-anchor="middle" fill="#1b1f24">{m}</text>')
+o.append('<text x="40" y="404" font-size="12" fill="#4d555e">Exploratory. Saved drafts of 2016 to 2021 columns from Dartmouth, Penn and UT Austin.</text></svg>'); open('plan/study_optimization/images/count-and-own.svg', 'w').write('\n'.join(o))

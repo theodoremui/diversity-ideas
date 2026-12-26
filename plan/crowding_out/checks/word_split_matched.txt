@@ -1,0 +1,20 @@
+cornell 9612 articles to 2021
+dartmouth 7982 articles to 2021
+upenn 16147 articles to 2021
+utaustin 18974 articles to 2021
+C-A shown minus own, matched on archive frequency 6.4 [4.5 8. ]
+B-A record minus own, matched 6.0 [3.9 8.2]
+B-A PLACEBO hidden outside minus own, matched 1.2 [-1.4  4. ]
+    4b 6.6 [3.5 9.5]
+    8b 3.8 [0.8 6.5]
+    gemma 8.8 [ 5.5 12.6]
+word own, by archive frequency quarter
+    rarest median share of articles 0.0033 kept A 0.54 C-A -4.3 [-6.1 -2.5] relative -8%
+    2 median share of articles 0.0212 kept A 0.56 C-A -4.9 [-6.3 -3.5] relative -9%
+    3 median share of articles 0.0645 kept A 0.58 C-A -4.2 [-5.7 -2.8] relative -7%
+    commonest median share of articles 0.1671 kept A 0.63 C-A -4.1 [-5.2 -3. ] relative -7%
+name own, by archive frequency quarter
+    rarest median share of articles 0.0019 kept A 0.80 C-A -7.3 [-15.6   0. ] relative -9%
+    2 median share of articles 0.0047 kept A 0.81 C-A -6.4 [-11.4  -1. ] relative -8%
+    3 median share of articles 0.0131 kept A 0.82 C-A -7.8 [-13.5  -1.3] relative -9%
+    commonest median share of articles 0.0461 kept A 0.78 C-A -7.7 [-12.5  -2.7] relative -10%

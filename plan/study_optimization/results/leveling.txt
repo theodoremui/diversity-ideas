@@ -1,0 +1,18 @@
+
+held out: 150 columns. Unevenness of local names per word across columns (Gini, 0 is even)
+   human  0.642 (0.589 to 0.689)   columns with no local name 33%   SD 4.26
+   A      0.647 (0.593 to 0.694)   columns with no local name 37%   SD 4.07
+   B      0.613 (0.563 to 0.657)   columns with no local name 31%   SD 4.14
+   C      0.595 (0.544 to 0.641)   columns with no local name 30%   SD 3.89
+   C minus A -0.052 (-0.075 to -0.031) | B minus A (-0.055 to -0.014) | C minus human (-0.072 to -0.022) | by model C minus A {'4b': -0.038, '8b': -0.035, 'gemma': -0.083}
+
+Cornell: 50 columns. Unevenness of local names per word across columns (Gini, 0 is even)
+   human  0.716 (0.624 to 0.791)   columns with no local name 42%   SD 2.93
+   A      0.739 (0.646 to 0.812)   columns with no local name 47%   SD 2.83
+   B      0.682 (0.591 to 0.749)   columns with no local name 37%   SD 2.76
+   C      0.633 (0.543 to 0.702)   columns with no local name 35%   SD 2.67
+   C minus A -0.106 (-0.172 to -0.048) | B minus A (-0.101 to -0.023) | C minus human (-0.153 to -0.019) | by model C minus A {'4b': -0.088, 'gemma': -0.124}
+
+control, 40 columns, Qwen3 4B: notes only 0.708, notes only again 0.706, five passages 0.635
+
+core columns (2+ own names), names a draft: total A 3.98 C 4.07 | own A 3.47 C 3.16 | count C/A if own names were lost and nothing replaced them: 0.922

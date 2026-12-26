@@ -1,0 +1,9 @@
+far median sim 0.00 kept A 0.45 C-A -1.6 [-5.2  2.2]
+mid median sim 0.06 kept A 0.46 C-A -7.2 [-10.6  -3.8]
+near median sim 0.12 kept A 0.43 C-A -1.3 [-5.7  2.8]
+near minus far 0.2 [-5.4  5.9]
+g      far   mid  near
+m                     
+4b     0.7   0.3   1.3
+8b    -3.0  -8.0  -6.0
+gemma -2.3 -14.0   0.7

@@ -189,14 +189,22 @@ class Store:
                     "Another archive writer is running. Use status to inspect it.",
                 )
             else:
+                lock_dir = self.root / ".locks"
+                lock_dir.mkdir(exist_ok=True)
                 self._lock(
                     ".writer.lock",
                     fcntl.LOCK_SH,
                     "A whole-archive command is running. Use status to inspect it.",
                 )
                 for key in self.schools:
+                    legacy_lock = self.root / f".writer-{key}.lock"
+                    # Existing archive roots may still use the original lock.
+                    lock_path = (
+                        legacy_lock if legacy_lock.exists()
+                        else lock_dir / f"writer-{key}.lock"
+                    )
                     self._lock(
-                        f".writer-{key}.lock",
+                        lock_path,
                         fcntl.LOCK_EX,
                         f"Another writer is already running for {key}.",
                     )

@@ -143,7 +143,8 @@ OUT = DERIVED / 'rewrites'
 LISTS = DERIVED / 'lists'
 MODELS = {'4b': 'mlx-community/Qwen3-4B-Instruct-2507-4bit',
           '8b': 'mlx-community/Qwen3-8B-4bit',
-          'gemma': 'mlx-community/gemma-3-4b-it-4bit'}
+          'gemma': 'mlx-community/gemma-3-4b-it-4bit',
+          'mistral': 'mlx-community/Mistral-7B-Instruct-v0.3-4bit'}   # added Dec 25, third family (exploratory)
 PER_CAMPUS = 50
 YEARS = (2016, 2021)               # pre-2022 columns only
 MIN_WORDS, MAX_WORDS = 400, 1200   # bounds generation time; stated in the paper
@@ -155,7 +156,9 @@ CORE_MODES = ['generate', 'retrieve_record', 'retrieve_outside', 'polish']
 # Each model card's recommended settings (Qwen3 in non-thinking mode; Gemma 3).
 SAMPLERS = {'4b': dict(temp=0.7, top_p=0.8, top_k=20),
             '8b': dict(temp=0.7, top_p=0.8, top_k=20),
-            'gemma': dict(temp=1.0, top_p=0.95, top_k=64)}
+            'gemma': dict(temp=1.0, top_p=0.95, top_k=64),
+            # The Mistral 7B Instruct v0.3 card gives no sampler; Mistral's own chat default is temperature 0.7.
+            'mistral': dict(temp=0.7, top_p=0.95, top_k=0)}
 SATIRE_URL = re.compile(r'satire|humor|humour|parody', re.I)
 
 # Realistic modes (experiments Section 6.2).
@@ -171,11 +174,13 @@ MODE_SETS = {
     ('8b', 'realistic'): (DRAFT_MODES + ['partial'], HELD_OUT_PAPER),
     ('gemma', 'realistic'): (DRAFT_MODES + ['partial', 'polish_light', 'polish_persuasive'], PAPER_CAMPUSES),
     ('4b', 'robustness'): (ROBUSTNESS_MODES, PAPER_CAMPUSES),
+    # Added Dec 25 (exploratory): the 8B design plus polish_light, the positive control for the provenance measures.
+    ('mistral', 'realistic'): (DRAFT_MODES + ['partial', 'polish_light'], HELD_OUT_PAPER),
 }
 DRAFT_RECORD_PARAGRAPHS = 3
 DRAFT_OUTSIDE_PARAGRAPHS = 2
 PARTIAL_TWO_FROM = 8               # columns with at least this many kept paragraphs lose two
-SECONDS_PER_CALL = {'4b': 28, '8b': 56, 'gemma': 28}   # 4B measured over 360 calls; the others are guesses
+SECONDS_PER_CALL = {'4b': 28, '8b': 56, 'gemma': 28, 'mistral': 50}   # 4B measured over 360 calls; the others are guesses
 PASSAGES = OUT / 'draft_passages.json'
 
 

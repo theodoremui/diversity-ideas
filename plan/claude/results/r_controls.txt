@@ -1,0 +1,16 @@
+cornell clean start 2016 articles 6433 writers 896
+  additive estimate with corrected first bylines +0.0170
+  control, scale only, no memory: additive +0.0115 (sd 0.0055), ratio 0.97 (sd 0.11)
+  control, scale and memory ratio 1.4: additive +0.0429 (sd 0.0057), ratio 1.36 (sd 0.09)
+dartmouth clean start 2010 articles 5397 writers 694
+  additive estimate with corrected first bylines -0.0004
+  control, scale only, no memory: additive +0.0164 (sd 0.0072), ratio 0.98 (sd 0.10)
+  control, scale and memory ratio 1.4: additive +0.0645 (sd 0.0076), ratio 1.44 (sd 0.08)
+upenn clean start 2011 articles 12496 writers 1183
+  additive estimate with corrected first bylines +0.0155
+  control, scale only, no memory: additive +0.0102 (sd 0.0034), ratio 1.00 (sd 0.06)
+  control, scale and memory ratio 1.4: additive +0.0439 (sd 0.0055), ratio 1.43 (sd 0.08)
+utaustin clean start 2011 articles 14844 writers 1435
+  additive estimate with corrected first bylines +0.0189
+  control, scale only, no memory: additive +0.0098 (sd 0.0031), ratio 0.98 (sd 0.09)
+  control, scale and memory ratio 1.4: additive +0.0348 (sd 0.0037), ratio 1.39 (sd 0.08)

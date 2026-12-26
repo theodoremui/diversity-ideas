@@ -9,7 +9,7 @@
 **Sources.** Read these and treat them as read-only:
 
 - the four plan documents in `notes/ideas/09_collapse_wild/` (proposal, experiments, evidence, analysis tasks) and the freeze packet in `freeze/`
-- the code and markdown cells of `notebooks/collapse_wild/01_cornell_development.ipynb`, the reference implementation in `src/collapse_wild/`, the task scripts in `scripts/09_collapse_wild/` and their docstrings
+- the code and markdown cells of `notebooks/retrieval_effects/01_cornell_development.ipynb`, the reference implementation in `src/retrieval_effects/`, the task scripts in `scripts/09_collapse_wild/` and their docstrings
 - aggregate logs and summary files under `data/derived/09_collapse_wild/` (run logs, `audit/data_audit.json`, simulation outputs, rewrite scoring summaries)
 - the figures in `notes/ideas/09_collapse_wild/images/` and `scripts/09_collapse_wild/make_figures.py`
 

@@ -1,0 +1,13 @@
+C-A -7.1 (-10.4 to -4.3)
+
+Rival 1, draft length: words A 686, B 685, C 674 | ratio C/A by model {'4b': 0.981, '8b': 0.976, 'gemma': 0.991}
+Control outcome, names also in the headline: C-A +16.7 (0.0 to 33.3) n 6 | names only in the notes -7.3 (-10.5 to -4.6) n 879
+Rival 2, place in the notes:
+    first kept in A 0.86 C-A -5.6 (-10.3 to -1.0) n 321
+    middle kept in A 0.78 C-A -5.7 (-11.3 to -0.4) n 315
+    last kept in A 0.76 C-A -11.5 (-19.9 to -3.6) n 243
+
+Hidden loss: column-drafts with an own name 282
+  lost own names overall: 69; of these the total local count stayed level or rose in 29%; total rose in 12%
+  total local names a draft: A 2.97 C 3.12; own A 2.52 C 2.30; from the passages A 0.25 C 0.64
+  per 1,000 words, total: A 4.4 C 4.7

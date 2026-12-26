@@ -1,0 +1,11 @@
+all          150 columns: count C against A 1.11 (1.05 to 1.19), C against human 1.02 (0.95 to 1.10), A against human 0.92 | own names C-A -7.1
+no own name   56 columns: count C against A 3.80 (2.30 to 8.83), C against human 3.66 (2.22 to 8.10), A against human 1.00 
+one           34 columns: count C against A 1.17 (1.05 to 1.33), C against human 1.22 (1.09 to 1.39), A against human 1.04 | own names C-A -6.9
+two or more   60 columns: count C against A 1.00 (0.96 to 1.05), C against human 0.90 (0.85 to 0.96), A against human 0.91 | own names C-A -7.2
+
+Share of columns with two or more: 40%.  SE of weighted counts in percent, own names in points
+150 core + 0 others: count C/A SE 1.4%, estimate 1.00; chance the lower limit clears 0.95 if the count is unchanged 94%, if as saved 94%; own C-A weighted 1.07; core C-D 1.10, detects 3.1; 1350 drafts, 12.9 h
+150 core + 60 others: count C/A SE 3.2%, estimate 1.11; chance the lower limit clears 0.95 if the count is unchanged 34%, if as saved 100%; own C-A weighted 1.11; core C-D 1.11, detects 3.1; 1710 drafts, 16.4 h
+150 core + 90 others: count C/A SE 2.7%, estimate 1.11; chance the lower limit clears 0.95 if the count is unchanged 44%, if as saved 100%; own C-A weighted 1.07; core C-D 1.10, detects 3.1; 1890 drafts, 18.1 h
+180 core + 60 others: count C/A SE 3.1%, estimate 1.11; chance the lower limit clears 0.95 if the count is unchanged 34%, if as saved 100%; own C-A weighted 1.05; core C-D 1.00, detects 2.8; 1980 drafts, 19.0 h
+120 core + 80 others: count C/A SE 2.9%, estimate 1.11; chance the lower limit clears 0.95 if the count is unchanged 38%, if as saved 100%; own C-A weighted 1.16; core C-D 1.24, detects 3.5; 1560 drafts, 14.9 h

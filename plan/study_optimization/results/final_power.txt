@@ -1,0 +1,5 @@
+saved core columns (60): own C-A -7.2 (-10.728 to -4.067) | count C/A 0.999 (0.958 to 1.048) | count if nothing replaced the lost names 0.927 | gap 0.073 (0.029 to 0.122)
+150 core: own C-A SE 1.08; gap SE 0.015; chance both parts of test 1 pass, as saved 100%, if both are half as large 65%
+C-D SE 1.10, detects 3.1; true +0: C lower 2%, equal within 4 95%; true -2: C lower 44%, equal within 4 56%; true -3: C lower 78%, equal within 4 22%; true -4: C lower 95%, equal within 4 5%
+210 weighted: C against human 1.02, SE 0.030; chance the 90% interval is inside 0.90 to 1.10: as saved 87%, if truly 1.00 91%
+slope C-A -0.089, SE 0.020; chance of an interval below zero as saved 100%, if half as large 61%

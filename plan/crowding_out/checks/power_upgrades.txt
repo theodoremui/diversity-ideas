@@ -1,0 +1,5 @@
+SE in points, 200 columns: all statements 1.07, one half only 1.24, three quarters 1.12
+25% arm against 50% arms: SE about 1.55; power to see a 2-point step 25%, a 4-point step 73%
+long drafts, one long half arm: power to see a 4-point loss 90%; to see a 4-point loss vanish 68%
+long drafts, both long half arms: power to see a 4-point loss 96%; to see a 4-point loss vanish 75%
+200 columns: notes 357 words, requested 745, drafted (Qwen3 4B) 695; notes are 49% of the requested length, over 80% in 0% of columns

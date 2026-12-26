@@ -1,0 +1,48 @@
+== word score: 120 columns with three models
+48 columns, 576 drafts, about 5.8 h: SE 1.09 points, 80% power at 3.0
+   true change +0: GO   5%  STOP  86%  undecided   9%
+   true change -1: GO  23%  STOP  58%  undecided  19%
+   true change -2: GO  58%  STOP  23%  undecided  19%
+   true change -3: GO  87%  STOP   5%  undecided   8%
+   true change -4: GO  98%  STOP   1%  undecided   2%
+   true change -5: GO 100%  STOP   0%  undecided   0%
+
+72 columns, 864 drafts, about 8.6 h: SE 0.90 points, 80% power at 2.5
+   true change +0: GO   5%  STOP  95%  undecided   0%
+   true change -1: GO  29%  STOP  71%  undecided   0%
+   true change -2: GO  71%  STOP  29%  undecided   0%
+   true change -3: GO  95%  STOP   5%  undecided   0%
+   true change -4: GO 100%  STOP   0%  undecided   0%
+   true change -5: GO 100%  STOP   0%  undecided   0%
+
+96 columns, 1152 drafts, about 11.5 h: SE 0.77 points, 80% power at 2.2
+   true change +0: GO   2%  STOP  98%  undecided   0%
+   true change -1: GO  26%  STOP  74%  undecided   0%
+   true change -2: GO  74%  STOP  26%  undecided   0%
+   true change -3: GO  97%  STOP   3%  undecided   0%
+   true change -4: GO 100%  STOP   0%  undecided   0%
+   true change -5: GO 100%  STOP   0%  undecided   0%
+== yes/no statement score: 120 columns with three models
+48 columns, 576 drafts, about 5.8 h: SE 1.49 points, 80% power at 4.2
+   true change +0: GO   5%  STOP  65%  undecided  30%
+   true change -1: GO  16%  STOP  38%  undecided  46%
+   true change -2: GO  38%  STOP  16%  undecided  46%
+   true change -3: GO  65%  STOP   5%  undecided  30%
+   true change -4: GO  85%  STOP   1%  undecided  14%
+   true change -5: GO  96%  STOP   0%  undecided   4%
+
+72 columns, 864 drafts, about 8.6 h: SE 1.21 points, 80% power at 3.4
+   true change +0: GO   5%  STOP  80%  undecided  15%
+   true change -1: GO  21%  STOP  49%  undecided  30%
+   true change -2: GO  51%  STOP  21%  undecided  28%
+   true change -3: GO  80%  STOP   5%  undecided  15%
+   true change -4: GO  95%  STOP   1%  undecided   4%
+   true change -5: GO  99%  STOP   0%  undecided   1%
+
+96 columns, 1152 drafts, about 11.5 h: SE 1.05 points, 80% power at 2.9
+   true change +0: GO   5%  STOP  89%  undecided   6%
+   true change -1: GO  23%  STOP  62%  undecided  15%
+   true change -2: GO  58%  STOP  25%  undecided  16%
+   true change -3: GO  88%  STOP   5%  undecided   6%
+   true change -4: GO  98%  STOP   0%  undecided   1%
+   true change -5: GO 100%  STOP   0%  undecided   0%

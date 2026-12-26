@@ -1,0 +1,3 @@
+# per-article intermediates stay on this machine
+local/
+__pycache__/

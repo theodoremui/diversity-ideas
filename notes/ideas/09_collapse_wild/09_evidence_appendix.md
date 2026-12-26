@@ -183,7 +183,7 @@ The Dec 21 disclosure search tested whether explicit disclosures could ground a 
 
 **Source: Cornell development, including post-release text.**
 
-The Dec 19–20 [Cornell notebook](../../../notebooks/collapse_wild/01_cornell_development.ipynb) used 3,918 opinion and 8,497 news pieces from 2016–26. The full run took about two hours including spaCy and GLiNER extraction. The recorded cached rerun took about two minutes. These data informed method choices. All outcome estimates in this section are development-only. Local results are in `cornell_dev/`.
+The Dec 19–20 [Cornell notebook](../../../notebooks/retrieval_effects/01_cornell_development.ipynb) used 3,918 opinion and 8,497 news pieces from 2016–26. The full run took about two hours including spaCy and GLiNER extraction. The recorded cached rerun took about two minutes. These data informed method choices. All outcome estimates in this section are development-only. Local results are in `cornell_dev/`.
 
 **Cleaning and score construction.** To determine whether preprocessing can drive the estimates, the notebook compared article versions and tested adding real page text back into earlier columns.
 

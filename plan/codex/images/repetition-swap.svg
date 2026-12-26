@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="430" viewBox="0 0 940 430" role="img" aria-labelledby="title desc">
+  <title id="title">Changing the repetitions changes the score</title>
+  <desc id="desc">Cornell development AUROC for MPNet. With 99 new statements held fixed, nine follow-up repetitions yield 0.820 and nine general repetitions yield 0.433. Using 300 first reports instead gives 0.832 and 0.431.</desc>
+  <rect width="940" height="430" rx="14" fill="#f6f8f9"/>
+  <g font-family="Arial, sans-serif" fill="#152d43">
+    <text x="34" y="48" font-size="27" font-weight="bold">Which side of the comparison changes the score?</text>
+    <text x="34" y="81" font-size="17">Cornell development data · MPNet ranking accuracy (AUROC) · higher is better</text>
+    <g font-size="16" font-weight="bold" text-anchor="middle">
+      <text x="427" y="130">Generated paraphrases</text>
+      <text x="427" y="152" font-weight="normal">295 assumed repetitions</text>
+      <text x="625" y="130">News follow-ups</text>
+      <text x="625" y="152" font-weight="normal">9 labeled repetitions</text>
+      <text x="820" y="130">General sample</text>
+      <text x="820" y="152" font-weight="normal">9 labeled repetitions</text>
+    </g>
+    <g font-size="19" font-weight="bold">
+      <text x="34" y="205">99 labeled new statements</text>
+      <text x="34" y="232" font-size="16" font-weight="normal">Same items in each comparison</text>
+      <text x="34" y="297">300 first reports</text>
+      <text x="34" y="324" font-size="16" font-weight="normal">Assumed new by construction</text>
+    </g>
+    <g fill="#d9e6ee">
+      <rect x="334" y="173" width="186" height="80" rx="6"/>
+      <rect x="334" y="265" width="186" height="80" rx="6"/>
+    </g>
+    <g fill="#126459">
+      <rect x="532" y="173" width="186" height="80" rx="6"/>
+      <rect x="532" y="265" width="186" height="80" rx="6"/>
+    </g>
+    <g fill="#f4d9bd">
+      <rect x="730" y="173" width="180" height="80" rx="6"/>
+      <rect x="730" y="265" width="180" height="80" rx="6"/>
+    </g>
+    <g font-size="30" font-weight="bold" text-anchor="middle">
+      <text x="427" y="223">0.953</text><text x="427" y="315">0.961</text>
+      <text x="625" y="223" fill="white">0.820</text><text x="625" y="315" fill="white">0.832</text>
+      <text x="820" y="223">0.433</text><text x="820" y="315">0.431</text>
+    </g>
+    <path d="M34 371 H910" stroke="#a7b6c0"/>
+    <text x="34" y="402" font-size="17">Read across to change the repetitions. Read down to change the new items. No test labels enter.</text>
+  </g>
+</svg>

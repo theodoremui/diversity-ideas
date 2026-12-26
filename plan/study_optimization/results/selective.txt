@@ -1,0 +1,5 @@
+names in 150 columns: only the writer 293 | shared with a passage 25
+150 columns: SE of the shared-minus-unique gap in C against another arm 0.94 points, detects 2.6
+180 columns: SE of the shared-minus-unique gap in C against another arm 0.85 points, detects 2.4
+240 columns: SE of the shared-minus-unique gap in C against another arm 0.74 points, detects 2.1
+share of note words also in the passages 6.3% | C-A unique -4.4 shared 2.0

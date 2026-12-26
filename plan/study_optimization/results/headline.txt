@@ -1,0 +1,36 @@
+
+Held out (Dartmouth, Penn, UT Austin) 150 columns; models weighted equally
+  density A / human  +0.923 (+0.879 to +0.969)   4b 0.89 (0.83 to 0.95)  8b 1.03 (0.95 to 1.10)  gemma 0.85 (0.80 to 0.91)
+  density B / human  +1.039 (+0.983 to +1.107)   4b 0.97 (0.91 to 1.05)  8b 1.09 (1.01 to 1.17)  gemma 1.06 (0.97 to 1.17)
+  density C / human  +1.015 (+0.947 to +1.098)   4b 0.95 (0.87 to 1.04)  8b 1.01 (0.90 to 1.13)  gemma 1.08 (0.99 to 1.20)
+  density C / A      +1.108 (+1.047 to +1.192)   4b 1.07 (0.98 to 1.17)  8b 0.99 (0.90 to 1.09)  gemma 1.27 (1.16 to 1.41)
+  own kept A         +0.803 (+0.766 to +0.840)   4b 0.77 (0.71 to 0.82)  8b 0.81 (0.74 to 0.87)  gemma 0.84 (0.79 to 0.89)
+  own kept B         +0.794 (+0.755 to +0.830)   4b 0.79 (0.74 to 0.84)  8b 0.80 (0.74 to 0.86)  gemma 0.79 (0.73 to 0.85)
+  own kept C         +0.732 (+0.690 to +0.773)   4b 0.71 (0.65 to 0.77)  8b 0.72 (0.63 to 0.79)  gemma 0.77 (0.71 to 0.82)
+  own kept C - A     -0.071 (-0.105 to -0.042)   4b -0.05 (-0.12 to 0.01)  8b -0.09 (-0.14 to -0.04)  gemma -0.07 (-0.13 to -0.01)
+  share of resamples where the count rises AND the own share falls: 1.000
+
+UT Austin and Cornell, the two papers with no pending permission request; Qwen3 8B covers UT Austin only 100 columns; models weighted equally
+  density A / human  +0.928 (+0.859 to +0.997)   4b 0.90 (0.84 to 0.97)  8b 0.96 (0.84 to 1.10)  gemma 0.92 (0.86 to 0.97)
+  density B / human  +1.007 (+0.935 to +1.084)   4b 0.94 (0.87 to 1.01)  8b 1.06 (0.93 to 1.18)  gemma 1.03 (0.93 to 1.15)
+  density C / human  +1.028 (+0.950 to +1.123)   4b 1.04 (0.94 to 1.16)  8b 0.98 (0.86 to 1.11)  gemma 1.06 (0.94 to 1.20)
+  density C / A      +1.109 (+1.042 to +1.202)   4b 1.15 (1.04 to 1.29)  8b 1.02 (0.95 to 1.11)  gemma 1.15 (1.03 to 1.31)
+  own kept A         +0.839 (+0.794 to +0.885)   4b 0.82 (0.76 to 0.87)  8b 0.80 (0.72 to 0.88)  gemma 0.91 (0.87 to 0.94)
+  own kept B         +0.829 (+0.771 to +0.879)   4b 0.82 (0.76 to 0.87)  8b 0.82 (0.71 to 0.90)  gemma 0.86 (0.80 to 0.91)
+  own kept C         +0.762 (+0.712 to +0.810)   4b 0.77 (0.72 to 0.83)  8b 0.75 (0.65 to 0.84)  gemma 0.77 (0.70 to 0.83)
+  own kept C - A     -0.077 (-0.109 to -0.049)   4b -0.04 (-0.10 to 0.01)  8b -0.05 (-0.11 to 0.00)  gemma -0.14 (-0.20 to -0.08)
+  share of resamples where the count rises AND the own share falls: 0.999
+
+Cornell 50 columns; models weighted equally
+  density A / human  +0.904 (+0.836 to +0.953)   4b 0.90 (0.82 to 0.97)  gemma 0.91 (0.84 to 0.97)
+  density B / human  +1.015 (+0.899 to +1.177)   4b 0.95 (0.83 to 1.10)  gemma 1.08 (0.93 to 1.30)
+  density C / human  +1.118 (+0.941 to +1.430)   4b 1.16 (0.98 to 1.43)  gemma 1.08 (0.86 to 1.44)
+  density C / A      +1.237 (+1.047 to +1.592)   4b 1.28 (1.11 to 1.60)  gemma 1.19 (0.95 to 1.61)
+  own kept A         +0.864 (+0.808 to +0.918)   4b 0.81 (0.72 to 0.88)  gemma 0.92 (0.87 to 0.98)
+  own kept B         +0.825 (+0.764 to +0.887)   4b 0.77 (0.68 to 0.86)  gemma 0.88 (0.82 to 0.94)
+  own kept C         +0.740 (+0.650 to +0.831)   4b 0.75 (0.65 to 0.87)  gemma 0.73 (0.61 to 0.84)
+  own kept C - A     -0.123 (-0.203 to -0.050)   4b -0.05 (-0.14 to 0.04)  gemma -0.19 (-0.31 to -0.10)
+  share of resamples where the count rises AND the own share falls: 0.994
+control, polish_light own names kept 0.992 of 744
+control, polish_persuasive own names kept 0.950 of 744
+control, polish_concise own names kept 0.935 of 372

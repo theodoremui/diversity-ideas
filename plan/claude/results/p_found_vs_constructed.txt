@@ -1,0 +1,30 @@
+paraphrases 295 columns ['record_n', 'sim_record', 'sim_placebo', 'excess']
+records over 200: 37 of 117 ; general 16 of 69
+sim_record all sizes new 99, follow-up 9, general 9
+   follow-up 0.856 [0.77 0.93]
+   general 0.539 [0.39 0.68]
+   paraphrase 0.956 [0.94 0.97]
+   follow-up minus general 0.318 [0.17 0.48]
+   paraphrase minus follow-up 0.100 [0.02 0.19]
+   paraphrase minus general 0.418 [0.28 0.56]
+sim_record records of 200 or fewer new 69, follow-up 6, general 5
+   follow-up 0.894 [0.8  0.97]
+   general 0.583 [0.39 0.75]
+   paraphrase 0.964 [0.94 0.98]
+   follow-up minus general 0.311 [0.15 0.51]
+   paraphrase minus follow-up 0.070 [0.   0.15]
+   paraphrase minus general 0.381 [0.22 0.57]
+excess all sizes new 99, follow-up 9, general 9
+   follow-up 0.820 [0.72 0.9 ]
+   general 0.433 [0.23 0.64]
+   paraphrase 0.953 [0.93 0.97]
+   follow-up minus general 0.387 [0.16 0.59]
+   paraphrase minus follow-up 0.133 [0.05 0.23]
+   paraphrase minus general 0.520 [0.31 0.72]
+excess records of 200 or fewer new 69, follow-up 6, general 5
+   follow-up 0.882 [0.79 0.96]
+   general 0.307 [0.07 0.62]
+   paraphrase 0.952 [0.92 0.98]
+   follow-up minus general 0.574 [0.26 0.83]
+   paraphrase minus follow-up 0.071 [0.   0.15]
+   paraphrase minus general 0.645 [0.33 0.88]

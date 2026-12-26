@@ -1,0 +1,4 @@
+follow-ups: n 48 new 0.812 recall 0.769 specificity 0.889 J 0.658 [0.32 0.81]
+general, both desks: n 69 new 0.870 recall 0.767 specificity 0.222 J -0.011 [-0.22  0.32]
+general opinion: n 47 new 0.872 recall 0.829 specificity 0.167 J -0.004 [-0.2   0.41]
+general news: n 22 new 0.864 recall 0.632 specificity 0.333 J -0.035 [-0.42  0.48]

@@ -1,0 +1,16 @@
+columns with 0, 1, 2+ own names: [56, 34] 60
+SE in points for own names kept. 80% power needs 2.8 SE; equality within 4 points needs about 1.36 SE or less for 80%
+  no screening, 150 columns: C-A 1.59, C-B (stands in for C-D) 1.65, detects 4.5; three arms 13 h
+  no screening, 200 columns: C-A 1.39, C-B (stands in for C-D) 1.42, detects 3.9; three arms 17 h
+  no screening, 250 columns: C-A 1.19, C-B (stands in for C-D) 1.25, detects 3.6; three arms 21 h
+  no screening, 300 columns: C-A 1.11, C-B (stands in for C-D) 1.16, detects 3.2; three arms 26 h
+  at least 1 own name, 150 columns: C-A 1.27, C-B (stands in for C-D) 1.29, detects 3.6; three arms 13 h
+  at least 1 own name, 200 columns: C-A 1.08, C-B (stands in for C-D) 1.12, detects 3.1; three arms 17 h
+  at least 1 own name, 250 columns: C-A 0.96, C-B (stands in for C-D) 0.99, detects 2.8; three arms 21 h
+  at least 1 own name, 300 columns: C-A 0.88, C-B (stands in for C-D) 0.92, detects 2.6; three arms 26 h
+  at least 2, 150 columns: C-A 1.08, C-B (stands in for C-D) 1.12, detects 3.1; three arms 13 h
+  at least 2, 200 columns: C-A 0.93, C-B (stands in for C-D) 0.98, detects 2.7; three arms 17 h
+  at least 2, 250 columns: C-A 0.83, C-B (stands in for C-D) 0.86, detects 2.4; three arms 21 h
+  at least 2, 300 columns: C-A 0.77, C-B (stands in for C-D) 0.78, detects 2.2; three arms 26 h
+
+C-A among columns with at least 2 own names -7.2 and with exactly 1 -6.9
