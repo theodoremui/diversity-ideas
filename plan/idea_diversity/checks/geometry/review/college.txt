@@ -1,0 +1,58 @@
+MiniLM snapshot 1110a243fdf4706b3f48f1d95db1a4f5529b4d41 articles 300
+texts 600 max tokens 139
+texts 232 max tokens 47
+ArgKP min cosine to cache 0.9999999999997142
+texts 928 max tokens 118
+texts 240 max tokens 42
+PERSPECTRUM min cosine to cache 0.9999999999996328
+texts 960 max tokens 107
+background questions 191 pairs 382
+minilm axis share projected on three controls 0.858
+mpnet axis share projected on three controls 0.581
+article full within article closer than same-year other end 81.42 early and late squared distance (opening,end) [1.75616152 1.50719448] [1.67522932 1.44562598]
+article para within article closer than same-year other end 51.32 early and late squared distance (opening,end) [0.00674599 0.00721241] [0.01017371 0.00615104]
+article sent within article closer than same-year other end 55.82 early and late squared distance (opening,end) [0.01493811 0.00961038] [0.01102986 0.01057657]
+article opp within article closer than same-year other end 53.39 early and late squared distance (opening,end) [0.01059689 0.01038496] [0.01243143 0.00876067]
+article resid within article closer than same-year other end 54.16 early and late squared distance (opening,end) [0.01003775 0.00655944] [0.01237297 0.00734654]
+ArgKP quartet balanced>pure balanced>3:1 3:1>pure
+full bare [43.52 54.23 50.44 55.02]
+full shared [39.38 51.89 49.87 51.88]
+full varied [33.84 50.97 50.59 51.44]
+full subtract [35.22 52.47 50.82 51.46]
+para bare [50.22 63.85 53.22 61.22]
+para shared [44.08 58.07 52.33 58.16]
+para varied [39.04 54.44 50.91 54.53]
+para subtract [41.73 56.97 51.93 55.53]
+sent bare [55.97 65.31 55.15 64.6 ]
+sent shared [50.68 61.81 54.03 60.59]
+sent varied [41.95 56.28 51.26 55.28]
+sent subtract [44.25 57.66 53.37 56.75]
+opp bare [53.41 64.58 53.74 62.31]
+opp shared [44.8  58.97 52.52 57.66]
+opp varied [39.9  55.46 49.98 54.88]
+opp subtract [42.34 57.12 51.76 55.78]
+resid bare [40.33 54.73 52.43 53.29]
+resid shared [35.83 52.22 50.32 51.24]
+resid varied [34.   50.43 49.91 50.22]
+resid subtract [34.04 50.8  50.13 50.15]
+PERSPECTRUM quartet balanced>pure balanced>3:1 3:1>pure
+full bare [46.1  55.08 51.58 58.16]
+full shared [39.31 51.5  50.38 52.67]
+full varied [33.9  50.93 49.72 51.81]
+full subtract [36.41 50.9  49.76 51.92]
+para bare [55.79 65.95 57.24 65.36]
+para shared [45.3  59.75 54.15 58.37]
+para varied [38.28 53.72 50.95 53.25]
+para subtract [41.72 56.28 52.07 55.82]
+sent bare [52.7  64.78 54.87 64.13]
+sent shared [42.33 56.58 52.19 56.27]
+sent varied [35.57 51.86 50.46 51.49]
+sent subtract [39.46 53.44 50.78 54.12]
+opp bare [61.35 67.8  58.03 68.38]
+opp shared [48.76 62.12 53.96 60.82]
+opp varied [40.23 54.94 50.55 54.39]
+opp subtract [46.58 59.25 53.77 58.42]
+resid bare [44.04 58.5  53.86 57.51]
+resid shared [39.3  54.39 51.72 54.28]
+resid varied [37.52 53.16 50.03 53.56]
+resid subtract [38.15 53.11 51.01 52.41]

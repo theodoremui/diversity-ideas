@@ -1,0 +1,43 @@
+background questions 191 pairs 382
+minilm axis share projected on three controls 0.858
+mpnet axis share projected on three controls 0.581
+cornell 300
+full edges hit 81.42 [78.33 84.54]
+late - early [-0.080932 -0.061569] year sensitivity [[-0.143463 -0.154843]
+ [-0.011846  0.024543]]
+full interior hit 85.32 [83.19 87.56]
+late - early [-0.070672 -0.086828] year sensitivity [[-0.114113 -0.177204]
+ [-0.026289 -0.012205]]
+para edges hit 51.32 [48.56 54.35]
+late - early [ 0.003428 -0.001061] year sensitivity [[ 0.000876 -0.003621]
+ [ 0.005793  0.001239]]
+para interior hit 54.88 [52.37 57.39]
+late - early [-0.000879  0.001609] year sensitivity [[-0.00398  -0.003799]
+ [ 0.002171  0.006974]]
+sent edges hit 55.82 [52.21 59.18]
+late - early [-0.003908  0.000966] year sensitivity [[-8.632e-03 -2.642e-03]
+ [ 5.400e-05  4.115e-03]]
+sent interior hit 56.02 [53.35 58.68]
+late - early [0.001056 0.001034] year sensitivity [[-0.005497 -0.005131]
+ [ 0.006958  0.007199]]
+dartmouth 72
+full edges hit 90.66 [86.62 94.07]
+full interior hit 91.67 [86.74 96.21]
+para edges hit 54.55 [48.36 61.49]
+para interior hit 53.91 [51.52 56.57]
+sent edges hit 52.15 [45.96 56.94]
+sent interior hit 49.75 [46.46 53.28]
+upenn 72
+full edges hit 80.68 [77.27 84.34]
+full interior hit 83.21 [78.03 88.51]
+para edges hit 53.54 [45.2  62.12]
+para interior hit 58.96 [51.13 66.41]
+sent edges hit 57.95 [51.64 63.51]
+sent interior hit 53.28 [46.59 59.97]
+utaustin 72
+full edges hit 92.68 [89.65 95.71]
+full interior hit 92.42 [91.16 94.07]
+para edges hit 49.62 [45.45 53.79]
+para interior hit 53.54 [45.96 61.36]
+sent edges hit 54.42 [51.39 57.58]
+sent interior hit 56.94 [52.53 60.98]

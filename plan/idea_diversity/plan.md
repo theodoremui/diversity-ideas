@@ -6,13 +6,13 @@
 
 ## The paper in three sentences
 
-Studies of whether AI is narrowing what people write mostly use one number: how far apart texts are, on average, in an embedding space. We show that this number hardly moves when arguments disappear, because almost no two pieces in a corpus are about the same question, and that measures which react more cannot tell lost topics from lost arguments. We build a measure that compares pieces on the same question, check it against human labels, and use it on 16 years of opinion writing from 11 student newspapers.
+Studies of whether AI is narrowing what people write often measure how far apart texts are, on average, in an embedding space. In our pilot the mean barely moved when we removed sides independently across debates, but the effect depended on which sides disappeared together. We plan to evaluate a measure that compares pieces on the same question against human labels before applying it to opinion writing within the approved scope.
 
 **Question:** when a diversity score falls, which narrowed: the topics, the positions, or the reasons? And did positions or reasons narrow after ChatGPT?
 
 ## What today's checks show
 
-**1. The usual score is nearly blind to lost arguments.** 72 ideas from public debates, labelled by people. We removed half of them in three ways and kept the number of arguments the same (400 made-up corpora, MPNet embeddings).
+**1. The usual score missed most random losses of arguments.** 72 ideas from public debates, labelled by people. We removed half of them in three ways and kept the number of arguments the same (400 made-up corpora, MPNet embeddings).
 
 | What disappeared | Usual score | How often it was noticed |
 |---|---:|---:|
@@ -21,7 +21,11 @@ Studies of whether AI is narrowing what people write mostly use one number: how 
 | Half the reasons on every side | 0.0% | 10% |
 | Everything but one argument a question | -0.4% | 26% |
 
-"Noticed" means below the 5th percentile of full corpora, so 5% is chance. MiniLM gives the same picture. The Vendi score reacts more (-26%, -6%, -3%, -11%) and always notices the full collapse, but one number cannot say whether questions or arguments went, and a shift of attention with no idea lost moves it by -8%. The reason is arithmetic: the most the score can lose is the share of pairs on the same question times how much closer those pairs could get. With 18 questions that is 0.4%. With 100 it is about 0.1%.
+"Noticed" means below the 5th percentile of full corpora, so 5% is chance. MiniLM gives the same picture. The Vendi score reacts more (-26%, -6%, -3%, -11%) and always notices the full collapse, but one number cannot say whether questions or arguments went, and a shift of attention with no idea lost moves it by -8%. The earlier estimates of 0.4% for 18 questions and about 0.1% for 100 cover only the same-question contribution. Removing arguments can also move the distances between questions.
+
+**Follow-up on public data.** In a separate 38-question ArgKP experiment, removing one side per question reduced mean MPNet distance by 0.00046 under fair assignment and 0.00892 when MiniLM coordinated the assignments across questions. One coordinate fitted to differences within 424 paraphrase pairs recovered the two sides from four distinct reasons on 79.2% of ArgKP trials with MPNet, versus 67.1% using full similarity and 80.4% with a sentiment-based coordinate. The sentiment result limits interpretation. See the [exploratory checks, failures and controls](checks/geometry/README.md). No change to article permissions or study locks.
+
+**Adversarial review of viewpoint balance.** For a shift from two arguments per side to three on one side and one on the other, the share of opposing pairs falls from 4/6 to 3/6 either way. In simulated collections of 20 PERSPECTRUM test debates, mean within-question MPNet cosine distance detected the drop 86.9% of the time toward support and 27.0% toward opposition. With a separate balanced reference pair the rates were 64.5% and 64.7%. On 47 additional claims the corresponding rates were 72.6% and 51.2%, then 63.6% and 65.2%. The extreme reversal did not replicate consistently. A 516-article window check across the four permitted campuses provided no independent stance labels. See the [review, proof, figure and negative results](checks/geometry/review/README.md). No historical stance or training-effect claim is supported.
 
 **2. A same-question measure sees it.** Comparing only pairs on the same question, a perfect reader reports drops of 33%, 33% and 100% for lost sides, lost reasons and full collapse, and -4% for lost questions. A reader that is wrong 20% of the time still notices all three losses every time.
 
