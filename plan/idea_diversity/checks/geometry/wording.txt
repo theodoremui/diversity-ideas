@@ -1,0 +1,33 @@
+background questions 212 pairs 424
+ArgKP minilm higher lower gap forward reverse (percentage points)
+valence [52.18  47.9    4.28   5.371  1.091]
+length [50.07  50.007  0.063  1.823  1.76 ]
+negation [51.171 48.897  2.273  3.918  1.645]
+lexical [51.3   48.789  2.511  3.941  1.43 ]
+stance [53.445 46.631  6.814  7.92   1.106]
+wording [53.194 46.896  6.298  7.613  1.315]
+random policy central 95% [-1.485  1.502]
+ArgKP mpnet higher lower gap forward reverse (percentage points)
+valence [52.163 48.009  4.154  5.05   0.896]
+length [50.119 50.063  0.056  1.837  1.781]
+negation [50.869 49.293  1.576  2.726  1.15 ]
+lexical [51.279 48.881  2.398  3.38   0.981]
+stance [54.573 45.602  8.971  9.772  0.801]
+wording [53.619 46.538  7.082  8.714  1.632]
+random policy central 95% [-0.61   0.588]
+PERSPECTRUM minilm higher lower gap forward reverse (percentage points)
+valence [51.297 48.795  2.502  4.878  2.376]
+length [50.203 49.853  0.349  2.181  1.832]
+negation [50.962 49.086  1.876  4.037  2.161]
+lexical [50.1   50.003  0.097  2.158  2.061]
+stance [52.168 47.99   4.178  6.986  2.808]
+wording [52.193 48.012  4.181  6.929  2.748]
+random policy central 95% [-0.154  0.16 ]
+PERSPECTRUM mpnet higher lower gap forward reverse (percentage points)
+valence [51.409 48.778  2.631  4.064  1.432]
+length [49.697 50.47  -0.773  1.307  2.08 ]
+negation [50.693 49.455  1.238  2.584  1.346]
+lexical [50.163 50.     0.163  1.639  1.476]
+stance [53.453 46.688  6.765  8.92   2.155]
+wording [53.119 47.04   6.079  8.811  2.733]
+random policy central 95% [-0.257  0.252]

@@ -1,0 +1,102 @@
+ArgKP topics 38 per collection 152 draws 200
+within pair share 0.019867549668874173
+
+score minilm selector mpnet R 3.126 95% topic sensitivity [2.581 3.698]
+main valence 2.33 R minus this [0.458 1.214]
+main length 0.948 R minus this [1.605 2.78 ]
+main negation 1.837 R minus this [0.812 1.775]
+main pro 1.052 R minus this [1.432 2.721]
+main lexical 2.176 R minus this [0.57  1.422]
+main minilm 3.002 R minus this [0.027 0.264]
+main mpnet 3.126 R minus this [0. 0.]
+adjusted mpnet 1.295 R minus this [1.371 2.319]
+mixed1 mpnet 0.984 R minus this [1.593 2.722]
+mixed2 mpnet 1.002 R minus this [1.588 2.693]
+paired D changes vs balanced two-reason split; balanced mean 0.8379137940007247
+fair -0.0002223 draw percentiles [-3.523e-04 -7.810e-05]
+mpnet -0.0041462 draw percentiles [-0.0053067 -0.0031775]
+pro -0.000318 draw percentiles [-7.791e-04  9.510e-05]
+valence -0.0026768 draw percentiles [-0.0036859 -0.0017445]
+lexical -0.0023924 draw percentiles [-0.0037521 -0.0004535]
+length -0.0001264 draw percentiles [-0.0006186  0.0002282]
+negation -0.0017678 draw percentiles [-0.002905 -0.000703]
+same-topic delta -0.011188052709051766 mean squared within signal 0.06967953887329095 B 0.004003470949954871
+vs all four reasons -0.004558325902988115 fair -0.0006343941109793671
+quartet accuracy {'cosine': 0.5026, 'valence': 0.5543, 'length': 0.347, 'negation': 0.4282, 'tfidf': 0.4107}
+quartet minus tfidf [0.06  0.124]
+quartet minus valence [-0.131  0.025]
+
+score mpnet selector minilm R 5.29 95% topic sensitivity [4.285 6.321]
+main valence 3.741 R minus this [0.785 2.328]
+main length 0.899 R minus this [3.302 5.482]
+main negation 2.561 R minus this [1.663 3.87 ]
+main pro 1.239 R minus this [2.813 5.25 ]
+main lexical 3.372 R minus this [0.993 2.996]
+main minilm 5.29 R minus this [0. 0.]
+main mpnet 5.54 R minus this [-0.495 -0.065]
+adjusted minilm 1.323 R minus this [3.037 4.916]
+mixed1 minilm 0.987 R minus this [3.284 5.342]
+mixed2 minilm 1.017 R minus this [3.271 5.3  ]
+paired D changes vs balanced two-reason split; balanced mean 0.8270388501281561
+fair -0.0004601 draw percentiles [-0.0005959 -0.0003121]
+minilm -0.0089175 draw percentiles [-0.0106759 -0.0072964]
+pro -0.0009308 draw percentiles [-0.0014815 -0.000378 ]
+valence -0.0058648 draw percentiles [-0.0076352 -0.0038263]
+lexical -0.0051375 draw percentiles [-0.0079728 -0.0008404]
+length -0.0002611 draw percentiles [-0.0007774  0.0001102]
+negation -0.0035385 draw percentiles [-0.0055093 -0.0017257]
+same-topic delta -0.02315786105528675 mean squared within signal 0.07442718789738975 B 0.008628831736886765
+vs all four reasons -0.00932825938266666 fair -0.0008708613888968506
+quartet accuracy {'cosine': 0.6711, 'valence': 0.5543, 'length': 0.347, 'negation': 0.4282, 'tfidf': 0.4107}
+quartet minus tfidf [0.217 0.304]
+quartet minus valence [0.041 0.188]
+PERSPECTRUM topics 58 per collection 116 draws 200
+within pair share 0.008695652173913044
+
+score minilm selector mpnet R 1.888 95% topic sensitivity [1.413 2.476]
+main valence 1.431 R minus this [0.109 0.879]
+main length 0.948 R minus this [0.413 1.578]
+main negation 1.165 R minus this [0.32  1.215]
+main pro 1.415 R minus this [-0.129  1.16 ]
+main lexical 1.106 R minus this [0.329 1.33 ]
+main minilm 1.807 R minus this [-0.134  0.28 ]
+main mpnet 1.888 R minus this [0. 0.]
+adjusted mpnet 1.416 R minus this [0.206 0.798]
+mixed1 mpnet 1.016 R minus this [0.398 1.457]
+mixed2 mpnet 1.0 R minus this [0.414 1.472]
+paired D changes vs balanced two-reason split; balanced mean 0.8823053501727128
+fair -0.0001562 draw percentiles [-3.012e-04 -1.300e-05]
+mpnet -0.0022947 draw percentiles [-0.0034088 -0.0012667]
+pro -0.0011561 draw percentiles [-0.0018629 -0.0005302]
+valence -0.0011953 draw percentiles [-0.0021301 -0.0004207]
+lexical -0.000412 draw percentiles [-0.001317  0.0003  ]
+length -3.2e-05 draw percentiles [-0.000546   0.0004224]
+negation -0.0005538 draw percentiles [-0.0013952  0.0001518]
+same-topic delta -0.017959301470393166 mean squared within signal 0.13848662119701743 B 0.0021572623942513504
+quartet accuracy {'cosine': 0.4406, 'valence': 0.4109, 'length': 0.3574, 'negation': 0.3517, 'tfidf': 0.3642}
+quartet minus tfidf [0.021 0.131]
+quartet minus valence [-0.044  0.103]
+
+score mpnet selector minilm R 2.323 95% topic sensitivity [1.587 3.226]
+main valence 1.728 R minus this [0.126 1.182]
+main length 0.976 R minus this [0.569 2.289]
+main negation 1.225 R minus this [0.493 1.852]
+main pro 1.748 R minus this [-0.374  1.716]
+main lexical 1.099 R minus this [0.507 2.104]
+main minilm 2.323 R minus this [0. 0.]
+main mpnet 2.327 R minus this [-0.274  0.26 ]
+adjusted minilm 1.575 R minus this [0.328 1.263]
+mixed1 minilm 1.011 R minus this [0.575 2.215]
+mixed2 minilm 1.0 R minus this [0.584 2.225]
+paired D changes vs balanced two-reason split; balanced mean 0.8639426663687791
+fair -0.0002033 draw percentiles [-3.217e-04 -7.390e-05]
+minilm -0.003303 draw percentiles [-0.0045292 -0.0022278]
+pro -0.0019556 draw percentiles [-0.0029327 -0.0011382]
+valence -0.0019096 draw percentiles [-0.0030994 -0.0007025]
+lexical -0.0004343 draw percentiles [-0.0013403  0.0001942]
+length -0.0001477 draw percentiles [-0.0007312  0.0002934]
+negation -0.0007313 draw percentiles [-1.982e-03  6.420e-05]
+same-topic delta -0.023380462851651292 mean squared within signal 0.13468772125612694 B 0.003126889493130856
+quartet accuracy {'cosine': 0.4728, 'valence': 0.4109, 'length': 0.3574, 'negation': 0.3517, 'tfidf': 0.3642}
+quartet minus tfidf [0.043 0.177]
+quartet minus valence [-0.013  0.134]
