@@ -140,7 +140,8 @@ data/data/*
 
 # Derived per-article features (kept local, never committed)
 data/derived/
-data/
+/data/*
+!/data/README.md
 
 # Personal Claude Code notes
 CLAUDE.local.md

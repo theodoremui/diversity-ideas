@@ -6,25 +6,24 @@ When a decision changes how work should be done, update this file in the same se
 
 ## Scope
 
-There are two active pieces of work. [STUDY_MAP.md](STUDY_MAP.md) lists every folder.
+The primary focus is **Retrieval-Augmented Drafting**, previously called Study Q. Start with `studies/retrieval_augmented_drafting/README.md`; [STUDY_MAP.md](STUDY_MAP.md) connects it to the original records. Its core experiment was completed under locked rules and remains exploratory. On December 27, the author requested that it and the original embedding study be the only research projects in the repository.
 
-1. **The original embedding study (ICHMS paper):** yearly average embedding distance across student newspapers. Paper: `notes/reference/ICHMS2026_Paper.pdf`. Notebooks and code: `notebooks/campus_discourse/`, `src/campus_discourse/`, `publications/2024/`.
-2. **The idea-diversity study:** whether the range of ideas in campus opinion writing is shrinking, and whether topics, positions or reasons are what shrank. Plan, checks and results: `plan/idea_diversity/`. First target ACL (January 4), fallback ICML (January 22).
+The drafting experiment's frozen files are at `plan/study_optimization/`, their original tagged paths. The project home links directly to them so the locked checks continue to work. Start the original embedding study at `studies/embedding_analysis/README.md`. Do not edit frozen files or overwrite their outputs; follow the provenance page when reproduction is needed.
 
-**Everything in `archive/` and `notes/archive/` is out of scope** (author decision, Dec 26). That includes Study Q, proposals 08 and 09, and the other plans. Don't build on it, run it, update it or suggest returning to it unless the author asks.
+The shared implementation lives in `src/retrieval_effects/`. `src/collapse_wild/` is a compatibility package for frozen imports; its `legacy_imports/` preserves the old module names. Do not remove those aliases or change the tagged imports. See `plan/README.md` for current and historical plans and `data/README.md` for local data locations.
 
-- The idea-diversity rules are not locked. Until the author says otherwise, text after 2021 is read for Cornell only, and Dartmouth, Penn and UT Austin are read to 2021. Using the other seven papers also needs the author's approval.
-- Measure every new suggestion against the author's question above, and say so before starting anything that moves away from it.
-- When a job, check or decision changes the state of the study, update `plan/idea_diversity/plan.md` in the same turn, with measured numbers.
+- Until the author says otherwise, text after 2021 is read for Cornell only, and Dartmouth, Penn and UT Austin are read to 2021. Using the other seven papers also needs the author's approval.
+- Measure new work against the writer-detail retention question and say so before starting work that moves away from it.
+- When a job, check or decision changes the state of a study, update its current study overview in the same turn, with measured numbers.
 
 ## Commands
 
-Run everything from the repository root. Always sync both groups, because `uv sync` is exact. The group is still called `collapse-wild`, but idea diversity needs it.
+Run everything from the repository root. Always sync both groups, because `uv sync` is exact. The drafting experiment's dependency group is called `collapse-wild`.
 
 ```sh
 uv sync --frozen --group dev --group collapse-wild
 uv run --frozen --group collapse-wild python -m pytest tests
-uv run --frozen --group collapse-wild python plan/idea_diversity/checks/known_change.py
+uv run --frozen --group collapse-wild python -m pytest plan/study_optimization/test_study_q.py plan/study_optimization/test_study_q_followups.py
 
 # Article archive, read-only
 uv run --frozen python -m src.ingest.opinions status
@@ -35,8 +34,8 @@ uv run --frozen python -m src.ingest.opinions verify
 
 - `src/archive_corpus.py` reads the validated snapshots through their `current` links: `data/corpus/opinions_2010_2026/current` and `data/corpus/news_2010_2026/current`. Running `validate` moves those links and would silently change the inputs.
 - Article text is in `articles/<school>/<year>.parquet`. Filter on `extraction_status` and check `review_flags` before analysis.
-- Public argument data is in `data/external/`. Idea-diversity outputs go to `data/derived/idea_diversity/`. Its checks also read saved embeddings in `data/derived/09_collapse_wild/`, so keep that folder.
-- `data/` is ignored by Git. `*.parquet` goes through Git LFS, and an LFS pointer is not data.
+- Study Q's local data and outputs are in `data/derived/study_q/`; it also uses inputs in `data/derived/09_collapse_wild/` and an earlier check uses `data/derived/crowding_out/`, so keep those folders.
+- Data files under `data/` are ignored by Git; only the navigation guide `data/README.md` is included. `*.parquet` goes through Git LFS, and an LFS pointer is not data.
 - UC San Diego, UC Riverside, UC Santa Cruz, UCSB, Swarthmore and UC Davis were dropped from proposal 09. Ask before using them here.
 
 ## Rules

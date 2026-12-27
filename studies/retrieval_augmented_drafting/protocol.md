@@ -1,0 +1,1 @@
+../../plan/study_optimization/study_q_rules.md
