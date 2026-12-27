@@ -1,1 +1,0 @@
-../retrieval_effects/local_grounding.py

@@ -1587,7 +1587,7 @@ topics_trend_df.plot(x='year', y='topics_count', kind='line')
 
 
     
-![png](output_47_1.png)
+![png](../stanford-topics-count.png)
     
 
 
@@ -1605,7 +1605,7 @@ topics_trend_df.plot(x='year', y='pairwise', kind='line')
 
 
     
-![png](output_48_1.png)
+![png](../stanford-topics-pairwise.png)
     
 
 
