@@ -7,9 +7,9 @@ In this project, we use web scraping and natural language processing to measure 
 
 ## Research documentation
 
-**Start with the [study map](STUDY_MAP.md).** It shows which files belong to the current study and which are parked or archived.
+**Start with the [study map](STUDY_MAP.md).**
 
-The current paper's main study is [Study Q](plan/study_optimization/study_q_rules.md), a controlled drafting experiment on whether retrieved articles displace a writer's own local detail. The earlier [proposal 09](notes/ideas/09_collapse_wild/09_proposal.md) and its supporting records provide background; its novelty benchmark and held-out field test were dropped. Earlier proposals and notes are in [notes/archive](notes/archive/README.md). Archive coverage reports and research plans are in [docs](docs/README.md).
+The project has two active parts: the original embedding study ([ICHMS paper](notes/reference/ICHMS2026_Paper.pdf)) and the [idea-diversity study](plan/idea_diversity/plan.md), which asks what the embedding score misses and whether topics, positions or reasons narrowed. Unrelated work is in the [archive](archive/README.md), and archive coverage reports are in [docs](docs/README.md).
 
 ## Opinion archive, 2010–2026
 

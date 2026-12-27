@@ -1,0 +1,24 @@
+synthetic train/test sizes 576 1152
+MiniLM individual binary accuracies {'target': 0.6415, 'value': 0.697, 'direct': 0.5061, 'product': 0.5503}
+MPNet individual binary accuracies {'target': 0.6944, 'value': 0.9826, 'direct': 0.5894, 'product': 0.6771}
+pairs of tests 5760
+                same_option  other_option  balanced  both_correct
+MiniLM_shift          52.10         47.93     50.02          0.36
+MiniLM_direct         50.54         49.64     50.09          3.04
+MiniLM_value          69.22         30.85     50.03          0.38
+MiniLM_product        54.31         50.24     52.27         15.47
+MPNet_shift           93.06          6.94     50.00          0.00
+MPNet_direct          57.27         54.15     55.71         32.27
+MPNet_value           98.26          1.74     50.00          0.00
+MPNet_product         68.09         56.39     62.24         35.50
+nli                   89.41         89.41     89.41         89.41
+               MiniLM_shift  MiniLM_direct  MiniLM_value  MiniLM_product  MPNet_shift  MPNet_direct  MPNet_value  MPNet_product    nli
+frame aligned                                                                                                                         
+0     False           46.74          49.38         32.29           55.14         4.17         51.18         1.04          72.36  86.81
+      True            53.40          50.62         67.71           58.61        95.83         50.90        98.96          75.97  86.81
+1     False           48.12          49.44         28.96           48.61        18.06         59.65         5.90          64.86  89.58
+      True            51.88          50.56         71.32           53.47        81.94         69.93        94.10          71.67  89.58
+2     False           47.64          49.58         30.56           48.82         3.12         53.40         0.00          40.42  83.68
+      True            52.36          50.69         69.44           53.68        96.88         56.18       100.00          61.81  83.68
+3     False           49.24          50.14         31.60           48.40         2.43         52.36         0.00          47.92  97.57
+      True            50.76          50.28         68.40           51.46        97.57         52.08       100.00          62.92  97.57

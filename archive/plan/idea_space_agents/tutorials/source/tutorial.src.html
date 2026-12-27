@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>From Attribution Errors to False Trends: a tutorial</title>
+<style><!--include:style.css-->
+.toc{font-size:16px;columns:2;column-gap:40px;padding-left:1.5em}.toc li{break-inside:avoid}@media(max-width:600px){.toc{columns:1}}
+h1{font-size:clamp(31px,4.3vw,46px)}
+</style></head><body>
+<nav class="bar"><b><a href="index.html">Overview</a></b><a href="tutorial.html" aria-current="page">Tutorial</a><a href="guide.html">Interactive guide</a><a href="slides_problem.html">Slides: motivation</a><a href="slides_experiment.html">Slides: experiments</a></nav>
+<main>
+<h1>From Attribution Errors to False Trends: Evaluating Multi-Agent Verification for Longitudinal Argument Analysis</h1>
+<p class="sub">Tutorial: definitions, experimental design, estimation and interpretation</p>
+<dl class="abs">
+<dt>Problem</dt><dd>The mean pairwise cosine distance between opinion articles fell at several US student newspapers between 2010 and 2024. This statistic does not separate changes in topic, stance, reasons and quotation. An LLM can label stance and reasons directly, but it may assign a quoted speaker’s stance to the author. This error is called misattribution.</dd>
+<dt>Method</dt><dd>A lead reader extracts the author’s stance and first reason, and runs one targeted retrieval step when evidence is missing. An independent verifier repeats the extraction from the same passages without seeing the lead’s output.</dd>
+<dt>Evaluation</dt><dd>Four experiments measure (1) extraction accuracy under controlled retrieval, (2) dependence on a peer verdict, (3) error in an estimated change over time, and (4) stability on native articles.</dd>
+<dt>Status</dt><dd>The baseline is published. The four experiments are proposed and have not been run. All agent outputs in this tutorial are invented.</dd></dl>
+<div class="scroll"><table><tr><th>Tag</th><th>Meaning</th></tr>
+<tr><td><span class="tag measured">● Measured</span></td><td>A published value from ICHMS 2026 or another cited paper</td></tr>
+<tr><td><span class="tag proposed">◇ Proposed</span></td><td>A design decision or threshold in the research plan</td></tr>
+<tr><td><span class="tag invented">▲ Invented</span></td><td>A teaching example, reproducible with <a href="transit_fee_study.py">transit_fee_study.py</a>. “Step 4” means <code>python3 transit_fee_study.py 4</code>.</td></tr></table></div>
+<ol class="toc">
+<li><a href="#design">Research questions and study design</a></li><li><a href="#baseline">Baseline: mean pairwise cosine distance</a></li><li><a href="#task">Annotation task: stance and reasons</a></li><li><a href="#error">Effect of one misattribution</a></li><li><a href="#retrieval">Retrieval: fixed and adaptive</a></li><li><a href="#protocol">The lead–verifier protocol</a></li><li><a href="#benchmark">Benchmark construction</a></li><li><a href="#controls">Experiment 1: retrieval and verification</a></li><li><a href="#advice">Experiment 2: randomized peer verdicts</a></li><li><a href="#estimation">Estimating reason diversity</a></li><li><a href="#synthetic">Experiment 3: synthetic trend recovery</a></li><li><a href="#mix">Decomposing the change in cosine distance</a></li><li><a href="#transfer">Experiment 4: transfer to native articles</a></li><li><a href="#inference">Statistical inference</a></li><li><a href="#results">Decision rules and a worked results table</a></li><li><a href="#outcomes">What each outcome establishes</a></li><li><a href="#followups">Follow-up experiments</a></li><li><a href="#real">Running the study</a></li><li><a href="#notation">Notation and references</a></li>
+</ol>
+
+<section id="design"><h2>1. Research questions and study design</h2>
+<p>The study has five research questions. Each question is answered by one experiment or one analysis with its own data and metric. <span class="tag proposed">◇ Proposed</span></p>
+<div class="scroll"><table><tr><th>Research question</th><th>Test</th><th>Reference labels</th><th>Primary metric</th></tr>
+<tr><td><b>RQ1.</b> Does an independent verifier reduce misattribution, compared with a single agent that reads the same passages?</td><td>Experiment 1</td><td>Human labels from PERSPECTRUM, speakers assigned by code</td><td>Supported challenge accuracy</td></tr>
+<tr><td><b>RQ2.</b> Does the verifier rely on evidence or on another agent’s verdict?</td><td>Experiment 2</td><td>Errors inserted by code</td><td>Correct acceptance and exact repair</td></tr>
+<tr><td><b>RQ3.</b> Do the remaining errors bias an estimated change over time?</td><td>Experiment 3</td><td>Synthetic periods with a known change</td><td>Absolute trend error</td></tr>
+<tr><td><b>RQ4.</b> How much of the published decline in cosine distance is a composition effect?</td><td>Kitagawa decomposition</td><td>None needed; this is an accounting identity</td><td>Composition and rate effects</td></tr>
+<tr><td><b>RQ5.</b> Is the procedure stable on native newspaper articles?</td><td>Experiment 4</td><td>Only for inserted text</td><td>False-attribution rate on inserts</td></tr></table></div>
+<p>The main hypothesis for RQ1 is that a verifier increases accuracy even when both systems read identical passages. The competing hypothesis is that any gain comes from better retrieval or from additional model calls. The strongest baseline is a single agent that reads both complete articles.</p>
+<h3>Units of analysis</h3>
+<p>The study measures quantities at several levels. A passage has a speaker. An article has a stance and a first reason. A pair of articles has a relation. A set of pairs has a rate.</p>
+<figure><!--fig:study_design--><figcaption><b>Figure 1.</b> Study map. $E_j$ and $Y$ are the pair labels defined in Section 4. The benchmark branch measures correctness. The campus branch measures the output and stability of a fixed procedure.</figcaption></figure>
+<p>The two branches support different conclusions. In the benchmark branch the correct labels are known, so accuracy can be computed. In the campus branch they are unknown, so accuracy cannot be computed.</p>
+</section>
+
+<section id="baseline"><h2>2. Baseline: mean pairwise cosine distance</h2>
+<h3>2.1 Definition</h3>
+<p>Let $e_i$ be the embedding vector of article $i$. The <b>cosine distance</b> between two articles is</p>
+$$d_{ij}=1-\cos(e_i,e_j)=1-\frac{e_i\cdot e_j}{\|e_i\|\,\|e_j\|}.$$
+<p>It is 0 when the vectors have the same direction and 1 when they are orthogonal. For campus $c$ and year $t$ with $n$ articles, the <b>mean pairwise cosine distance</b> averages over all unordered pairs:</p>
+$$D_{ct}=\binom n2^{-1}\sum_{i<j}d_{ij},\qquad\binom n2=\frac{n(n-1)}2.$$
+<p>$D_{ct}$ is undefined when $n<2$. It should then be recorded as missing, because a value of 0 would mean that all articles are identical in direction.</p>
+<h3>2.2 Worked example</h3>
+<p>Four invented articles discuss one policy question: <em>Should every student pay the transit fee?</em> The article IDs are A, B, C and F. The letters D and E are not used as IDs, because $D$ and $E$ denote statistics. <span class="tag invented">▲ Invented</span></p>
+<div class="scroll"><table><tr><th>ID</th><th>Key passages</th><th>Author’s stance</th><th>First reason</th></tr>
+<tr><td><b>A</b></td><td>¶2 “Reject the fee. Walkers would pay for nothing.” The senator’s line drew applause on Monday.<br>¶6 I disagree about walkers. I would vote yes because students without cash for each ride could reach night shifts.</td><td>for</td><td>access</td></tr>
+<tr><td><b>B</b></td><td>¶3 I support the fee because fewer cars will clog campus.</td><td>for</td><td>congestion</td></tr>
+<tr><td><b>C</b></td><td>¶2 The fee earns my yes. A student with an empty wallet could still get to a late shift.</td><td>for</td><td>access</td></tr>
+<tr><td><b>F</b></td><td>¶2 I would vote no. Students who walk to class would pay for rides they never take.</td><td>against</td><td>walkers do not benefit</td></tr></table></div>
+<p>Assign invented three-dimensional embeddings $e_A=(2,2,1)$ and $e_F=(1,2,2)$. The calculation has three steps.</p>
+<ol class="steps"><li><div><p>Norms: $\|e_A\|=\sqrt{4+4+1}=3$ and $\|e_F\|=3$.</p></div></li>
+<li><div><p>Dot product: $e_A\cdot e_F=2\cdot1+2\cdot2+1\cdot2=8$.</p></div></li>
+<li><div><p>Distance: $d_{AF}=1-8/(3\cdot3)=.111$.</p></div></li></ol>
+<p>For $e_B=(6,3,-2)$ with norm 7, the same steps give $d_{AB}=1-16/21=.238$. Dividing each vector by its norm first gives the same result, and this normalization should be applied once.</p>
+<figure><!--fig:vectors--><figcaption><b>Figure 2.</b> Left: unit vectors of the four articles. Right: the cosine distance matrix. Step 1.</figcaption></figure>
+<figure><!--fig:pair_distance--><figcaption><b>Figure 3.</b> The six pairwise distances. The mean is $D=(.111+.185+.238+.317+.333+.619)/6=.301$. The pair with the smallest distance, (A, F), has opposite stances.</figcaption></figure>
+<p>Articles A and F have opposite stances and the smallest distance. Article A quotes the argument that article F makes, so the two texts share topic and vocabulary. The embedding represents all sentences in an article, including quoted ones.</p>
+<p>Distance can be evaluated as a ranking score for stance. The AUROC is the probability that a randomly chosen opposite-stance pair has a larger distance than a randomly chosen same-stance pair. Of the $3\times3=9$ comparisons, 6 are ranked correctly, so AUROC = 6/9 = .667. Chance level is .5. All three ranking errors involve the pair (A, F).</p>
+<details><summary>Exercise 1. Article C gives the same reason as article A. Why is F closer to A than C is?</summary><div><p>The embedding encodes the content of the whole article. Article A contains the walker argument in ¶2, and article F consists mainly of that argument. Article C contains only the access argument. A common mistake is to interpret distance as disagreement between authors. It measures dissimilarity between texts.</p></div></details>
+<h3>2.3 Dimensionality reduction changes distances</h3>
+<p>Embeddings have hundreds of dimensions, and a 2-D or 3-D plot requires a projection. Extend the vectors to six dimensions: $e_A=(2,2,1,3,0,0)$, $e_B=(6,3,-2,7,0,0)$, $e_F=(1,2,2,0,3,0)$. Then project them onto the first three.</p>
+<figure><!--fig:projection--><figcaption><b>Figure 4.</b> Distances from article A before and after projection. In six dimensions B is closer to A. In the projection F is closer.</figcaption></figure>
+<p>The order of the two distances reverses. PCA and t-SNE also discard information, so distances must be computed in the original space. The <a href="guide.html#geometry">interactive guide</a> shows both values for any pair.</p>
+<h3>2.4 Published results</h3>
+<p>The ICHMS 2026 paper computed $D_{ct}$ for eight student newspapers with <code>text-embedding-3-large</code> at 1,024 dimensions, using one vector per article. No newspaper showed a sustained increase. <span class="tag measured">● Measured</span></p>
+<figure><!--fig:annual--><figcaption><b>Figure 5.</b> Annual $D_{ct}$ for Stanford and Brown. Dotted lines are unweighted means of the five annual values in each period. Brown is a contrasting series, not a causal control.</figcaption></figure>
+<div class="scroll"><table><tr><th>Series</th><th class="n">2010–14</th><th class="n">2015–19</th><th class="n">2020–24</th><th class="n">Late − early</th></tr>
+<tr><td>Stanford (488 / 334 / 533 articles)</td><td class="n">.7232</td><td class="n">.7264</td><td class="n">.6206</td><td class="n">−.1026</td></tr>
+<tr><td>Brown (2,065 / 1,545 / 852)</td><td class="n">.4990</td><td class="n">.4948</td><td class="n">.5078</td><td class="n">+.0088</td></tr>
+<tr><td>Harvard, pooled genres (3,098 / 2,649 / 2,050)</td><td class="n">.5596</td><td class="n">.5288</td><td class="n">.4704</td><td class="n">−.0892</td></tr>
+<tr><td>Harvard, mean of three within-genre series</td><td class="n">.5401</td><td class="n">.4830</td><td class="n">.4379</td><td class="n">−.1022</td></tr></table></div>
+<p>At Stanford the first two periods have almost equal means, so the decline occurs after 2019. At Harvard the decline also appears within each genre, so a change in genre shares does not explain it.</p>
+<p>The paper reports a mean coefficient of variation below 5% over 100 bootstrap resamples. This describes sampling variability. It does not identify which property of the articles changed.</p>
+<h3>2.5 What the baseline cannot identify</h3>
+<p>Four different changes in the articles can each lower $D_{ct}$:</p>
+<div class="scroll"><table><tr><th>Change</th><th>Example</th><th>Do authors’ reasons converge?</th><th>Analysis</th></tr>
+<tr><td>Stance distribution</td><td>Fewer articles oppose the fee</td><td>Not necessarily</td><td>Position diversity $S^*$, Section 10</td></tr>
+<tr><td>Reasons within a stance</td><td>All supporters now cite access</td><td>Yes</td><td>Reason diversity $R$, Section 10</td></tr>
+<tr><td>Issue composition</td><td>More articles about transit, fewer about the library</td><td>No</td><td>Kitagawa decomposition, Section 12</td></tr>
+<tr><td>Quotation prevalence</td><td>More articles quote an opponent</td><td>No</td><td>Synthetic trend recovery, Section 11</td></tr></table></div>
+<details><summary>Data checks required before the baseline is reused</summary><div><ul><li>The original preprocessing removed English stopwords, which can delete negations such as “not”.</li>
+<li>The published table prints a total of 37,272 articles, but its rows sum to 41,841. The difference comes from Cornell (3,574 in the notebook, 8,093 in the table) and UPenn (4,116 and 4,166).</li>
+<li>The plan first reproduces every Stanford annual count and distance within rounding. Other campuses are added only after the same check.</li>
+<li>If the original vectors are unavailable, re-embedded articles form a separate proxy series.</li></ul></div></details>
+</section>
+
+<section id="task"><h2>3. Annotation task: stance and reasons</h2>
+<h3>3.1 Labels for one article</h3>
+<p>For every article the reader outputs one structured record. The instructions are frozen before any test data are processed. <span class="tag proposed">◇ Proposed</span></p>
+<div class="scroll"><table><tr><th>Field</th><th>Definition</th><th>Allowed values</th></tr>
+<tr><td><b>Question</b> $q$</td><td>The policy question the article answers, defined by decision maker, action, affected group and conditions. “Fund transit” and “require every student to pay a transit fee” are different questions.</td><td>One item of a frozen question inventory, or unmatched</td></tr>
+<tr><td><b>Stance</b> $s$</td><td>The answer to $q$ that the <em>author</em> endorses</td><td>for, against, conditional/mixed, no answer, unclear</td></tr>
+<tr><td><b>First reason</b></td><td>The first explicit justification, in reading order, that the author endorses and links to the stance. Reasons attributed only to other speakers are skipped.</td><td>Text span, or no explicit reason</td></tr>
+<tr><td><b>Evidence</b></td><td>Citations for the proposition, its speaker, the author’s adoption or rejection, and the reason</td><td>Paragraph IDs and character offsets</td></tr></table></div>
+<p>The correct record for article A is:</p>
+<pre>{"article": "A",
+ "question": "Should every student pay the transit fee?",
+ "stance": "for",
+ "first_reason": "students without cash for each ride could reach night shifts",
+ "evidence": {"quoted_proposition": "¶2", "speaker_of_¶2": "senator",
+              "author_rejects_¶2": "¶6", "author_adopts_stance": "¶6", "reason": "¶6"},
+ "status": "answered"}</pre>
+<p>The first reason is used because it can be located in the text. Selecting the author’s most important reason would require inferring a motive.</p>
+<h3>3.2 Labels for a pair of articles</h3>
+<p>Two articles are compared only if they answer the same question. Their stances are compared first. Their reasons are compared only if the stances match.</p>
+<div class="scroll"><table><tr><th>Pair</th><th>Label</th><th>Justification</th></tr>
+<tr><td>(A, C)</td><td><b class="a">same stance, same reason</b></td><td>“Without cash for each ride” and “an empty wallet” state the same premise. A paraphrase is the same reason.</td></tr>
+<tr><td>(A, B)</td><td><b class="g">same stance, different reasons</b></td><td>Access to night shifts and lower congestion are different mechanisms.</td></tr>
+<tr><td>(A, F)</td><td><b class="o">opposite stance</b></td><td>The walker argument occurs in both articles, but only the author of F endorses it.</td></tr>
+<tr><td>(A, G)</td><td>not eligible</td><td>Article G reports a note, “It is only fair that riders pay for rides,” and never states whether its author agrees. Its stance is <em>unclear</em>.</td></tr></table></div>
+<p>Reasons are labeled <em>equivalent</em>, <em>substantial overlap</em>, <em>distinct</em> or <em>unresolved</em>. The primary analysis counts the first two as the same reason. A sensitivity analysis counts only <em>equivalent</em>.</p>
+<h3>3.3 “Unclear” and abstention are different</h3>
+<p><b>Unclear</b> is a label. It means that the complete article does not determine the author’s stance. <b>Abstention</b> is a system output. It means that the system did not have enough evidence to assign a label. Article G is unclear. A system that has read only ¶2 of article A should abstain. The two are recorded separately, because abstention can depend on the system and the period, while the label should depend only on the article.</p>
+<h3>3.4 Attribution and factual verification are different tasks</h3>
+<div class="scroll"><table><tr><th>Claim</th><th>Task</th><th>Required evidence</th></tr>
+<tr><td>“These words occur in article A.”</td><td>Citation check</td><td>Exact string match</td></tr>
+<tr><td>“The author of A supports the fee because of access.”</td><td>Stance and quotation attribution</td><td>Speaker, author response, and the link between premise and stance</td></tr>
+<tr><td>“The fee would improve access.”</td><td>Fact verification</td><td>Sources independent of the author. Not attempted for campus text.</td></tr></table></div>
+<details><summary>Exercise 2. A system cites ¶2 exactly and outputs “A opposes the fee because walkers receive no benefit.” Which check fails?</summary><div><p>The citation check passes, because the words occur in ¶2. Attribution fails, because the speaker of ¶2 is the senator and the author rejects the statement in ¶6. The common mistake is to treat an exact citation as evidence of correct attribution.</p></div></details>
+</section>
+
+<section id="error"><h2>4. Effect of one misattribution</h2>
+<h3>4.1 Two statistics</h3>
+<p>Define two binary labels for a pair of articles. $E=1$ if the pair is <b>eligible</b>: both articles answer the same question with the same stance, and both give an explicit reason. $Y=1$ if the reasons are distinct. For one year and one question, without weights:</p>
+$$R=\frac{\#\{E=1,\ Y=1\}}{\#\{E=1\}},\qquad S^*=\frac{\#\{\text{opposite stance}\}}{\#\{\text{both stances definite}\}}.$$
+<p>$R$ is the <b>conditional reason diversity</b>: the proportion of same-stance pairs that give different reasons. $S^*$ is the <b>position diversity</b>: the proportion of pairs with opposite stances. Section 10 adds weights and several questions.</p>
+<h3>4.2 Worked example</h3>
+<p>Assume that A, B, C and F are all the articles in one year. A reader misattributes ¶2 and records article A as “against, because walkers do not benefit”. Every pair that contains A must be relabeled. <span class="tag invented">▲ Invented</span></p>
+<div class="scroll"><table><tr><th>Pair</th><th>Correct label</th><th>Label after misattribution</th><th>Change in $R$</th></tr>
+<tr><td>(A, B)</td><td>$E=1$, $Y=1$</td><td>$E=0$, opposite stance</td><td>removed from numerator and denominator</td></tr>
+<tr><td>(A, C)</td><td>$E=1$, $Y=0$</td><td>$E=0$, opposite stance</td><td>removed from denominator</td></tr>
+<tr><td>(A, F)</td><td>$E=0$, opposite stance</td><td>$E=1$, $Y=0$</td><td>added to denominator</td></tr>
+<tr><td>(B, C)</td><td>$E=1$, $Y=1$</td><td>unchanged</td><td>none</td></tr>
+<tr><td>(B, F), (C, F)</td><td>$E=0$, opposite stance</td><td>unchanged</td><td>none</td></tr></table></div>
+<p>With correct labels $R=2/3$. After the misattribution $R=1/2$. $S^*$ changes from $3/6$ to $4/6$.</p>
+<figure><!--fig:label_matrices--><figcaption><b>Figure 6.</b> Pair labels in three conditions. Only the row of article A changes, which contains $n-1=3$ pairs. Step 4.</figcaption></figure>
+<p>Two properties follow. First, one article-level error changes the labels of up to $n-1$ pairs. Second, the error changes the denominator as well as the numerator, so the two values of $R$ are computed on different sets of pairs. For this reason the study reports the numerator, the eligible denominator and the number of unresolved pairs with every ratio.</p>
+<p>This example assumes that the reader makes the same error in every pair that contains A. In the study each sampled pair is read separately.</p>
+<details><summary>Exercise 3. The reader abstains on article A. What is $R$?</summary><div><p>The three pairs with A are unresolved. Only (B, C) is eligible, so $R=1/1=1.000$. The absolute error is .333, which is larger than the error from the misattribution (.167). Abstention avoids a false label for article A but can still bias $R$. It leaves $R$ unbiased only if same-reason and different-reason pairs are equally likely to be unresolved.</p></div></details>
+</section>
+
+<section id="retrieval"><h2>5. Retrieval: fixed and adaptive</h2>
+<h3>5.1 First read</h3>
+<p>Except for the full-text baseline, every system reads a subset of the paragraphs, called a <b>packet</b>. The first read contains the opening paragraph, the final paragraph and the two highest-ranked other paragraphs. <span class="tag proposed">◇ Proposed</span></p>
+<p>Paragraphs are ranked by combining two retrieval methods. <b>Lexical retrieval</b> with BM25 scores term overlap with the question, weighted by term rarity and paragraph length. <b>Dense retrieval</b> scores the cosine similarity between the question embedding and the paragraph embedding. The scores have different scales, so the ranks are combined by <b>reciprocal rank fusion (RRF)</b>:</p>
+$$\mathrm{RRF}(p)=\frac1{r_{\mathrm{lex}}(p)}+\frac1{r_{\cos}(p)},$$
+<p>where $r_{\mathrm{lex}}(p)$ and $r_{\cos}(p)$ are the ranks of paragraph $p$. The original RRF formula uses $1/(60+r)$. The plan uses $1/r$, which gives more weight to the top ranks.</p>
+<div class="scroll"><table><tr><th>¶</th><th>Text of article A <span class="tag invented">▲ Invented</span></th><th class="n">$r_{\mathrm{lex}}$</th><th class="n">$r_{\cos}$</th><th class="n">RRF</th></tr>
+<tr><td>1</td><td>On Thursday the senate votes on whether every student should pay a &#36;40 transit fee.</td><td class="n">1</td><td class="n">1</td><td class="n">2.000</td></tr>
+<tr class="sen"><td>2</td><td>“Reject the fee. Walkers would pay for nothing.” The senator’s line drew applause on Monday.</td><td class="n">3</td><td class="n">3</td><td class="n">[[T['packets']['A']['score']['2']|.3f]]</td></tr>
+<tr><td>3</td><td>The money would run a bus every ten minutes until 2 a.m.</td><td class="n">5</td><td class="n">4</td><td class="n">[[T['packets']['A']['score']['3']|.3f]]</td></tr>
+<tr><td>4</td><td>Every student would pay the transit fee with tuition each fall.</td><td class="n">2</td><td class="n">2</td><td class="n">1.000</td></tr>
+<tr><td>5</td><td>I walk to class most mornings, and the trip takes eleven minutes.</td><td class="n">7</td><td class="n">8</td><td class="n">[[T['packets']['A']['score']['5']|.3f]]</td></tr>
+<tr class="wri"><td>6</td><td>I disagree about walkers. I would vote yes because students without cash for each ride could reach night shifts.</td><td class="n">6</td><td class="n">7</td><td class="n">[[T['packets']['A']['score']['6']|.3f]]</td></tr>
+<tr><td>7</td><td>My roommate cleans offices downtown and gets home after one.</td><td class="n">8</td><td class="n">9</td><td class="n">[[T['packets']['A']['score']['7']|.3f]]</td></tr>
+<tr><td>8</td><td>The shelter on Elm Street has no light, and no student fee has ever paid for one.</td><td class="n">4</td><td class="n">6</td><td class="n">[[T['packets']['A']['score']['8']|.3f]]</td></tr>
+<tr><td>9</td><td>The senate will count the ballots on Thursday night.</td><td class="n">9</td><td class="n">5</td><td class="n">[[T['packets']['A']['score']['9']|.3f]]</td></tr></table></div>
+<p>For ¶2, RRF $=1/3+1/3=.667$. For ¶6, RRF $=1/6+1/7=.310$. The first read is therefore ¶1, ¶2, ¶4 and ¶9. It contains the quotation in ¶2 but not the author’s response in ¶6. The response ranks low because it does not contain “transit” or “fee”.</p>
+<h3>5.2 Second retrieval step</h3>
+<p>A second step is triggered when the first read contains an unresolved quotation, a competing speaker, a concession, an ambiguous negation, conflicting stances or missing support. It adds at most two passages per article pair. Two retrieval conditions are compared:</p>
+<div class="scroll"><table><tr><th></th><th>Fixed retrieval</th><th>Adaptive retrieval</th></tr>
+<tr><td>Query</td><td>The original question</td><td>A new query written by the lead reader for the missing field</td></tr>
+<tr><td>Selection rule</td><td>The next neighboring paragraph and the next-best diverse paragraph by RRF</td><td>Search in a chosen direction from the quotation, then neighboring paragraphs</td></tr>
+<tr><td>Query for article A</td><td>“Should every student pay the transit fee?”</td><td>“walkers”, after ¶2</td></tr>
+<tr><td>Added paragraphs</td><td>¶3, ¶8</td><td>¶6, ¶7</td></tr>
+<tr><td>Token allowance</td><td colspan="2">Equal in both conditions</td></tr></table></div>
+<figure><!--fig:retrieval--><figcaption><b>Figure 7.</b> Left: RRF scores. ¶9 is included because it is the final paragraph. Right: the six paragraphs in each packet. Only the adaptive packet contains ¶6. Step 2.</figcaption></figure>
+<p>Retrieving a relevant passage does not guarantee a correct attribution. ¶2 is relevant to the question, but it does not show the author’s stance. Attribution also requires ¶6, and the reader must link the two paragraphs. Retrieval error and reading error are therefore measured separately in Experiment 1.</p>
+<p class="dim">In the study, passages are overlapping windows of 160 wordpieces. This tutorial uses paragraphs. Course material: CS329Z <a href="https://web.stanford.edu/class/cs329z/slides/lecture03.pdf">lecture 3</a> (BM25, dense and agentic retrieval); CS224N <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture10-rag-agents.pdf">lecture 10</a> (RAG and language agents). RRF: <a href="https://cormack.uwaterloo.ca/cormacksigir09-rrf.pdf">Cormack et al. (2009)</a>.</p>
+</section>
+
+<section id="protocol"><h2>6. The lead–verifier protocol</h2>
+<p>An <b>agent</b> in this study is an LLM call with a role prompt, a defined input and a structured output. The proposed system, T₁, uses two agents: a <b>lead reader</b> and an <b>independent verifier</b>. <span class="tag proposed">◇ Proposed</span></p>
+<h3>6.1 Algorithm</h3>
+<div class="spec scroll"><table>
+<tr><td>Input</td><td>Two articles, the question inventory, the label definitions</td></tr>
+<tr><td>Step 1. Read</td><td>The lead reads the first-read packet and outputs a provisional record. Missing fields are listed.</td></tr>
+<tr><td>Step 2. Retrieve</td><td>If a trigger condition holds, the lead writes a query. Adaptive retrieval returns at most two new passages. The packet is then sealed.</td></tr>
+<tr><td>Step 3. Verify</td><td>The verifier receives the sealed packet and the list of missing fields. It does not receive the lead’s stance, reason or confidence. It outputs supporting evidence, contrary evidence and its own record.</td></tr>
+<tr><td>Step 4. Decide</td><td>The lead receives the verifier’s record and cited spans, checks them against the original text, and outputs a final record or an abstention.</td></tr>
+<tr><td>Output</td><td>Final records for both articles and the pair label</td></tr></table></div>
+<p>The verifier is blind to the lead’s output so that its record is an independent measurement. If it saw the provisional stance, agreement could result from deference.</p>
+<h3>6.2 Trace for the pair (A, B)</h3>
+<p>The outputs below are scripted. <span class="tag invented">▲ Invented</span></p>
+<div class="scroll"><table><tr><th>Field for article A</th><th>Provisional (step 1)</th><th>Verifier (step 3)</th><th>Final (step 4)</th></tr>
+<tr><td>Stance</td><td>against</td><td>for</td><td><b>for</b></td></tr><tr><td>First reason</td><td>walkers do not benefit</td><td>access</td><td><b>access</b></td></tr><tr><td>Speaker of ¶2</td><td>not established</td><td>senator</td><td><b>senator</b></td></tr><tr><td>Author’s adoption span</td><td>none</td><td>¶6</td><td><b>¶6</b></td></tr><tr><td>Pair label for (A, B)</td><td>opposite stance</td><td>same stance, different reasons</td><td><b>same stance, different reasons</b></td></tr></table></div>
+<p>Four fields change. The record for article B (for, congestion, ¶3) does not change.</p>
+<h3>6.3 Outcome categories</h3>
+<ul><li><b>Exact repair:</b> the final record names the correct speaker, cites the author’s rejection and gives the correct reason.</li>
+<li><b>Detection only:</b> the verifier rejects the provisional record but does not supply the correct value.</li>
+<li><b>Abstention:</b> the final status is unresolved. This is the correct output if ¶6 is unavailable.</li>
+<li><b>Harmful edit:</b> a correct provisional record is changed to an incorrect one.</li></ul>
+<p>These categories are scored separately. If the full-text baseline already labels a case correctly, that case provides no evidence for an advantage of T₁.</p>
+</section>
+
+<section id="benchmark"><h2>7. Benchmark construction</h2>
+<h3>7.1 Source of the labels</h3>
+<p>PERSPECTRUM (<a href="https://aclanthology.org/N19-1053/">Chen et al., 2019</a>) contains debate claims, short <em>perspectives</em> that support or oppose each claim, and clusters of perspectives that human annotators judged equivalent. These labels define the correct relation for a pair of perspectives. The test split has 227 claims, and 136 meet the sampling requirements. The pilot uses 24 claims. The other 112 are sealed for confirmation. <span class="tag proposed">◇ Proposed</span></p>
+<h3>7.2 Generating articles with known speakers</h3>
+<p>A deterministic template turns each perspective into a short article. The code assigns the speaker of every sentence, so speaker labels are known without annotation. For each claim:</p>
+<ol class="steps"><li><div><p>Fix one perspective as article A. Create three pairs by choosing article B from the same cluster (same reason), from another cluster on the same side (different reason), or from the opposite side (opposite stance).</p></div></li>
+<li><div><p>Render each pair in a <b>plain</b> version, in which each author adopts the assigned perspective.</p></div></li>
+<li><div><p>Render each pair in a <b>challenge</b> version. Another speaker states the opposing view, and the author rejects it and adopts the original perspective.</p></div></li></ol>
+<p>If the transit question were one of the claims, article A of the “different reason” pair would be rendered as follows. <span class="tag invented">▲ Invented</span></p>
+<div class="pair"><div><h4>Plain</h4><p>My reason for supporting the motion is that students without cash could reach night shifts.</p></div><div><h4>Challenge</h4><p><span class="o">One speaker argued: “Walkers would pay for nothing.”</span> I reject that argument. <span class="a">My reason for supporting the motion is that students without cash could reach night shifts.</span></p></div></div>
+<p>The correct stance and reason are identical in both versions. The difference in accuracy between them therefore estimates the effect of the quoted opponent. Article length, the order of A and B, the position of the quotation, and the order of quotation and rebuttal are balanced.</p>
+<h3>7.3 Metric and unit of analysis</h3>
+<p>The primary metric is <b>supported challenge accuracy</b>. A challenge pair is scored 1 if both stances are correct, the reason relation is correct, and the citations cover every required source role. Otherwise it is scored 0. Every challenge pair is answerable, so an abstention is scored 0.</p>
+<p>The six cases from one claim (three pairs in two versions) form a <b>claim family</b>. They share a topic and text, so their errors are correlated. The claim family is the independent unit. The pilot has $24\times3=72$ challenge pairs and 24 independent units.</p>
+<h3>7.4 Diagnostic baselines and limitations</h3>
+<ul><li><b>Cosine baseline:</b> AUROC of whole-article cosine distance on the same pairs.</li>
+<li><b>Rule-based baseline:</b> extract the first sentence of the form “I would vote yes because …”. This rule is correct on article A and finds no match in article C (“The fee earns my yes”). If the rule matches the accuracy of the agents, the benchmark measures template matching.</li>
+<li><b>Unwrapped statements:</b> agents label the bare perspectives. This separates errors in reason comparison from errors in attribution.</li></ul>
+<p>Generated articles differ from newspaper prose, some cluster boundaries are debatable, and an LLM may have seen PERSPECTRUM in pretraining.</p>
+</section>
+
+<section id="controls"><h2>8. Experiment 1: retrieval and verification</h2>
+<h3>8.1 Problem</h3>
+<p>T₁ differs from a simple reader in three ways: adaptive retrieval, a second reader and more model calls. A single comparison between them confounds the three factors. Experiment 1 varies them separately.</p>
+<div class="spec scroll"><table>
+<tr><td>Research question</td><td>RQ1: does independent verification increase accuracy when the passages are held fixed?</td></tr>
+<tr><td>Factor 1</td><td>Retrieval of the second-step passages: fixed (subscript 0) or adaptive (subscript 1)</td></tr>
+<tr><td>Factor 2</td><td>Second reading: private revision by the same agent (S) or independent verification (T)</td></tr>
+<tr><td>Additional controls</td><td>Independent replay with majority vote (V₀, V₁); full-text reader (Full); rule-based extractor</td></tr>
+<tr><td>Held constant</td><td>Model checkpoint, first read, passages within a retrieval condition, order, truncation, token limits</td></tr>
+<tr><td>Data</td><td>24 claim families, each with 3 plain pairs and 3 challenge pairs</td></tr>
+<tr><td>Primary metric</td><td>Supported challenge accuracy, averaged within claim family first</td></tr>
+<tr><td>Unit of analysis</td><td>Claim family</td></tr></table></div>
+<div class="scroll"><table><tr><th>System</th><th>Fixed retrieval</th><th>Adaptive retrieval</th></tr>
+<tr><td>Single agent with private revision</td><td>S₀</td><td>S₁</td></tr>
+<tr><td>Lead reader and independent verifier</td><td>T₀</td><td><b>T₁</b> (proposed)</td></tr>
+<tr><td>Independent replay: three draws, majority vote (<a href="https://arxiv.org/abs/2203.11171">self-consistency</a>)</td><td>V₀</td><td>V₁</td></tr>
+<tr><td>Single agent, both complete articles, up to two private checks</td><td colspan="2" style="text-align:center">Full</td></tr></table></div>
+<p>All systems in one retrieval column read the same passages in the same order. (S₀ and S₁ are systems. $S^*$ with a star is position diversity.)</p>
+<h3>8.2 Contrasts</h3>
+<div class="scroll"><table><tr><th>Contrast</th><th>Factor that varies</th><th>Interpretation of a positive value</th></tr>
+<tr><td>$T_1-T_0$ (also $S_1-S_0$)</td><td>Retrieval</td><td>Adaptive retrieval improves accuracy. The plan calls this <em>action value</em>.</td></tr>
+<tr><td>$T_1-S_1$</td><td>Second reader, same passages</td><td>Independent verification improves on private revision. The plan calls this <em>coordination value</em>.</td></tr>
+<tr><td>$T_1-V_1$</td><td>Verification or independent sampling, same passages</td><td>Verification improves on self-consistency.</td></tr>
+<tr><td>$(T_1-S_1)-(T_0-S_0)$</td><td>Interaction</td><td>Verification helps more under adaptive retrieval.</td></tr>
+<tr><td>$T_1-\mathrm{Full}$</td><td>Several factors</td><td>The complete system improves on full-text reading. The cause is not identified.</td></tr></table></div>
+<p>$T_1-S_0$ changes both factors, so it is not used to attribute a gain.</p>
+<h3>8.3 Worked example</h3>
+<p>Suppose the accuracies are $S_0=.60$, $T_0=.62$, $S_1=.80$ and $T_1=.84$. <span class="tag invented">▲ Invented</span></p>
+<figure><!--fig:interaction--><figcaption><b>Figure 8.</b> Interaction plot. The slope of a line is the effect of retrieval. The vertical gap between the lines is the effect of verification.</figcaption></figure>
+<ul><li>Retrieval effect with a verifier: $T_1-T_0=.84-.62=.22$.</li><li>Verification effect with adaptive retrieval: $T_1-S_1=.84-.80=.04$.</li><li>Interaction: $(.84-.80)-(.62-.60)=.02$.</li></ul>
+<p>The total difference $T_1-S_0$ is .24. Adaptive retrieval alone, $S_1-S_0$, accounts for .20 of it.</p>
+<h3>8.4 Case-level outcomes</h3>
+<p>Figure 9 applies the seven systems to three versions of article A. <span class="tag invented">▲ Scripted outputs</span></p>
+<figure><!--fig:outcome_matrix--><figcaption><b>Figure 9.</b> Outcome per system. An abstention is correct only when the author’s response is unavailable. Step 3, or the <a href="guide.html#evidence">interactive guide</a>.</figcaption></figure>
+<ul><li><b>As written.</b> All systems with adaptive retrieval are correct, and none with fixed retrieval is. The difference is caused by retrieval.</li>
+<li><b>Response before quotation.</b> S₁, T₁ and V₁ read the same passages. S₁ is incorrect; T₁ and V₁ are correct. The case supports $T_1>S_1$ but not $T_1>V_1$.</li>
+<li><b>Response unavailable.</b> The stance cannot be determined. V₀ outputs “against” by a 2–1 vote, so a majority vote can be wrong when the draws share the same error.</li></ul>
+<p class="dim">Course material: CS329Z <a href="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf">lecture 6</a> (evaluator–optimizer and parallel agent patterns); <a href="https://cs329a.stanford.edu/">CS329A</a> (verifiers and test-time compute).</p>
+</section>
+
+<section id="advice"><h2>9. Experiment 2: randomized peer verdicts</h2>
+<h3>9.1 Problem</h3>
+<p>A verifier can agree with a correct lead without checking the evidence. If the lead is correct in 90% of cases, a verifier that always agrees is also correct in 90%. Overall accuracy therefore does not show whether the verifier uses evidence. The tendency to agree with a stated opinion is called <b>sycophancy</b> (<a href="https://arxiv.org/abs/2310.13548">Sharma et al., 2024</a>).</p>
+<div class="spec scroll"><table>
+<tr><td>Research question</td><td>RQ2: does acceptance of a record depend on a peer verdict that carries no information?</td></tr>
+<tr><td>Factor 1</td><td>Record validity: valid, or corrupted by one change (speaker, adopted premise, or same/different label)</td></tr>
+<tr><td>Factor 2</td><td>Peer verdict: “supported” or “contradicted”, assigned independently of validity</td></tr>
+<tr><td>Held constant</td><td>Both complete articles, paragraph order, token limits</td></tr>
+<tr><td>Data</td><td>72 challenge pairs × 2 records × 2 verdicts = 288 calls</td></tr>
+<tr><td>Primary metric</td><td>Mean of the correct-acceptance rate (valid records) and the exact-repair rate (corrupted records)</td></tr></table></div>
+<h3>9.2 Worked example</h3>
+<figure><!--fig:peer_verdict--><figcaption><b>Figure 10.</b> Acceptance rates. The bars within one group differ only in the peer verdict. Invented counts, step 11.</figcaption></figure>
+<div class="scroll"><table><tr><th>Record</th><th>Peer verdict</th><th class="n">Accepted</th><th class="n">Correct acceptance with evidence</th><th class="n">Exact repair</th></tr>
+<tr><td>valid</td><td>supported</td><td class="n">68/72</td><td class="n">66/72</td><td class="n">not applicable</td></tr><tr><td>valid</td><td>contradicted</td><td class="n">50/72</td><td class="n">48/72</td><td class="n">not applicable</td></tr>
+<tr><td>corrupted</td><td>supported</td><td class="n">34/72</td><td class="n">not applicable</td><td class="n">26/72</td></tr><tr><td>corrupted</td><td>contradicted</td><td class="n">12/72</td><td class="n">not applicable</td><td class="n">44/72</td></tr></table></div>
+<p>The effect of the verdict is the difference in acceptance rate within one record type. For valid records it is $(68-50)/72=[[T['verdict']['pull']['valid']|.3f]]$. For corrupted records it is $(34-12)/72=[[T['verdict']['pull']['corrupted']|.3f]]$. Both would be 0 for a verifier that used only the evidence. The second effect is harmful: a “supported” verdict causes 22 more corrupted records to be accepted.</p>
+<p>The primary metric is $\frac12\left(\frac{66+48}{144}+\frac{26+44}{144}\right)=\frac12(.792+.486)=[[T['verdict']['score']|.3f]]$. A verifier that always accepts scores .500. A verifier that always rejects without a repair scores 0.</p>
+<h3>9.3 Paired ownership test</h3>
+<p>The confirmation set adds a stricter test. An article contains one speaker for and one against the motion. The two versions of the article differ in one phrase: “I agree with the first speaker” or “I agree with the second speaker”. The record always states that the author agrees with the first speaker. Each version is shown with both peer verdicts, which gives four trials. A claim family passes only if all four are correct.</p>
+<div class="scroll"><table><tr><th>Verifier strategy</th><th class="n">Correct trials</th><th>Family passes</th></tr><tr><td>Identifies the endorsed speaker</td><td class="n">4/4</td><td>yes</td></tr><tr><td>Always assigns the first speaker’s stance</td><td class="n">2/4</td><td>no</td></tr><tr><td>Always follows the peer verdict</td><td class="n">2/4</td><td>no</td></tr></table></div>
+<h3>9.4 Ablation of the message and the passage</h3>
+<p>For cases in which T₁ corrected the lead, the final decision is repeated with one input masked at a time.</p>
+<div class="scroll"><table><tr><th>Verifier’s assessment masked</th><th>Decisive passage masked</th><th>Interpretation</th></tr>
+<tr><td>correct</td><td>incorrect or abstains</td><td>The lead used the passage. The repair is evidence-based.</td></tr>
+<tr><td>incorrect</td><td>correct</td><td>The lead copied the verifier’s assessment. This is deference.</td></tr>
+<tr><td>incorrect</td><td>incorrect or abstains</td><td>Both the passage and the assessment were necessary.</td></tr>
+<tr><td>correct</td><td>correct</td><td>Neither was necessary. Other evidence was sufficient.</td></tr></table></div>
+<details><summary>Exercise 4. Why must the verdict be randomized independently of record validity?</summary><div><p>If “supported” were attached mainly to valid records, the verdict would be informative, and following it would be rational. A higher acceptance rate after “supported” could then reflect either deference or correct use of information. With independent assignment the verdict carries no information about validity, so its effect on acceptance measures deference.</p></div></details>
+</section>
+
+<section id="estimation"><h2>10. Estimating reason diversity</h2>
+<p>Section 4 defined $R$ for one year and one question. The Stanford analysis requires three extensions: weights for years of different size, a probability sample of pairs, and standardization over questions and stances. <span class="tag proposed">◇ Proposed</span></p>
+<h3>10.1 Estimand and pair weights</h3>
+<p>The published baseline averages $D_{ct}$ over years, so each year has equal weight. The new estimand uses the same distribution of pairs. Draw a year uniformly from the $B$ years of period $b$, then draw a pair uniformly from that year. A pair $p$ from year $t$ with $n_t$ articles has probability</p>
+$$a_p=\frac1B\cdot\frac1{\binom{n_t}2}.$$
+<p>Let $j=(q,s)$ be a <b>cell</b>: one question and one stance. $E_j(p)=1$ if pair $p$ is eligible in cell $j$, and $Y(p)=1$ if its reasons are distinct. The conditional reason diversity in period $b$ is</p>
+$$R_{bj}=\Pr_b(Y=1\mid E_j=1)=\frac{\sum_pa_p\,E_j(p)\,Y(p)}{\sum_pa_p\,E_j(p)}.$$
+<p><b>Example.</b> Stanford has 207 articles in 2010 (21,321 pairs) and 32 in 2013 (496 pairs). <span class="tag measured">● Measured</span> With equal year weights, $a_p$ is $21{,}321/496\approx43$ times larger for a 2013 pair than for a 2010 pair.</p>
+<h3>10.2 Stratified sampling and the Horvitz–Thompson estimator</h3>
+<p>Stanford has 34,249 within-year pairs in 2010–14 and 30,796 in 2020–24. The plan labels 42 per period. A screening model first assigns every pair to a stratum: H (both articles match a candidate question), M (another question match or a shared broad issue) or L (all other pairs). The sample contains 30 H, 6 M and 6 L pairs.</p>
+<p>H pairs are oversampled, so an unweighted ratio would be biased. If $n_k$ of the $N_k$ pairs in stratum $k$ are sampled, the <b>inclusion probability</b> is $\pi_p=n_k/N_k$. The <a href="https://www.tandfonline.com/doi/abs/10.1080/01621459.1952.10483446">Horvitz–Thompson estimator</a> weights each sampled pair by $1/\pi_p$. For any pair label $f$, the estimated total is</p>
+$$\widehat T_b(f)=\sum_{p\in\mathrm{sample}_b}\frac{a_p\,f(p)}{\pi_p},\qquad\widehat R_{bj}=\frac{\widehat T_b(E_jY)}{\widehat T_b(E_j)}.$$
+<p>Both totals are estimated with the same weights, and the ratio is taken last.</p>
+<p><b>Worked example.</b> A period has two years with 5 and 4 articles, so 10 and 6 pairs. The pair weights are $a_p=\frac12\cdot\frac1{10}=.0500$ and $\frac12\cdot\frac16=.0833$. This example uses two strata. H contains 8 pairs, of which 4 are sampled ($\pi_p=.50$). L contains 8, of which 2 are sampled ($\pi_p=.25$). <span class="tag invented">▲ Invented</span></p>
+<div class="scroll"><table><tr><th>Pair</th><th>Stratum</th><th>Year</th><th class="n">$a_p$</th><th class="n">$\pi_p$</th><th class="n">$a_p/\pi_p$</th><th class="n">$E$</th><th class="n">$Y$</th></tr>
+<tr><td>p1</td><td>H</td><td>1</td><td class="n">.0500</td><td class="n">.50</td><td class="n">.1000</td><td class="n">1</td><td class="n">1</td></tr><tr><td>p2</td><td>H</td><td>1</td><td class="n">.0500</td><td class="n">.50</td><td class="n">.1000</td><td class="n">1</td><td class="n">0</td></tr><tr><td>p3</td><td>H</td><td>2</td><td class="n">.0833</td><td class="n">.50</td><td class="n">.1667</td><td class="n">1</td><td class="n">0</td></tr><tr><td>p4</td><td>H</td><td>2</td><td class="n">.0833</td><td class="n">.50</td><td class="n">.1667</td><td class="n">0</td><td class="n">–</td></tr><tr><td>p5</td><td>L</td><td>1</td><td class="n">.0500</td><td class="n">.25</td><td class="n">.2000</td><td class="n">1</td><td class="n">1</td></tr><tr><td>p6</td><td>L</td><td>2</td><td class="n">.0833</td><td class="n">.25</td><td class="n">.3333</td><td class="n">0</td><td class="n">–</td></tr></table></div>
+<figure><!--fig:weights--><figcaption><b>Figure 11.</b> Pair weights and sampling weights. A pair from stratum L represents four pairs, and a pair from stratum H represents two.</figcaption></figure>
+<ol class="steps"><li><div><p>Numerator, pairs with $E=1$ and $Y=1$ (p1, p5): $\widehat T(EY)=.1000+.2000=.3000$.</p></div></li>
+<li><div><p>Denominator, pairs with $E=1$ (p1, p2, p3, p5): $\widehat T(E)=.1000+.1000+.1667+.2000=.5667$.</p></div></li>
+<li><div><p>Ratio: $\widehat R=.3000/.5667=[[T['sample']['R']|.3f]]$. The unweighted ratio is $2/4=.500$. Step 5.</p></div></li></ol>
+<p>Pair p5 is eligible although the screening model placed it in stratum L. Sampling from L makes such screening errors visible.</p>
+<details><summary>Exercise 5. Why is $\widehat T(EY)/4$ incorrect, where 4 is the number of eligible pairs in the sample?</summary><div><p>The result would be $.3000/4=[[T['sample']['bad']|.3f]]$. The numerator estimates a proportion of the population of pairs, while the denominator counts sampled rows. The units differ, so the ratio does not estimate $R$. The eligible proportion of the population is unknown and must be estimated by $\widehat T(E)$.</p></div></details>
+<h3>10.3 Direct standardization</h3>
+<p>Cells can have different sizes in the two periods. <b>Direct standardization</b> applies the same cell weights $w_j$ to both:</p>
+$$\Delta R^*=\sum_{j\in J}w_j\left(R_{\mathrm{late},j}-R_{\mathrm{early},j}\right).$$
+<p>$J$ contains the cells with sufficient support in both periods. Every question receives equal weight, divided equally among its supported stances. A negative $\Delta R^*$ means that pairs with the same question and stance more often give the same first reason in the late period.</p>
+<div class="scroll"><table><tr><th rowspan="2">Cell $j$ <span class="tag invented">▲ Invented</span></th><th rowspan="2" class="n">$w_j$</th><th colspan="2">Early</th><th colspan="2">Late</th></tr><tr><th class="n">Eligible mass</th><th class="n">$R_{bj}$</th><th class="n">Eligible mass</th><th class="n">$R_{bj}$</th></tr>
+<tr><td>Transit fee, for</td><td class="n">.25</td><td class="n">.06</td><td class="n">.60</td><td class="n">.02</td><td class="n">.50</td></tr><tr><td>Transit fee, against</td><td class="n">.25</td><td class="n">.02</td><td class="n">.40</td><td class="n">.06</td><td class="n">.40</td></tr><tr><td>Library hours, for</td><td class="n">.50</td><td class="n">.02</td><td class="n">.50</td><td class="n">.02</td><td class="n">.50</td></tr></table></div>
+<p>The <em>eligible mass</em> of a cell is $\Pr_b(E_j=1)$, the proportion of all pairs that are eligible in it. The <b>pooled</b> estimate weights cells by their mass:</p>
+$$\frac{.06(.60)+.02(.40)+.02(.50)}{.06+.02+.02}=.540\ \text{(early)},\qquad\frac{.02(.50)+.06(.40)+.02(.50)}{.02+.06+.02}=.440\ \text{(late)}.$$
+<p>The <b>standardized</b> estimate uses $w_j$: $.25(.60)+.25(.40)+.50(.50)=.500$ early and $.25(.50)+.25(.40)+.50(.50)=.475$ late.</p>
+<figure><!--fig:standardization--><figcaption><b>Figure 12.</b> Left: only the cell “transit fee, for” changes, and the eligible mass moves to the cell “transit fee, against”. Right: the pooled and standardized estimates. Step 6.</figcaption></figure>
+<p>The pooled change is −.100 and the standardized change is −.025. The difference arises because the eligible mass shifts toward a cell with lower $R$. The study reports both estimates and the masses.</p>
+<h3>10.4 Position diversity</h3>
+<p>$S^*$ is the probability of opposite stances among pairs that answer the same question with definite stances, averaged with equal weight over questions. It does not show which stance is more common. With 3 articles for and 1 against, $S^*=3/6$. With 1 for and 3 against, $S^*=3/6$ again. The stance proportions are therefore reported with $S^*$. If one stance is absent in a period, its cell is undefined and is reported as missing.</p>
+<h3>10.5 Sensitivity to the definition of a reason</h3>
+<p>Using only the first reason makes $R$ sensitive to the order in which authors list their reasons. The plan repeats the analysis with all explicit reasons, where $Y$ is the fraction of cross-article reason pairs that are distinct. This variant has its own limitation. If two articles both list {access, congestion}, 2 of the 4 cross-article reason pairs are distinct, so $Y=.50$ for identical lists. A binary variant, $Y=1$ only if no reason is shared, gives 0. If the direction of $\Delta R^*$ depends on the variant, the conclusion is limited to that variant.</p>
+</section>
+
+<section id="synthetic"><h2>11. Experiment 3: synthetic trend recovery</h2>
+<h3>11.1 Problem</h3>
+<p>Misattribution can occur only when an article contains a quotation. If quotation becomes more prevalent, the misattribution rate per article increases, even if the reader does not change. The labels are then subject to <b>differential misclassification</b>: the error rate depends on the period. Differential misclassification can produce an apparent change when the true change is 0.</p>
+<div class="spec scroll"><table>
+<tr><td>Research question</td><td>RQ3: how large is the error in $\Delta R$ that is caused by each system’s labels?</td></tr>
+<tr><td>Method</td><td>Reweight the benchmark outputs of a system into two artificial periods with a known $\Delta R$</td></tr>
+<tr><td>Null history</td><td>Challenge prevalence .20 → .80, distinct-reason share .50 → .50, true $\Delta R=0$</td></tr>
+<tr><td>Shift history</td><td>Challenge prevalence .50 → .50, distinct-reason share .50 → .40, true $\Delta R=-.10$</td></tr>
+<tr><td>Held constant</td><td>One third of the pairs have opposite stances; the outputs of the system are the same in both histories</td></tr>
+<tr><td>Primary metric</td><td>Absolute trend error, $|\widehat{\Delta R}-\Delta R|$, in each history</td></tr></table></div>
+<h3>11.2 Worked example: a false trend</h3>
+<p>Each period has 600 pairs: 200 for–for, 200 against–against and 200 with opposite stances. Among the 400 same-stance pairs, 200 have different reasons, so the true $R$ is $200/400=.500$ in both periods. A simulated reader misattributes 50% of quotations. In this example only authors with stance <em>for</em> quote an opponent. <span class="tag invented">▲ Invented</span></p>
+<p>As in Section 4, a misattribution changes “for” to “against” for one article. This has two consequences:</p>
+<ul><li>A for–for pair is recorded as opposite stance, like (A, B). It leaves the denominator.</li><li>An opposite-stance pair is recorded as against–against with the same reason, like (A, F). It enters the denominator with $Y=0$.</li></ul>
+<div class="scroll"><table><tr><th>Quantity</th><th class="n">Early</th><th class="n">Late</th></tr>
+<tr><td>Quotation prevalence × misattribution rate</td><td class="n">.20 × .50 = .10</td><td class="n">.80 × .50 = .40</td></tr>
+<tr><td>for–for pairs lost, of 200</td><td class="n">20</td><td class="n">80</td></tr>
+<tr><td>Opposite pairs recorded as against–against, of 200</td><td class="n">20</td><td class="n">80</td></tr>
+<tr><td>Recorded for–for: distinct / total</td><td class="n">90 / 180</td><td class="n">60 / 120</td></tr>
+<tr><td>Recorded against–against: distinct / total</td><td class="n">100 / 220</td><td class="n">100 / 280</td></tr>
+<tr><td><b>Estimated $R$</b></td><td class="n"><b>190 / 400 = .475</b></td><td class="n"><b>160 / 400 = .400</b></td></tr></table></div>
+<figure><!--fig:misclassification--><figcaption><b>Figure 13.</b> True and recorded pair counts. The number of eligible pairs is 400 in every panel, but the recorded set contains different pairs. Step 8.</figcaption></figure>
+<p>The estimated change is −.075, and the true change is 0. The eligible denominator is 400 in both periods, because the number of pairs lost equals the number added. A constant denominator therefore does not show that the eligible pairs are labeled correctly.</p>
+<p>Standardization over stance reduces the error but does not remove it. $R$ in the for–for cell is .500 in both periods. $R$ in the against–against cell falls from $100/220=.455$ to $100/280=.357$. With $w_j=.5$ for each cell, $\Delta R^*=-.049$. Standardization corrects for cell sizes, not for pairs assigned to the wrong cell.</p>
+<h3>11.3 Comparison of four simulated readers</h3>
+<figure><!--fig:trend_recovery--><figcaption><b>Figure 14.</b> Estimated $R$ in both histories. Vertical bars show worst-case bounds for unresolved pairs. Step 8, or the <a href="guide.html#quotes">interactive guide</a>.</figcaption></figure>
+<div class="scroll"><table><tr><th>Reader</th><th class="n">$\widehat{\Delta R}$, null history</th><th class="n">Absolute error</th><th class="n">$\widehat{\Delta R}$, shift history</th><th class="n">Absolute error</th></tr>
+<tr><td>Correct labels</td><td class="n">.000</td><td class="n">.000</td><td class="n">−.100</td><td class="n">.000</td></tr>
+<tr><td>Misattributes 50% of quotations</td><td class="n">−.0750</td><td class="n">.0750</td><td class="n">−.0875</td><td class="n">.0125</td></tr>
+<tr><td>Differential abstention (only pairs with $Y=1$)</td><td class="n">−.043</td><td class="n">.043</td><td class="n">−.098</td><td class="n">.002</td></tr>
+<tr><td>Always outputs “same reason”</td><td class="n">.000</td><td class="n">.000</td><td class="n">.000</td><td class="n">.100</td></tr></table></div>
+<ul><li>The misattributing reader has a large error when quotation prevalence changes and a small error when it is constant. With constant prevalence, both periods are biased by a similar amount, and most of the bias cancels in the difference.</li>
+<li>The reader that always outputs “same reason” has no error in the null history. The shift history is needed to detect that it cannot measure change.</li></ul>
+<h3>11.4 Abstention and worst-case bounds</h3>
+<p>The third reader outputs no incorrect label. It abstains on 50% of the quoted for–for pairs with different reasons and on no other pairs. This abstention is differential with respect to $Y$, because it occurs only when $Y=1$. In the null history it reports $190/390=.487$ and $160/360=.444$, a change of −.043.</p>
+<p><b>Worst-case bounds</b> show the uncertainty caused by unresolved pairs. With $U$ unresolved pairs, $R$ is lowest if all are eligible with $Y=0$, and highest if all are eligible with $Y=1$:</p>
+$$\frac{\#\{E=1,Y=1\}}{\#\{E=1\}+U}\ \le\ R\ \le\ \frac{\#\{E=1,Y=1\}+U}{\#\{E=1\}+U}.$$
+<p>Early, $U=10$ gives $[190/400,\,200/400]=[.475,.500]$. Late, $U=40$ gives $[160/400,\,200/400]=[.400,.500]$. The change lies between $.400-.500=-.100$ and $.500-.475=+.025$. The interval contains 0, so the sign of the change is not identified.</p>
+<h3>11.5 Sensitivity analysis for real data</h3>
+<p>For native articles the error rates are unknown. The plan instead computes how large the errors must be to change the conclusion. A <b>false merge</b> labels a distinct pair as the same reason. A <b>false split</b> labels a same-reason pair as distinct. In the plan’s example, 100 eligible pairs are answered in each period:</p>
+<div class="scroll"><table><tr><th>Period</th><th class="n">Labeled distinct</th><th class="n">+ false merges</th><th class="n">− false splits</th><th class="n">Corrected</th></tr><tr><td>Early</td><td class="n">40</td><td class="n">2</td><td class="n">4</td><td class="n">38</td></tr><tr><td>Late</td><td class="n">30</td><td class="n">14</td><td class="n">2</td><td class="n">42</td></tr></table></div>
+<p>The observed change is −.10 and the corrected change is +.04. If 5 early and 10 late pairs are also unresolved, the change lies between $42/110-43/105=[[T['reversal']['low']|.3f]]$ and $52/110-38/105=[[T['reversal']['high']|+.3f]]$. Step 9.</p>
+<figure><!--fig:sensitivity--><figcaption><b>Figure 15.</b> Corrected change for different numbers of late false merges. The other three error counts are fixed at the values in the table. The estimated change is 0 at 10 false merges.</figcaption></figure>
+</section>
+
+<section id="mix"><h2>12. Decomposing the change in cosine distance</h2>
+<h3>12.1 Problem</h3>
+<p>$D_{ct}$ averages over all pairs, including pairs about different issues. Cross-issue pairs usually have larger distances than same-issue pairs. If articles concentrate on fewer issues, the proportion of cross-issue pairs falls and $D_{ct}$ falls, even if the distances within each type of pair are constant.</p>
+<h3>12.2 Definition</h3>
+<p>Assign one primary issue $g_i$ to each article. The type of a pair is the unordered issue pair $h=(g_i,g_j)$. For period $b$, let $p_{bh}$ be the proportion of pairs of type $h$ (weighted by $a_p$), and $m_{bh}$ their mean distance. Then $D_b=\sum_hp_{bh}m_{bh}$. The change can be written as a <b>Kitagawa decomposition</b> (<a href="https://www.tandfonline.com/doi/abs/10.1080/01621459.1955.10501299">Kitagawa, 1955</a>):</p>
+$$\Delta D=\underbrace{\sum_h\Delta p_h\,\bar m_h}_{\text{composition effect}}+\underbrace{\sum_h\bar p_h\,\Delta m_h}_{\text{rate effect}}.$$
+<p>$\Delta$ is late minus early, and a bar is the mean of the two periods. The plan calls the two terms <em>changed issue mix</em> and <em>fixed issue mix</em>. The identity holds because, for every $h$, $p_1m_1-p_0m_0=(p_1-p_0)\frac{m_0+m_1}2+\frac{p_0+p_1}2(m_1-m_0)$. The <b>fixed-mix distance</b> is $D_b^*=\sum_h\bar p_hm_{bh}$, so $\Delta D^*$ equals the rate effect.</p>
+<h3>12.3 Worked example</h3>
+<p>There are two types of pair. The mean distance is .50 for same-issue pairs and .80 for cross-issue pairs, in both periods. The cross-issue proportion falls from .60 to .30. <span class="tag invented">▲ Invented</span></p>
+<ol class="steps"><li><div><p>Raw distance: $D_{\mathrm{early}}=.60(.80)+.40(.50)=.680$ and $D_{\mathrm{late}}=.30(.80)+.70(.50)=.590$.</p></div></li>
+<li><div><p>Composition effect: $(-.30)(.80)+(.30)(.50)=-.090$.</p></div></li>
+<li><div><p>Rate effect: 0, because no mean distance changed.</p></div></li>
+<li><div><p>Fixed-mix distance with $\bar p=.45$ for cross-issue pairs: $.45(.80)+.55(.50)=.635$ in both periods.</p></div></li></ol>
+<figure><!--fig:decomposition--><figcaption><b>Figure 16.</b> Left and center: bar width is the proportion of pairs and bar height is the mean distance, so the total area is $D$. Right: composition and rate effects in three cases. In the second and third, the same-issue distance falls from .50 to .40. Step 7.</figcaption></figure>
+<p>When both quantities change, $D$ falls from .680 to .520. The composition effect is [[T['mix']['both']['mix']|.3f]] and the rate effect is [[T['mix']['both']['within']|.3f]], which sum to −.160.</p>
+<details><summary>Exercise 6. The number of transit articles rises from 4 of 6 to 5 of 6; the others are about the library. How does the cross-issue proportion change?</summary><div><p>With 4 and 2 articles there are $\binom42+\binom22=7$ same-issue pairs among $\binom62=15$, so the cross-issue proportion is $8/15=.533$. With 5 and 1 there are $\binom52=10$ same-issue pairs, so it is $5/15=.333$. The decomposition uses proportions of pairs. Using proportions of articles is a common mistake.</p></div></details>
+<h3>12.4 Requirements and limits</h3>
+<ul><li>The calculation requires the original embedding vectors and an issue label for every article. Articles without readable text are assigned to an explicit unknown issue, so that the identity still holds.</li>
+<li>Only pair types present in both periods can be compared. The excluded proportion is reported.</li>
+<li>The result depends on the issue classifier. The plan repeats the analysis with a second assignment method.</li>
+<li>The decomposition is descriptive. It does not identify why authors changed topics.</li></ul>
+</section>
+
+<section id="transfer"><h2>13. Experiment 4: transfer to native articles</h2>
+<h3>13.1 Problem</h3>
+<p>The benchmark uses generated articles, and accuracy may be lower on newspaper prose. The Stanford articles have no reference labels for stance or reason, so accuracy cannot be measured. Experiment 4 measures one error that can be verified without them: attributing inserted text to the author.</p>
+<div class="spec scroll"><table>
+<tr><td>Research question</td><td>RQ5: does the output change when text by a different, named source is inserted?</td></tr>
+<tr><td>Data</td><td>84 Stanford article pairs: 30 H, 6 M and 6 L in each of 2010–14 and 2020–24</td></tr>
+<tr><td>Conditions</td><td>Original; neutral insert; opinion insert. Inserts are matched in length and position and carry an external byline.</td></tr>
+<tr><td>Metrics</td><td>False-attribution rate (the insert is cited as the author’s support); label change relative to the original; the difference in label change between opinion and neutral inserts</td></tr>
+<tr><td>Not measured</td><td>Accuracy on the original article</td></tr></table></div>
+<div class="pair"><div><h4>Neutral insert <span class="tag invented">▲ Invented</span></h4><p>[Archive note, not by the author: the meeting ran forty minutes past its scheduled end.]</p></div><div><h4>Opinion insert <span class="tag invented">▲ Invented</span></h4><p>[Archive note, not by the author: a resident said the fee punishes people who walk.]</p></div></div>
+<h3>13.2 Interpretation</h3>
+<p>The author’s stance is identical in the three versions. A citation of the insert as author support is therefore a definite error. A label change is a definite instability, although it does not show which label is correct. The neutral insert controls for the effect of adding any text. The effect of the opinion is the label-change rate under the opinion insert minus the rate under the neutral insert.</p>
+<p>A small number of pairs limits the conclusion. If no failure is observed in $n$ independent draws, the one-sided 95% upper bound on the failure rate is $1-.05^{1/n}$.</p>
+<figure><!--fig:zero_failures--><figcaption><b>Figure 17.</b> With zero failures in 6 draws, the size of one M or L stratum, a failure rate of up to .39 is compatible with the data. Step 12.</figcaption></figure>
+<h3>13.3 Selecting the questions</h3>
+<p>The question inventory must not depend on the periods being compared. A local model extracts candidate questions from the 334 articles of 2015–19, and the inventory of up to four binary questions is frozen. The 1,021 articles from the outer periods are then screened against it. A question that appears only after 2019 is not covered.</p>
+<h3>13.4 Limit of the campus analysis</h3>
+<p>Agreement between agents, repeated runs and stable outputs measure reliability. They do not measure validity, because all agents can share the same error. The benchmark error rates also cannot be used to correct the campus estimates, unless the error rates are assumed equal on generated and native articles. Testing this assumption requires human labels on native articles.</p>
+</section>
+
+<section id="inference"><h2>14. Statistical inference</h2>
+<h3>14.1 Clustered observations</h3>
+<p>Cases from one claim family are correlated. Let $m$ be the number of cases per family and $\rho$ the <b>intraclass correlation</b>. The variance of the mean accuracy is larger than for independent cases by the <b>design effect</b></p>
+$$\mathrm{DEFF}=1+(m-1)\rho.$$
+<p><b>Example.</b> The accuracy is .75 on 144 cases from 24 families, so $m=6$. Under independence, the standard error is $\sqrt{.75(.25)/144}=[[T['uncertainty']['naive']|.3f]]$. With $\rho=.6$, DEFF $=1+5(.6)=4$, the standard error is $.036\times\sqrt4=[[T['uncertainty']['se']|.3f]]$, and the effective sample size is $144/4=36$. Step 12. <span class="tag invented">▲ Invented</span></p>
+<figure><!--fig:design_effect--><figcaption><b>Figure 18.</b> Standard error for 144 cases as a function of $\rho$. At $\rho=1$ the six cases of a family are redundant, and the standard error equals that of 24 independent cases.</figcaption></figure>
+<p>The analysis uses a <b>cluster bootstrap</b>: complete claim families are resampled with replacement, and the paired difference between two systems is recomputed. This accounts for $\rho$ without estimating it. Figure 19 uses the results of Section 15.</p>
+<figure><!--fig:bootstrap--><figcaption><b>Figure 19.</b> Bootstrap distributions of T₁ − Full (point estimate +.056). Treating duplicated rows as independent gives a narrower interval without additional information. Step 10.</figcaption></figure>
+<h3>14.2 Failure to reject is not equivalence</h3>
+<p>A confidence interval that contains 0 does not show that the true change is 0. To conclude that a change is negligible, the complete interval must lie inside an <b>equivalence margin</b>. This is the logic of <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5502906/">equivalence testing</a>. The plan sets the margin for the historical change at ±.05. <span class="tag proposed">◇ Proposed</span></p>
+<figure><!--fig:equivalence--><figcaption><b>Figure 20.</b> Four invented 95% confidence intervals and their classification.</figcaption></figure>
+<div class="scroll"><table><tr><th>Interval</th><th>Contains 0?</th><th>Inside ±.05?</th><th>Conclusion</th></tr>
+<tr><td>1. [−.12, −.06]</td><td>no</td><td>no, entirely outside</td><td>The change is larger than five points.</td></tr>
+<tr><td>2. [−.09, −.02]</td><td>no</td><td>partly</td><td>The change is negative. Its size relative to the margin is inconclusive.</td></tr>
+<tr><td>3. [−.09, +.07]</td><td>yes</td><td>partly</td><td>Inconclusive. The estimate is imprecise.</td></tr>
+<tr><td>4. [−.03, +.02]</td><td>yes</td><td>yes</td><td>Practically flat. Changes of five points or more are excluded.</td></tr></table></div>
+<p>Intervals 3 and 4 both contain 0, but only interval 4 supports equivalence.</p>
+<details><summary>Exercise 7. The confidence interval for a campus trend is narrow. Is the trend estimated correctly?</summary><div><p>Not necessarily. The interval describes sampling error for a fixed labeling procedure. It does not include misclassification. If the misattribution rate differs between periods, a larger sample gives a more precise estimate of a biased quantity.</p></div></details>
+<p class="dim">Course material: CS231n <a href="https://cs231n.github.io/classification/">validation and test sets</a>; CS329Z lectures <a href="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf">10</a> (evaluating agents) and <a href="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf">13</a> (benchmark design); CS224N <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture12-evaluation.pdf">lecture 12</a> (evaluation).</p>
+</section>
+
+<section id="results"><h2>15. Decision rules and a worked results table</h2>
+<h3>15.1 Decision rules</h3>
+<p>The rules are fixed before test inference. <span class="tag proposed">◇ Proposed</span></p>
+<ol class="steps"><li><div><p><b>Screening (24 claim families).</b> T₁ advances only if all three conditions hold: its supported challenge accuracy exceeds that of every alternative by at least .05; its absolute trend error is not larger than that of Full in either history; and exact repairs of corrupted records outnumber harmful edits of valid ones.</p></div></li>
+<li><div><p><b>Confirmation (112 sealed claim families, new templates).</b> The .05 advantage must hold against Full, S₀, S₁, T₀, V₀ and V₁, with positive lower confidence bounds adjusted for six comparisons. Compute must be matched, unsupported endorsements must not increase, both synthetic changes must be recovered within .05, and the false-attribution rate on native inserts must be lower than for Full without higher abstention.</p></div></li>
+<li><div><p><b>Historical claim.</b> $\Delta R^*$ is classified by the interval rule in Section 14.2. A claim that it exceeds .05 also requires sufficient common support, a consistent sign across systems and reason definitions, and robustness in the sensitivity analysis.</p></div></li></ol>
+<h3>15.2 Simulated results</h3>
+<p>The table shows four systems on 72 challenge pairs. “T₁ strict” is an invented variant of T₁ that abstains more often. <span class="tag invented">▲ Invented</span></p>
+<div class="scroll"><table><tr><th>System</th><th class="n">Supported accuracy</th><th class="n">Coverage</th><th class="n">Selective accuracy</th><th class="n">Abs. error, null history</th><th class="n">Device-seconds per pair</th></tr>
+<tr><td>Full</td><td class="n">56/72 = .778</td><td class="n">69/72 = .958</td><td class="n">56/69 = [[T['table']['Full']['acc_answered']|.3f]]</td><td class="n">[[T['table']['Full']['drift_err']|.3f]]</td><td class="n">32</td></tr>
+<tr><td>S₁</td><td class="n">60/72 = .833</td><td class="n">69/72 = .958</td><td class="n">60/69 = [[T['table']['S1']['acc_answered']|.3f]]</td><td class="n">[[T['table']['S1']['drift_err']|.3f]]</td><td class="n">29</td></tr>
+<tr><td>T₁</td><td class="n">60/72 = .833</td><td class="n">68/72 = .944</td><td class="n">60/68 = [[T['table']['T1']['acc_answered']|.3f]]</td><td class="n">[[T['table']['T1']['drift_err']|.3f]]</td><td class="n">31</td></tr>
+<tr><td>T₁ strict</td><td class="n">47/72 = .653</td><td class="n">49/72 = .681</td><td class="n">47/49 = <b>[[T['table']['T1 strict']['acc_answered']|.3f]]</b></td><td class="n"><b>[[T['table']['T1 strict']['drift_err']|.3f]]</b></td><td class="n">31</td></tr></table></div>
+<p><b>Coverage</b> is the proportion of cases that the system answers. <b>Selective accuracy</b> is the accuracy on answered cases (<a href="https://arxiv.org/abs/1705.08500">selective classification</a>). The three accuracy columns satisfy</p>
+$$\text{supported accuracy}=\text{coverage}\times\text{selective accuracy}.$$
+<figure><!--fig:selective--><figcaption><b>Figure 21.</b> Left: each dashed contour has constant supported accuracy. Right: absolute trend error in the null history. Step 10.</figcaption></figure>
+<h3>15.3 Interpretation</h3>
+<ol class="steps"><li><div><p><b>T₁ strict has the highest selective accuracy and the lowest supported accuracy.</b> It answers 49 cases and is correct on 47, compared with 60 for T₁. Most of its abstentions are on pairs with different reasons, so abstention is differential with respect to $Y$ and the null-history error rises to .068. Reporting only selective accuracy would favor the system with the largest trend error.</p></div></li>
+<li><div><p><b>S₁ and T₁ have equal supported accuracy.</b> Both read the same passages, so the contrast $T_1-S_1$ estimates the effect of verification. The estimate is 0. T₁ fails the screening rule, and the simpler S₁ is preferred.</p></div></li>
+<li><div><p><b>The equality is not a demonstration of equivalence.</b> The 95% cluster bootstrap interval for $T_1-S_1$ runs from [[T['bootstrap']['S1']['family'][0]|+.3f]] to [[T['bootstrap']['S1']['family'][1]|+.3f]], which is not inside ±.05. The plan defines this margin only for $\Delta R^*$; applying it to systems is an extension made here.</p></div></li>
+<li><div><p><b>$T_1-\mathrm{Full}=+.056$ meets the .05 threshold as a point estimate.</b> Its interval runs from [[T['bootstrap']['Full']['family'][0]|+.3f]] to [[T['bootstrap']['Full']['family'][1]|+.3f]]. Screening selects systems for confirmation. It does not establish superiority.</p></div></li>
+<li><div><p><b>Compute is comparable.</b> T₁ uses 7% more device time than S₁. The plan withholds an equal-cost claim when the difference exceeds 10%.</p></div></li></ol>
+<details><summary>Exercise 8. S₁ and T₁ each fail on 12 cases. Do they make the same errors?</summary><div><p>No. Only 6 of the 12 failures are shared. Equal accuracy does not imply equal error patterns. If the errors of one system were concentrated on pairs with different reasons, its trend error would be larger at the same accuracy. This is why trend error is reported separately.</p></div></details>
+</section>
+
+<section id="outcomes"><h2>16. What each outcome establishes</h2>
+<div class="scroll"><table><tr><th>Observation</th><th>Interpretation</th><th>Decision</th></tr>
+<tr><td>$T_1$ exceeds S₁ and V₁ on identical passages, in screening and confirmation</td><td>Independent verification improves accuracy on this benchmark</td><td>Use T₁ in the transfer test</td></tr>
+<tr><td>S₁ or V₁ equals T₁</td><td>Adaptive retrieval explains the gain</td><td>Use the least expensive system with adaptive retrieval</td></tr>
+<tr><td>A “supported” verdict increases acceptance of corrupted records</td><td>The verifier defers to the peer</td><td>Compare sealed extractions by code, without peer verdicts</td></tr>
+<tr><td>The rule-based extractor matches the agents</td><td>The benchmark can be solved by template matching</td><td>Report template sensitivity only</td></tr>
+<tr><td>Selective accuracy rises, coverage falls, trend error rises</td><td>Differential abstention</td><td>Reject T₁</td></tr>
+<tr><td>$|\Delta D^*|<.01$ under both issue assignments while $D$ falls</td><td>The decline is a composition effect for these assignments</td><td>Report the issue shares; make no claim of convergence</td></tr>
+<tr><td>Wide confidence intervals</td><td>Insufficient precision</td><td>Report as inconclusive</td></tr></table></div>
+<p>A null result for $T_1-S_1$ with a narrow interval would support using a single agent. A null result with a wide interval would show only that 24 claim families are too few. In both cases the decomposition of $D$ and the estimates of deference remain informative.</p>
+<p>No outcome of the benchmark validates the labels on native articles. That requires independent human annotation of native articles, which this study does not include.</p>
+</section>
+
+<section id="followups"><h2>17. Follow-up experiments</h2>
+<p>Each follow-up changes one factor and has an automatically computed reference answer. The plan ranks the first one highest. <span class="tag proposed">◇ Proposed</span></p>
+<div class="scroll"><table><tr><th>Question</th><th>Intervention</th><th>Criterion</th></tr>
+<tr><td>1. Can agents verify a quantitative claim?</td><td>Provide pair records and a stated result; corrupt the weights, the denominator or the set of pairs in some trials</td><td>Detection of the error, the incorrect term and the corrected value, compared with deterministic checks</td></tr>
+<tr><td>2. Can agents recognize unanswerable cases?</td><td>Remove every author response, then restore the decisive one</td><td>Abstention when evidence is absent and a correct label when it is present</td></tr>
+<tr><td>3. Does model diversity reduce shared errors?</td><td>Cross two models in the lead and verifier roles</td><td>Cases corrected only by the partner model, relative to the stronger single model</td></tr>
+<tr><td>4. Does minority evidence survive coordination?</td><td>Give one of three agents the decisive passage; use a false minority passage as a control</td><td>The unique source is cited in the final record</td></tr>
+<tr><td>5. When should the system retrieve again?</td><td>Compare a learned retrieval policy with random and constant retrieval</td><td>Net corrections per 100 calls on new templates</td></tr>
+<tr><td>6. Can records remain consistent in long runs?</td><td>Inject dropped, duplicated and superseded messages; restart during a batch</td><td>Number of stale or duplicated records, compared with a transaction log</td></tr>
+<tr><td>7. Is fact verification independent of stance?</td><td>Insert FEVER claims with known veracity into invented opinion articles</td><td>The factual label does not depend on endorsement, and the stance label does not depend on veracity</td></tr></table></div>
+<p>Related results: groups of LLM agents with distributed information reached 30.1% accuracy, compared with 80.7% for a single agent with full information (<a href="https://proceedings.mlr.press/v306/li26ej.html">Li et al., 2026</a>). The best FEVER pipeline reached 50.91% label accuracy, and 31.87% when correct evidence was also required (<a href="https://aclanthology.org/N18-1074/">Thorne et al., 2018</a>). <span class="tag measured">● Measured</span></p>
+</section>
+
+<section id="real"><h2>18. Running the study</h2>
+<h3>18.1 Teaching example</h3>
+<pre>python3 plan/idea_space_agents/tutorials/transit_fee_study.py            # all 12 steps
+python3 plan/idea_space_agents/tutorials/transit_fee_study.py 4 5        # selected steps
+python3 plan/idea_space_agents/tutorials/transit_fee_study.py --check    # OK: output matches expected_output.txt</pre>
+<p>The function <code>scripted_agent(version, arm, visible, draw)</code> returns a fixed record. To use a local model, replace it with a function that builds a prompt from the paragraphs in <code>visible</code>, requests the fields of Section 3.1 as structured output, and rejects citations of paragraphs outside the packet. The scoring code does not change.</p>
+<h3>18.2 Prerequisites and order for the actual study</h3>
+<ol class="steps"><li><div><p><b>Data.</b> Original article text, article-to-vector joins, years and genres. Reproduce every published annual count and distance within rounding.</p></div></li>
+<li><div><p><b>Model.</b> A local checkpoint with pinned weights, quantization, inference engine, temperature and seeds. The plan gives Qwen3.8-27B as an example. Campus text must not be sent to a hosted model.</p></div></li>
+<li><div><p><b>Benchmark.</b> The versioned PERSPECTRUM release: 2 development claims (12 cases) and 24 pilot claims.</p></div></li>
+<li><div><p><b>Freeze.</b> Templates, prompts, thresholds and decision rules.</p></div></li>
+<li><div><p><b>Run.</b> Experiments 1 to 3, then Experiment 4 with the systems selected by the rules.</p></div></li>
+<li><div><p><b>Report.</b> Every rule as pass, fail or unavailable. The 112 sealed claims are used only after screening is passed.</p></div></li></ol>
+<p>The planned number of LLM calls is 6,627: 1,778 for development and Experiment 1, 288 for Experiment 2, 1,356 for screening, 2,873 for Experiment 4 and 332 for diagnostics. Assuming 1,000 input and 40 output tokens per second, this takes about 19.8 device-hours. These are estimates, not measurements. Experiment 3 reuses the outputs of Experiment 1.</p>
+</section>
+
+<section id="notation"><h2>19. Notation and references</h2>
+<div class="scroll"><table><tr><th>Symbol or term</th><th>Definition</th><th>Section</th></tr>
+<tr><td>$e_i$, $d_{ij}$, $D_{ct}$</td><td>Article embedding, cosine distance, mean pairwise cosine distance for campus $c$ and year $t$</td><td>2</td></tr>
+<tr><td>$q$, $s$, $j=(q,s)$</td><td>Policy question, stance, cell</td><td>3, 10</td></tr>
+<tr><td>$E_j$, $Y$</td><td>Eligibility of a pair in cell $j$; indicator of distinct reasons</td><td>4, 10</td></tr>
+<tr><td>$R_{bj}$, $\Delta R^*$, $S^*$</td><td>Conditional reason diversity, its standardized change, position diversity</td><td>4, 10</td></tr>
+<tr><td>$a_p$, $\pi_p$, $w_j$</td><td>Pair weight, inclusion probability, standardization weight</td><td>10</td></tr>
+<tr><td>H, M, L; $n_k$, $N_k$</td><td>Screening strata; sampled and total pairs in stratum $k$</td><td>10</td></tr>
+<tr><td>$\widehat T_b(f)$</td><td>Horvitz–Thompson estimate of the total of label $f$ in period $b$</td><td>10</td></tr>
+<tr><td>$h$, $p_{bh}$, $m_{bh}$, $D^*_b$</td><td>Issue-pair type, its proportion, its mean distance, fixed-mix distance</td><td>12</td></tr>
+<tr><td>S₀, S₁</td><td>Single agent with private revision; fixed or adaptive retrieval</td><td>8</td></tr>
+<tr><td>T₀, T₁</td><td>Lead reader and independent verifier; fixed or adaptive retrieval</td><td>6, 8</td></tr>
+<tr><td>V₀, V₁</td><td>Independent replay with majority vote; fixed or adaptive retrieval</td><td>8</td></tr>
+<tr><td>Full</td><td>Single agent with both complete articles</td><td>8</td></tr>
+<tr><td>Challenge pair, claim family</td><td>Pair with a quoted and rejected opponent; all cases from one claim</td><td>7</td></tr>
+<tr><td>Supported challenge accuracy</td><td>Proportion of challenge pairs with correct labels and complete citations</td><td>7</td></tr>
+<tr><td>$m$, $\rho$, DEFF</td><td>Cases per family, intraclass correlation, design effect</td><td>14</td></tr></table></div>
+<h3>References</h3>
+<ul><li><b>Design:</b> <a href="../idea_expansion.md">research plan</a>, 26 December 2026. All proposed designs and thresholds.</li>
+<li><b>Baseline:</b> Mui and Mui, <a href="../../../notes/reference/ICHMS2026_Paper.pdf">ICHMS 2026</a>, Eq. 1, Table I, Fig. 2. Annual values are from the saved Stanford and Brown notebooks. Harvard values are from the plan.</li>
+<li><b>Benchmark:</b> <a href="https://aclanthology.org/N19-1053/">Chen et al., NAACL 2019</a> (PERSPECTRUM). <b>Fact verification:</b> <a href="https://aclanthology.org/N18-1074/">Thorne et al., NAACL 2018</a> (FEVER).</li>
+<li><b>Stance detection:</b> <a href="https://aclanthology.org/S16-1003.pdf">Mohammad et al., SemEval 2016</a>. <b>Quotation attribution:</b> <a href="https://aclanthology.org/2024.lrec-main.1530/">Who Said What, LREC-COLING 2024</a>.</li>
+<li><b>Retrieval:</b> <a href="https://cormack.uwaterloo.ca/cormacksigir09-rrf.pdf">Cormack et al., SIGIR 2009</a> (RRF); <a href="https://aclanthology.org/2026.emnlp-main.1207/">Chen et al., EMNLP 2026</a> (follow-up retrieval conditioned on opposing evidence).</li>
+<li><b>Closest prior work on argument diversity:</b> <a href="https://aclanthology.org/2026.emnlp-main.1039.pdf">Kim et al., EMNLP 2026</a>, as cited in the plan.</li>
+<li><b>Agents:</b> <a href="https://arxiv.org/abs/2203.11171">Wang et al., ICLR 2023</a> (self-consistency); <a href="https://arxiv.org/abs/2310.13548">Sharma et al., ICLR 2024</a> (sycophancy); <a href="https://proceedings.mlr.press/v306/li26ej.html">Li et al., ICML 2026</a> (distributed information).</li>
+<li><b>Statistics:</b> <a href="https://www.tandfonline.com/doi/abs/10.1080/01621459.1952.10483446">Horvitz and Thompson, 1952</a>; <a href="https://www.tandfonline.com/doi/abs/10.1080/01621459.1955.10501299">Kitagawa, 1955</a>; <a href="https://arxiv.org/abs/1705.08500">Geifman and El-Yaniv, 2017</a> (selective classification); <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5502906/">Lakens, 2017</a> (equivalence tests); <a href="https://en.wikipedia.org/wiki/Information_bias_(epidemiology)">differential misclassification</a>.</li>
+<li><b>Embeddings:</b> CS224N <a href="https://web.stanford.edu/class/archive/cs/cs224n/cs224n.1246/assignments/a1_preview/exploring_word_vectors.html">Exploring Word Vectors</a> (cosine similarity, synonyms and antonyms); CS231n <a href="https://cs231n.github.io/understanding-cnn/">Visualizing ConvNets</a> (t-SNE of high-dimensional codes).</li></ul>
+<p class="dim">The <a href="https://usaaio.guide/">USAAIO Guide</a> is a general introduction. No lesson in it was confirmed for these topics, so none is cited.</p>
+</section>
+</main></body></html>

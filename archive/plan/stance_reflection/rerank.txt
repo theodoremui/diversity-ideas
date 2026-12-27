@@ -1,0 +1,90 @@
+mpnet      opponent%    topic%  distinct opposing reasons/5
+raw               12.43     96.92    0.428
+reflect           27.29     96.88    0.892
+cosRandom         22.52     96.13    0.808
+cosShift          41.64     95.99    1.207
+cosTone           38.71     96.14    1.128
+cosSign           34.53     96.52    1.047
+cosSignTone       29.70     96.70    0.918
+cosReverse        30.46     95.45    1.050
+cosNearest        12.43     96.92    0.428
+meanRandom        22.59     96.98    0.769
+meanShift         40.03     96.98    1.127
+meanTone          37.31     97.07    1.053
+meanSign          32.69     97.16    0.954
+meanSignTone      28.49     97.19    0.825
+meanReverse       31.12     96.80    1.046
+meanNearest       12.54     97.26    0.385
+probability of at least one opponent / fraction of in-topic items ever retrieved
+raw 32.1 86.38
+reflect 57.81 83.34
+meanShift 64.15 60.19
+meanTone 61.7 59.82
+meanReverse 67.2 71.3
+meanSign 57.72 69.5
+meanSignTone 52.6 69.61
+cosSign 62.48 82.95
+cosSignTone 57.73 83.25
+claims 41 components 41
+cosShift-reflect                     14.35 [ 11.52,  17.07]
+cosShiftRel-rawRel                   -0.93 [ -1.28,  -0.61]
+cosShift-cosTone                      2.93 [  0.44,   5.51]
+cosShift-cosRandom                   19.12 [ 16.82,  21.43]
+meanShift-reflect                    12.74 [  9.49,  15.94]
+meanShiftRel-rawRel                   0.07 [ -0.25,   0.35]
+meanShift-meanTone                    2.71 [  0.27,   5.40]
+meanShift-meanRandom                 17.44 [ 14.97,  19.92]
+meanShift-meanReverse                 8.90 [  6.74,  11.05]
+meanShiftHit-reflectHit               6.34 [  3.18,   9.39]
+meanShiftReach-reflectReach         -23.16 [-24.79, -21.49]
+meanSign-reflect                      5.41 [  2.48,   8.23]
+meanSignReach-reflectReach          -13.85 [-15.52, -12.21]
+cosSign-reflect                       7.24 [  4.54,   9.80]
+cosSignReach-reflectReach            -0.40 [ -1.71,   0.85]
+cosSign-cosSignTone                   4.83 [  1.89,   7.91]
+cosSignRel-rawRel                    -0.40 [ -0.58,  -0.23]
+minilm      opponent%    topic%  distinct opposing reasons/5
+raw               20.04     96.04    0.703
+reflect           27.49     95.98    0.933
+cosRandom         29.41     94.93    1.040
+cosShift          42.75     94.95    1.250
+cosTone           39.97     95.06    1.202
+cosSign           33.81     95.43    1.061
+cosSignTone       30.82     95.69    1.014
+cosReverse        36.56     94.08    1.246
+cosNearest        20.04     96.04    0.703
+meanRandom        30.78     96.23    1.033
+meanShift         43.76     96.24    1.228
+meanTone          40.61     96.33    1.177
+meanSign          34.64     96.36    1.015
+meanSignTone      31.10     96.41    0.964
+meanReverse       37.62     96.10    1.253
+meanNearest       20.91     96.38    0.676
+probability of at least one opponent / fraction of in-topic items ever retrieved
+raw 50.8 85.2
+reflect 62.96 83.27
+meanShift 70.3 61.31
+meanTone 69.27 59.68
+meanReverse 77.36 69.22
+meanSign 64.87 68.94
+meanSignTone 63.21 69.76
+cosSign 67.01 82.42
+cosSignTone 66.15 82.36
+claims 41 components 41
+cosShift-reflect                     15.25 [ 13.62,  17.03]
+cosShiftRel-rawRel                   -1.09 [ -1.55,  -0.69]
+cosShift-cosTone                      2.78 [  0.34,   5.21]
+cosShift-cosRandom                   13.34 [ 11.02,  15.74]
+meanShift-reflect                    16.27 [ 14.29,  18.35]
+meanShiftRel-rawRel                   0.20 [ -0.11,   0.49]
+meanShift-meanTone                    3.15 [  0.82,   5.52]
+meanShift-meanRandom                 12.98 [ 10.46,  15.64]
+meanShift-meanReverse                 6.13 [  3.67,   8.72]
+meanShiftHit-reflectHit               7.34 [  4.36,  10.40]
+meanShiftReach-reflectReach         -21.96 [-23.54, -20.36]
+meanSign-reflect                      7.15 [  4.81,   9.49]
+meanSignReach-reflectReach          -14.33 [-16.19, -12.51]
+cosSign-reflect                       6.32 [  4.21,   8.53]
+cosSignReach-reflectReach            -0.85 [ -1.96,   0.24]
+cosSign-cosSignTone                   2.99 [ -0.03,   6.13]
+cosSignRel-rawRel                    -0.61 [ -0.88,  -0.36]
