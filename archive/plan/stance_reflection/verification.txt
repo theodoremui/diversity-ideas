@@ -1,0 +1,16 @@
+minilm verified 104 claims 872 reason slots
+MiniLM blocks 288 contrast cosine median 0.9816618558754391 quartiles [0.96347959 0.99113214]
+fraction with sign reversal along ArgKP axis 0.006944444444444444
+MiniLM_shift pair success ceiling 0.69 achieved 0.36 balanced 50.02
+MiniLM_direct pair success ceiling 5.90 achieved 3.04 balanced 50.09
+MiniLM_value pair success ceiling 0.69 achieved 0.38 balanced 50.03
+MiniLM_product pair success ceiling 26.39 achieved 15.47 balanced 52.27
+nli pair success ceiling 100.00 achieved 89.41 balanced 89.41
+mpnet verified 104 claims 872 reason slots
+MPNet blocks 288 contrast cosine median 0.9258922987846774 quartiles [0.89326846 0.94937084]
+fraction with sign reversal along ArgKP axis 0.0
+MPNet_shift pair success ceiling 0.00 achieved 0.00 balanced 50.00
+MPNet_direct pair success ceiling 53.12 achieved 32.27 balanced 55.71
+MPNet_value pair success ceiling 0.00 achieved 0.00 balanced 50.00
+MPNet_product pair success ceiling 46.53 achieved 35.50 balanced 62.24
+nli pair success ceiling 100.00 achieved 89.41 balanced 89.41

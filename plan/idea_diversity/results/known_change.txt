@@ -1,0 +1,18 @@
+
+
+5668 arguments, 41 questions, 384 ideas
+
+Mean cosine distance between two arguments that share ...
+  MiniLM  nothing 0.845 | question, other side 0.443 | side, other reason 0.428 | reason 0.367
+  MPNet   nothing 0.833 | question, other side 0.424 | side, other reason 0.392 | reason 0.330
+
+400 corpora, 18 questions each. Change in the score, percent of the full corpus (share of corpora where the score falls below the 5th percentile of full corpora)
+measure                               again        questions            sides          reasons         collapse           agenda
+MiniLM mean distance           +0.0 (  4%)     -2.9 ( 92%)     -0.2 ( 14%)     -0.1 ( 10%)     -0.4 ( 25%)     -1.2 ( 58%)
+MiniLM Vendi                   -0.1 (  5%)    -24.1 (100%)     -4.4 ( 49%)     -2.9 ( 28%)     -9.2 ( 98%)     -7.6 ( 82%)
+MiniLM cluster entropy         -0.0 (  5%)    -10.3 ( 96%)     +0.6 (  2%)     +0.3 (  6%)     +0.6 (  5%)     -8.2 ( 92%)
+MPNet mean distance            +0.0 (  3%)     -3.0 ( 94%)     -0.2 ( 15%)     -0.0 ( 10%)     -0.4 ( 26%)     -1.3 ( 60%)
+MPNet Vendi                    -0.0 (  5%)    -25.9 (100%)     -5.8 ( 72%)     -3.1 ( 32%)    -10.8 (100%)     -8.2 ( 87%)
+MPNet cluster entropy          -0.2 (  7%)    -11.4 ( 95%)     -0.3 (  2%)     +0.0 (  5%)     -0.3 (  4%)     -8.7 ( 86%)
+distinct bigrams               +0.0 (  5%)     -3.6 ( 78%)     -1.6 ( 35%)     -1.0 ( 22%)     -3.3 ( 73%)     -1.6 ( 38%)
+compression                    +0.0 (  6%)     -4.1 ( 98%)     -2.0 ( 62%)     -1.4 ( 39%)     -3.8 ( 97%)     -1.6 ( 48%)

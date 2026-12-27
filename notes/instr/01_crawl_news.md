@@ -8,13 +8,13 @@ Use one of the keys in `src/ingest/opinions/config/newspapers.yaml`. Collect onl
 Suggested order, one run each: cornell, dartmouth, upenn, utaustin, ucdavis, ucsd, uoregon, ucr, then swarthmore, ucsb, ucsantacruz.
 
 ## Why this data is needed
-The research plan is `notes/ideas/09_collapse_wild/09_proposal.md`. Each campus's news section is used in two ways:
+The research plan is `archive/notes/ideas/09_collapse_wild/09_proposal.md`. Each campus's news section is used in two ways:
 1. It supplies that campus's list of local names for each year.
 2. It is the comparison group for the campus's opinion section, in the same month.
 
 The comparison only works if news is collected exactly the way the opinion archive was. Read these before you start:
 - Section 5.4 of the plan ("Two threats from the archive itself").
-- Section 6 of `notes/ideas/09_collapse_wild/09_evidence.md`, which lists the data needed.
+- Section 6 of `archive/notes/ideas/09_collapse_wild/09_evidence.md`, which lists the data needed.
 
 ## Use the existing collector; do not write a new one
 The opinion archive was built by `src/ingest/opinions/`. Read `src/ingest/opinions/README.md` first, then the config, the collectors and the parsers.

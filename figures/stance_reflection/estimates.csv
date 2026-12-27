@@ -1,0 +1,13 @@
+model,metric,estimate,mean,lower,upper
+MPNet,opp5,Original,12.42505,10.89758,14.13985
+MPNet,opp5,Reflected,27.28606,24.12015,30.70843
+MPNet,opp5,Change (pp),14.86101,12.04420,17.92249
+MPNet,topic5,Original,96.91786,96.16846,97.61173
+MPNet,topic5,Reflected,96.88034,96.15777,97.56180
+MPNet,topic5,Change (pp),-0.03752,-0.12302,0.04728
+MiniLM,opp5,Original,20.04113,18.00287,22.12544
+MiniLM,opp5,Reflected,27.49280,24.94922,30.11707
+MiniLM,opp5,Change (pp),7.45167,5.94702,9.06981
+MiniLM,topic5,Original,96.03621,95.23007,96.79149
+MiniLM,topic5,Reflected,95.97708,95.14521,96.76027
+MiniLM,topic5,Change (pp),-0.05913,-0.19560,0.08338
