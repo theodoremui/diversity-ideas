@@ -4,7 +4,7 @@
 
 **Study.** A small local language model drafts a student opinion column from a writer's notes. Does adding retrieved articles from the same newspaper make the draft keep less of the writer's own local detail, while the total amount of local detail in the draft stays level or rises?
 
-**Where it sat.** An exploratory addition to Study 2 of the [earlier proposal](../../studies/retrieval_augmented_drafting/history/09_collapse_wild/09_proposal.md), alongside its [experiments](../../studies/retrieval_augmented_drafting/history/09_collapse_wild/09_experiments.md) and [work record](../../studies/retrieval_augmented_drafting/history/09_collapse_wild/09_analysis_tasks.md). The proposed submission was ACL Rolling Review, January 4, 2027. The task log then said the novelty measure was more likely than not to fail its validation gate.
+**Where it sat.** An exploratory addition to Study 2 of the earlier proposal. The proposed submission was ACL Rolling Review, January 4, 2027. The task log then said the novelty measure was more likely than not to fail its validation gate.
 
 **Saved evidence (all from text before 2022).** 150 held-out columns (Dartmouth, Penn, UT Austin) by three models (Qwen3 4B, Qwen3 8B, Gemma 3 4B), plus 50 Cornell columns by two models. Arm A is notes only. Arm B adds three passages from the previous 24 months. Arm C adds two older passages to B. Notes are sentences copied by rule from the real column. An own name is a listed local name in the notes or headline that appears in none of the five passages.
 
