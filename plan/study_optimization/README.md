@@ -12,6 +12,5 @@ This is the original code and record for [Retrieval-Augmented Drafting](../../st
 
 The model-independent tutorial is [notebook.ipynb](../../studies/retrieval_augmented_drafting/notebook.ipynb). [review_brief.md](review_brief.md), [study_optimization.md](study_optimization.md), and [study_q_expansion.md](study_q_expansion.md) are historical proposals based on pilot work. Their estimates and proposed next steps are not the 300-column core result. The [plan index](../README.md) distinguishes them from the completed study.
 
-The repaired statement-scorer output and word ledger are kept once with the other [pilot results](../../studies/retrieval_augmented_drafting/history/pilot_results/).
 
 The original code imports [rewrite_columns.py](../../scripts/09_collapse_wild/rewrite_columns.py), [score_rewrites.py](../../scripts/09_collapse_wild/score_rewrites.py) and modules in [src/retrieval_effects](../../src/retrieval_effects/README.md), through the compatibility package in `src/collapse_wild/`. The [entity-extraction, name-list and labeling scripts](../../scripts/09_collapse_wild/) are also kept for input preparation. The [provenance page](../../studies/retrieval_augmented_drafting/provenance.md#reproduction-limits) describes the remaining input and environment requirements. Do not overwrite saved results when testing reproduction.

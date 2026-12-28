@@ -6,7 +6,7 @@ This page describes the completed core experiment. The [frozen rules](protocol.m
 
 The sample comprises 150 Cornell and 150 UT Austin opinion columns or guest essays, published from 2016 through 2021, with at most one column per recorded writer within each campus. Eligible columns were 400 to 1,200 words. The selection was spread over years, used a fixed random order and excluded columns used in the earlier drafting study.
 
-The researchers reconstructed notes by retaining, in order, sentences with a listed campus name, a number or a date, plus the first sentence of each paragraph. This approximates material a writer might bring to a drafting assistant. The original columns provide source material; no actual writer notes were collected. See the [earlier drafting procedure](history/09_collapse_wild/09_experiments_appendix.md#study-specifications).
+The researchers reconstructed notes by retaining, in order, sentences with a listed campus name, a number or a date, plus the first sentence of each paragraph. This approximates material a writer might bring to a drafting assistant. The original columns provide source material; no actual writer notes were collected. See the [source extraction code](../../scripts/09_collapse_wild/rewrite_columns.py#L457).
 
 Each selected column had at least two qualifying names in its reconstructed notes or headline. A qualifying name appeared on the local-name list but in neither the related nor the unrelated passages shown for that column. This selection is important: results do not describe columns without such names.
 

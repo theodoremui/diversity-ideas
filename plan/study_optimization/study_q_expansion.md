@@ -1,6 +1,6 @@
 # Historical expansion ideas for Retrieval-Augmented Drafting
 
-> This proposal was written before the core result and uses the former name Study Q. It is not a record that the proposed extensions were completed. For the current result and open work, see the [study overview](../../studies/retrieval_augmented_drafting/README.md) and [work record](../../studies/retrieval_augmented_drafting/history/09_collapse_wild/09_analysis_tasks.md).
+> This proposal was written before the core result and uses the former name Study Q. It is not a record that the proposed extensions were completed. For the current result and open work, see the [study overview](../../studies/retrieval_augmented_drafting/README.md).
 
 *Drafted December 26, 2026, about 4 pm, with 2,548 of 2,700 core drafts written and no result computed. Nothing here is approved or has been run. It changes no locked file, and it cannot change the main test.*
 

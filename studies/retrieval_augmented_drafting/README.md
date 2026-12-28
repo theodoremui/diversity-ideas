@@ -2,6 +2,16 @@
 
 *Does retrieval preserve the details a writer supplies? Previously called Study Q. The core experiment was completed and scored on December 26, 2026; its results are exploratory.*
 
+## Learn the experiment
+
+**Retrieval-Augmented Drafting, Homogenization, and Knowledge Collapse in LLMs** follows the experiment from passage selection to paired inference.
+
+- [Written tutorial](tutorial.md) develops the methods and mathematics and explains how to reproduce the analysis.
+- [Interactive 3D guide](guide.html) lets you rotate text vectors, test control-passage eligibility, and resample paired drafts. Open it in a browser from this folder.
+- [Slideshow](slides.pptx) presents the design and results with technical speaker notes.
+
+The tutorials use fictional text for worked examples and the saved core aggregates for the Matplotlib results. Regenerate the plots with `python3 studies/retrieval_augmented_drafting/make_tutorial_figures.py` from the repository root in an environment with Matplotlib.
+
 ## Project files
 
 | Start here | What it contains |
@@ -51,11 +61,10 @@ The core includes 2,700 drafts, one for each column, model and condition. One dr
 - Related and unrelated passages were matched on several features but differ in content. The contrast does not identify the mechanism behind the difference.
 - The experiment used reconstructed notes and small local models. It does not show what happens in live writing workflows or establish a historical change in student writing.
 
-Human checks of local references, a statement-level follow-up on the core drafts, a larger-model extension and an instruction to preserve every point were recorded as on hold or unfinished in the [December 26 work record](history/09_collapse_wild/09_analysis_tasks.md). They are not results of the core experiment.
+Human checks of local references, a statement-level follow-up on the core drafts, a larger-model extension and an instruction to preserve every point remained on hold or unfinished when the core experiment was reported.
 
 ## Read further
 
 - [Methods](methods.md): how the columns, notes, passages and outcomes were constructed.
 - [Provenance and model results](provenance.md): frozen rules, saved aggregates, intervals and reproduction limits.
-- [Historical records](history/README.md): the earlier study records and pilot outputs that led to the core experiment.
 - [Study map](../../STUDY_MAP.md): related studies, the archive and data tools.

@@ -2,7 +2,7 @@
 
 ## Which result is this?
 
-This page describes the **300-column core experiment**, not the earlier pilot of saved drafts from 150 columns. The rules were fixed under Git tag `study-q-rules-2026-12-v2` before drafting. The [work record](history/09_collapse_wild/09_analysis_tasks.md) states that all 2,700 drafts were completed on December 26, 2026 and scored under those rules. The main test passed; the related-versus-unrelated comparison also met its locked criterion.
+This page describes the **300-column core experiment**, not the earlier pilot of saved drafts from 150 columns. The rules were fixed under Git tag `study-q-rules-2026-12-v2` before drafting. All 2,700 drafts were completed on December 26, 2026 and scored under those rules. The main test passed; the related-versus-unrelated comparison also met its locked criterion.
 
 | Record | Location |
 |---|---|
@@ -10,8 +10,6 @@ This page describes the **300-column core experiment**, not the earlier pilot of
 | Original scoring and sampling code | [Experiment](experiment.py) |
 | Tutorial | [Notebook](notebook.ipynb), with invented data |
 | Input snapshot identifiers and file hashes | [Study lock](../../plan/study_optimization/study_q_lock.json) |
-| Completed run and subsequent status | [Work record](history/09_collapse_wild/09_analysis_tasks.md) |
-| Earlier pilot outputs | [Pilot results](history/pilot_results/) |
 | Portable aggregate extract | [results.json](results.json), containing only overall, model and campus aggregates |
 | Original local aggregate output | `data/derived/study_q/results.json` |
 | Individual notes and drafts | `data/derived/study_q/`, local and Git-ignored |
