@@ -44,7 +44,7 @@ dependencies = [
 ]
 
 [dependency-groups]
-collapse-wild = [
+local-knowledge = [
     "datasketch>=1.6",
     "en-core-web-sm",
     "en-core-web-trf",

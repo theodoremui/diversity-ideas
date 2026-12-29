@@ -1,8 +1,8 @@
 # Campus opinion archive
 
 Run from the repository root. All private output lives in the ignored directory
-`data/corpus/opinions_2010_2026/`. The collector leaves the original Parquets, LFS
-pointers and Experiment 1 in place. It uses direct HTTP, deterministic parsers
+`data/corpus/opinions_2010_2026/`. The collector leaves the original Parquets and LFS
+pointers in place. It uses direct HTTP, deterministic parsers
 and local tools. No API key, paid service or model is needed.
 Keep the files private. Check `publisher_notices` in the snapshot manifest
 before any reuse. Cornell, Dartmouth and Penn prohibit AI model training.
@@ -24,6 +24,9 @@ Penn limits downloads to personal use.
 `__main__.py` is the command line interface.
 
 ## Usage
+
+New crawls are run by the author. `validate` publishes a snapshot and changes
+`current`; see the [repository rules](../../../CLAUDE.md#rules) before use.
 
 ```sh
 uv sync --frozen --group dev
@@ -48,7 +51,7 @@ uv run python -m src.ingest.opinions backup "/Volumes/Your Drive"
 * For an older archive, rerun `inventory --offline` before validation to add the 1.2 inventory date check. In `metadata/legacy.parquet`, keep `year`, `month`, and `day` for replication. Use `supported_date` with `date_precision` for the independent calendar check. These values never supply dates to the new collection.
 * `pilot` checks early, middle and recent articles and at least two genres per accessible paper. Review the [access notes](../../../docs/opinions/README.md) and [config/newspapers.yaml](config/newspapers.yaml) before a new run. A blocked pilot leaves a documented gap. After publisher conditions change, rerun the pilot for that paper, then collect. Never override a hold without authorization.
 * One writer owns `progress.sqlite`. Each publisher has one request in flight and a persisted delay of at least three seconds. Ctrl-C is safe. `status` and `validate` can run during collection. After a pause, `resume` reopens the queue. When repeated connection errors pause a paper, unresolved requests remain queued through their backoff period. HTTP responses and access restrictions keep their own dispositions. Use `--retry-failed` for a deliberate retry of exhausted failures, subject to current access rules. Repeat `--school KEY` to select papers. `collect` and `resume` support `--limit N` jobs per paper. Use `--root PATH` before the command for a separate run.
-* In January 2027 run `uv run python -m src.ingest.opinions collect --start 2010 --end 2026 --incremental`, then validate and back up again. This revisits listings with an October overlap and follows undated listings to the end. A newer publisher modification timestamp triggers a conditional refresh when validators are available. No scheduled job runs automatically.
+* An authorized incremental collection uses `uv run python -m src.ingest.opinions collect --start 2010 --end 2026 --incremental`, followed by validation and backup. This revisits listings with an October overlap and follows undated listings to the end. A newer publisher modification timestamp triggers a conditional refresh when validators are available. No scheduled job runs automatically.
 * `validate` freezes a consistent SQLite copy and publishes an immutable checksummed snapshot under `snapshots/`. The `current` link changes only after readback and reconciliation. `articles/<school>/<year>.parquet` contains accepted text. Filter `extraction_status` and inspect `review_flags` before analysis. Missing date components are null. `publisher_notes` stores recognized credits and publication notices separately from body text and word counts. Private `metadata/` includes the manifest, URL dispositions, provenance, duplicates, baseline matches, pending work and audit. Open `reports/coverage.html` locally. Store only aggregates in Git.
 * Temporary downloads are capped at 5 GiB. Collection pauses before the free-space reserve falls below 10 GiB. `backup` requires a separate mounted volume. It copies and verifies the complete current snapshot, including the frozen progress database. To restore, verify the snapshot with `uv run python -m src.ingest.opinions verify PATH_TO_SNAPSHOT`, copy its `progress.sqlite` into a new private root, then use `--root PATH resume` and validate again. Leave backup snapshots unchanged.
 

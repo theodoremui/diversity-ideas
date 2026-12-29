@@ -927,7 +927,7 @@ dependencies = [
 ]
 
 [package.dev-dependencies]
-collapse-wild = [
+local-knowledge = [
     { name = "datasketch" },
     { name = "en-core-web-sm" },
     { name = "en-core-web-trf" },
@@ -987,7 +987,7 @@ requires-dist = [
 ]
 
 [package.metadata.requires-dev]
-collapse-wild = [
+local-knowledge = [
     { name = "datasketch", specifier = ">=1.6" },
     { name = "en-core-web-sm", url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl" },
     { name = "en-core-web-trf", url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_trf-3.8.0/en_core_web_trf-3.8.0-py3-none-any.whl" },
