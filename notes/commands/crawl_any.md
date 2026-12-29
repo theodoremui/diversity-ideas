@@ -1,5 +1,9 @@
 # News crawl commands (any college)
 
+This is a historical command reference. New crawls are run by the author; see
+the [repository rules](../../CLAUDE.md#rules). Validate creates a snapshot and
+changes `current`, so it is not a read-only check.
+
 Replace `SCHOOL` with the paper's key, for example `dartmouth`. Run every
 command from the repository root (`diversity-ideas`). All papers share one
 archive, `data/corpus/news_2010_2026/`, which Git ignores.
@@ -8,10 +12,10 @@ You can run collectors for different papers at the same time, one terminal
 each, as long as each command names its paper with `--school`. Each paper has
 its own lock, so a second collector for the same paper is refused. Commands
 that cover the whole archive (`resume` without `--school`, `inventory`,
-`recover`, `catalog`) wait until no collector is running. `status`, `validate`
-and `verify` only read, so they are safe during a crawl. Ctrl+C stops a crawl
-safely, and running the same command again resumes from the saved queue. For the
-finished Cornell run, see [crawl_cornell.md](crawl_cornell.md).
+`recover`, `catalog`) wait until no collector is running. `status` and `verify`
+only read. `validate` can run during collection, but it publishes a snapshot
+and changes `current`. Ctrl+C stops a crawl safely, and running the same command
+again resumes from the saved queue.
 
 Papers with opinion settings: brown, cornell, dartmouth, harvard, princeton,
 stanford, swarthmore, ucdavis, ucr, ucsantacruz, ucsb, ucsd, uoregon, upenn,
@@ -117,8 +121,8 @@ caffeinate -i uv run python -m src.ingest.opinions --fast --rate 2 --desk news -
 When a paper shows Pending 0, run its 2010 pass in the same terminal (the
 same command with `--start 2010`). The papers finish at different times, so
 each one moves on separately. After each paper finishes, run `validate` and
-`verify` to make an up-to-date snapshot. Both only read, so they are safe
-while the other crawls keep going.
+`verify` to make and check a snapshot. Validation changes `current`, even when
+other crawls keep going.
 
 To resume a stopped paper, run its `collect` command again. Running `resume`
 without `--school` locks the whole archive and has to wait for every

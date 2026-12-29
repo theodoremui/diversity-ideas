@@ -10,8 +10,8 @@ early analyses. They are kept for reference. The current collector is
 | `political_bias/` | Yearly Bipartisan Press bias scores: `liberty_bipartisan_scores.py`, `harvard_bipartisan_scores.py`, and `berkeley_bias_reader.py` to read stored results |
 | `analysis/` | `topic_modeling_general.py` (topic embeddings and dispersion); `parquet_year_counts.py` (articles per year) |
 | `demos/` | One-off Bipartisan Press API example |
-| `superseded_util/` | Earlier versions of `ouraws.py` and `ourrequests.py` that differ from the helpers in `src/util` |
+| `superseded_util/` | Earlier versions of `ouraws.py` and `ourrequests.py` |
 
 The scrapers and analyses import `ouraws`, `ourrequests`, `textutil` and
 similar helpers as top-level modules, and the bias scripts import them from
-`util`. Those helpers live in `src/util`.
+`util`. Those helpers have been removed from the working tree, so these historical scripts are not self-contained.
