@@ -1,32 +1,19 @@
-# Retrieval-Augmented Drafting
+# Campus Discourse and Local Knowledge
 
-Author: Theodore Mui (tedmui@stanford.edu)
+This repository contains two related research projects on college newspapers:
 
-This project studies what happens to a writer's local details when an AI assistant drafts with retrieved newspaper passages. It grew out of a broader study of ideas in student newspapers.
+- [Campus discourse](studies/campus_discourse/README.md): the earlier embedding, topic and polarity analyses.
+- [Local knowledge](studies/local_knowledge/README.md): a Cornell development notebook for measuring references to local people, places, organizations and events.
 
-**Start with the [study and its result](studies/retrieval_augmented_drafting/README.md).** This exploratory experiment was previously called Study Q.
-
-In the experiment, drafts with related passages kept fewer of the local names in reconstructed writer notes or headlines, even though the density of local names in the drafts increased. The study uses 300 columns and three small models. It does not establish what happens in real writing workflows.
-
-The [study map](STUDY_MAP.md) connects the result to its methods, original records, earlier research and data tools.
-
-## Article collection
-
-The local [opinion collection CLI](src/ingest/opinions/README.md) and [coverage reports](docs/opinions/README.md) support the underlying newspaper archive. The [data guide](data/README.md) explains where the local article text, study inputs and drafts live.
-
-For a read-only inventory, run:
-
-```sh
-uv run python -m src.ingest.opinions status
-```
+The [study map](STUDY_MAP.md) points to notebooks, code and supporting materials. Newspaper text and per-article results stay in the Git-ignored `data/` directory; see the [data guide](data/README.md).
 
 ## Development
 
-Install the dependencies and run the tests from the repository root:
+Run from the repository root. The existing `collapse-wild` dependency group includes the packages needed by the Cornell notebook; its name is retained in the lock file.
 
 ```sh
 uv sync --frozen --group dev --group collapse-wild
-uv run --frozen --group collapse-wild python -m pytest tests
+uv run --frozen --group dev --group collapse-wild python -m pytest tests
 ```
 
-The earlier embedding study and the shared article collector remain available through the [study map](STUDY_MAP.md).
+The [collector guide](src/ingest/opinions/README.md) describes the local newspaper archive. Do not crawl or change snapshots without the author's authorization.
