@@ -1,21 +1,23 @@
 # Campus Discourse and Local Knowledge
 
-This repository contains two related research projects on college newspapers:
+This repository studies college newspapers to understand the ideas and local knowledge expressed in student writing.
 
-- [Campus discourse](notebooks/campus_discourse/): the earlier embedding, topic and polarity analyses, with supporting [code](src/campus_discourse/).
-- [Local knowledge](notebooks/local_knowledge/01_cornell_development.ipynb): a Cornell development notebook for measuring references to local people, places, organizations and events.
+## Studies
 
-Some historical campus discourse notebooks and scripts depend on the removed `src/util` helpers and are not self-contained.
+- **Campus discourse** examines topics, viewpoints, and the diversity of ideas in student newspapers. Explore the [notebooks](notebooks/campus_discourse/) and [analysis code](src/campus_discourse/).
+- **Local knowledge** explores how often Cornell newspaper articles refer to local people, places, organizations, and events. Start with the [Cornell development notebook](notebooks/local_knowledge/01_cornell_development.ipynb). Its results are exploratory and do not establish an effect of AI.
 
-Newspaper text and per-article results stay in the Git-ignored `data/` directory; see the [data guide](data/README.md).
+## Setup
 
-## Development
-
-Run from the repository root. The `local-knowledge` dependency group includes the packages needed by the Cornell notebook.
+Install Python 3.11 or later and [uv](https://docs.astral.sh/uv/). From the repository root, install the dependencies and run the tests:
 
 ```sh
 uv sync --frozen --group dev --group local-knowledge
 uv run --frozen --group dev --group local-knowledge python -m pytest tests
 ```
 
-The [collector guide](src/ingest/opinions/README.md) describes the local newspaper archive; [coverage reports](docs/opinions/README.md) document its limits. Do not crawl or change snapshots without the author's authorization.
+The local knowledge notebook also requires private data and locally available model files. See the [data guide](data/README.md) for inputs and output locations.
+
+## Data and collection
+
+Newspaper text and per-article results stay on this machine and are excluded from Git. Do not send article text to hosted services or use it to train models. See the [repository rules](CLAUDE.md#rules) and [collection guide](src/ingest/opinions/README.md). New crawls and changes to data snapshots require the author's authorization.
