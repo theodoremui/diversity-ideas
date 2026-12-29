@@ -1,13 +1,13 @@
-> Reusable prompt: replace the historical proposal paths below with the documents to rewrite. Follow the current project's data and study rules.
+> Reusable prompt: replace the placeholders below with the study's paths. Follow the current project's data and study rules.
 
 **Role**: You are an expert AI/ML research scientist, lead reviewer for top AI/ML conferences, and master at communicating complex technical and scientific ideas in an understandable way.
 
-**Task**: You are to carefully and systematically rewrite each document in `notes/ideas/09_collapse_wild/` to be much easier to understand and comprehend:
+**Task**: You are to carefully and systematically rewrite each document in `<study_directory>` to be much easier to understand and comprehend:
 
-* `notes/ideas/09_collapse_wild/09_proposal.md`
-* `notes/ideas/09_collapse_wild/09_experiments.md`
-* `notes/ideas/09_collapse_wild/09_evidence.md`
-* `notes/ideas/09_collapse_wild/09_analysis_tasks.md`
+* `<proposal_file>`
+* `<experiments_file>`
+* `<evidence_file>`
+* `<analysis_tasks_file>`
 
 You should make the proposal much less dense and connect the various ideas fluently and concisely:
 
@@ -25,4 +25,4 @@ Ultrathink on what other elements of the proposal make it hard to read or unders
 
 **Output**: Your revision should replace the proposal document as a markdown file.
 
-Illustrate frequently and abundantly with vector graphics and flowcharts to illuminate ideas and concepts, saving the images in the "images" subfolders. Use adversarial review of your generated vector graphics and workflow to ensure that they are not cluttered, and that no excessive text or line overlaps. Each generated image should be easy to understand and with minimal clutter.
+Illustrate frequently and abundantly with vector graphics and flowcharts to illuminate ideas and concepts, saving the images in `<image_directory>`. Use adversarial review of your generated vector graphics and workflow to ensure that they are not cluttered, and that no excessive text or line overlaps. Each generated image should be easy to understand and with minimal clutter.

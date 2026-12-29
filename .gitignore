@@ -143,5 +143,9 @@ data/derived/
 /data/*
 !/data/README.md
 
+# Historical per-article intermediates remain local after reorganization.
+/plan/claude/local/
+/plan/study_optimization/local/
+
 # Personal Claude Code notes
 CLAUDE.local.md

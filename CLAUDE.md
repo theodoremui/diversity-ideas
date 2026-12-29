@@ -6,24 +6,18 @@ When a decision changes how work should be done, update this file in the same se
 
 ## Scope
 
-The primary focus is **Retrieval-Augmented Drafting**, previously called Study Q. Start with `studies/retrieval_augmented_drafting/README.md`; [STUDY_MAP.md](STUDY_MAP.md) connects it to the original records. Its core experiment was completed under locked rules and remains exploratory. On December 27, the author requested that it and the original embedding study be the only research projects in the repository.
+The repository has two projects: campus discourse and the Cornell local-knowledge development study. Start with `STUDY_MAP.md`, `studies/campus_discourse/README.md`, and `studies/local_knowledge/README.md`. The Cornell notebook is exploratory and its results are not a causal estimate of AI's effects.
 
-The drafting experiment's frozen files are at `plan/study_optimization/`, their original tagged paths. The project home links directly to them so the locked checks continue to work. Start the original embedding study at `studies/embedding_analysis/README.md`. Do not edit frozen files or overwrite their outputs; follow the provenance page when reproduction is needed.
-
-The shared implementation lives in `src/retrieval_effects/`. `src/collapse_wild/` is a compatibility package for frozen imports; its `legacy_imports/` preserves the old module names. Do not remove those aliases or change the tagged imports. See `plan/README.md` for current and historical plans and `data/README.md` for local data locations.
-
-- Until the author says otherwise, text after 2021 is read for Cornell only, and Dartmouth, Penn and UT Austin are read to 2021. Using the other seven papers also needs the author's approval.
-- Measure new work against the writer-detail retention question and say so before starting work that moves away from it.
+- Until the author says otherwise, text after 2021 is read for Cornell only, and Dartmouth, Penn and UT Austin are read to 2021. Using the other seven papers also needs the author's approval. The historical Cornell notebook used other campuses' text for reference phrase counts; that is not authorization for new analyses.
 - When a job, check or decision changes the state of a study, update its current study overview in the same turn, with measured numbers.
 
 ## Commands
 
-Run everything from the repository root. Always sync both groups, because `uv sync` is exact. The drafting experiment's dependency group is called `collapse-wild`.
+Run from the repository root. The existing `collapse-wild` group includes the Cornell notebook's dependencies and keeps its historical name in the lock file.
 
 ```sh
 uv sync --frozen --group dev --group collapse-wild
-uv run --frozen --group collapse-wild python -m pytest tests
-uv run --frozen --group collapse-wild python -m pytest plan/study_optimization/test_study_q.py plan/study_optimization/test_study_q_followups.py
+uv run --frozen --group dev --group collapse-wild python -m pytest tests
 
 # Article archive, read-only
 uv run --frozen python -m src.ingest.opinions status
@@ -32,11 +26,11 @@ uv run --frozen python -m src.ingest.opinions verify
 
 ## Data
 
-- `src/archive_corpus.py` reads the validated snapshots through their `current` links: `data/corpus/opinions_2010_2026/current` and `data/corpus/news_2010_2026/current`. Running `validate` moves those links and would silently change the inputs.
+- `src/archive_corpus.py` reads validated snapshots through their `current` links. Running `validate` moves those links and would silently change inputs. The Cornell notebook uses its recorded historical snapshots directly; see `studies/local_knowledge/provenance.md`.
 - Article text is in `articles/<school>/<year>.parquet`. Filter on `extraction_status` and check `review_flags` before analysis.
-- Study Q's local data and outputs are in `data/derived/study_q/`; it also uses inputs in `data/derived/09_collapse_wild/` and an earlier check uses `data/derived/crowding_out/`, so keep those folders.
+- New Cornell notebook outputs use `data/derived/local_knowledge/cornell_dev/`; historical outputs in `data/derived/09_collapse_wild/cornell_dev/` and other existing local data are preserved. Do not overwrite historical results.
 - Data files under `data/` are ignored by Git; only the navigation guide `data/README.md` is included. `*.parquet` goes through Git LFS, and an LFS pointer is not data.
-- UC San Diego, UC Riverside, UC Santa Cruz, UCSB, Swarthmore and UC Davis were dropped from proposal 09. Ask before using them here.
+- UC San Diego, UC Riverside, UC Santa Cruz, UCSB, Swarthmore and UC Davis were dropped from the earlier local-knowledge proposal. Ask before using them here.
 
 ## Rules
 
@@ -65,5 +59,3 @@ uv run --frozen python -m src.ingest.opinions verify
 **Writing (notes, plans, docstrings, SVG labels).**
 - Plain, connected English. No jargon, no staccato fragments, no chains of logical steps, no rare words.
 - Never use em-dashes (U+2014). Leave them unchanged in article text and test fixtures.
-- Score plans with `notes/ideas/reviews/review_rubric.md`.
-- Files in `notes/ideas/reviews/` with a date in their name keep their content. Fixing broken links is fine.
