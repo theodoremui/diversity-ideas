@@ -256,7 +256,7 @@ def test_metadata_and_url_precision():
     with pytest.raises(ParseError):
         publication(site, {"dateCreated": "2016", "dateModified": "2022"}, [])
     with pytest.raises(Excluded):
-        publication(site, {"datePublished": "2009-09-09"}, [])
+        publication(site, {"datePublished": "1699-09-09"}, [])
     with pytest.raises(Excluded):
         publication(site, {"datePublished": "2030-09-09"}, [])
 
@@ -2316,7 +2316,7 @@ def test_texan_link_placeholder_is_an_unresolved_gap():
     ],
 )
 def test_submissions_keep_more_specific_byline_genres(label, title, expected):
-    from src.ingest.opinions.parsing.article_extraction import genre
+    from src.ingest.opinions.parsing.genres import genre
 
     assert genre(title, label, "Jo Lee") == expected
 

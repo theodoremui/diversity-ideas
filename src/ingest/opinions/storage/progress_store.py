@@ -10,30 +10,17 @@ import zlib
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from .. import FIRST, LAST
-from ..papers import sun_archive as sun
 from ..config.newspaper_sites import Site, today, year_month_day
 
 GIB = 1024**3
 FLOOR = 10 * GIB
-TEMP_CAP = 5 * GIB
-MAX_PAGE = 12 * 1024**2
-LINK_NOFOLLOW = "publisher marked this link nofollow"
+MAX_PAGE = 64 * 1024**2
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS sources (
- file TEXT PRIMARY KEY, school TEXT, sha256 TEXT, bytes INTEGER, source TEXT,
- rows INTEGER, in_range INTEGER, first_days INTEGER, median_chars REAL, error TEXT);
-CREATE TABLE IF NOT EXISTS legacy (
- file TEXT, ordinal INTEGER, school TEXT, url TEXT, alias TEXT, year INTEGER, month INTEGER,
- day INTEGER, chars INTEGER, PRIMARY KEY(file,ordinal));
-CREATE INDEX IF NOT EXISTS legacy_alias ON legacy(school,alias);
-CREATE TABLE IF NOT EXISTS legacy_dates (
- file TEXT, ordinal INTEGER, permalink_date TEXT, header_date TEXT, header_section TEXT,
- supported_date TEXT, date_precision TEXT, date_source TEXT, date_comparison TEXT,
- PRIMARY KEY(file,ordinal));
 CREATE TABLE IF NOT EXISTS urls (
  id INTEGER PRIMARY KEY, school TEXT NOT NULL, url TEXT NOT NULL, original TEXT NOT NULL,
  alias TEXT NOT NULL, kind TEXT NOT NULL, section TEXT, series TEXT, page INTEGER DEFAULT 1,
@@ -43,12 +30,15 @@ CREATE TABLE IF NOT EXISTS urls (
  lastmod TEXT, etag TEXT, modified TEXT, discovered TEXT NOT NULL, retrieved TEXT,
  UNIQUE(school,url));
 CREATE INDEX IF NOT EXISTS queue ON urls(school,status,priority,id);
+CREATE INDEX IF NOT EXISTS queue_ready ON urls(school,(attempts>0),priority,id,next_at)
+ WHERE status='queued';
 CREATE INDEX IF NOT EXISTS fingerprint ON urls(school,series,fingerprint);
 CREATE INDEX IF NOT EXISTS aliases ON urls(school,alias);
 CREATE INDEX IF NOT EXISTS url_articles ON urls(article_id);
 CREATE TABLE IF NOT EXISTS discoveries (
  school TEXT, parent TEXT, url TEXT, original TEXT, section TEXT, lastmod TEXT,
  PRIMARY KEY(school,parent,url,section,original));
+CREATE INDEX IF NOT EXISTS discoveries_article ON discoveries(school,url,section);
 CREATE INDEX IF NOT EXISTS discovered_url ON discoveries(school,url);
 CREATE TABLE IF NOT EXISTS listing_dates (
  school TEXT, url TEXT, parent TEXT, published TEXT NOT NULL, PRIMARY KEY(school,url,parent));
@@ -59,37 +49,14 @@ CREATE TABLE IF NOT EXISTS articles (
 CREATE INDEX IF NOT EXISTS year_school ON articles(school,year);
 CREATE TABLE IF NOT EXISTS incomplete_articles (
  school TEXT, url TEXT, data BLOB NOT NULL, PRIMARY KEY(school,url));
-CREATE TABLE IF NOT EXISTS historical (
- file TEXT,ordinal INTEGER,sha256 TEXT,school TEXT,url TEXT,alias TEXT,year INTEGER,month INTEGER,
- data BLOB NOT NULL, PRIMARY KEY(file,ordinal), UNIQUE(school,url));
 CREATE TABLE IF NOT EXISTS budgets (domain TEXT PRIMARY KEY, next_at REAL, delay REAL);
 CREATE TABLE IF NOT EXISTS robots (
  host TEXT PRIMARY KEY, checked REAL, status INTEGER, text TEXT, error TEXT);
-CREATE TABLE IF NOT EXISTS pilots (
- school TEXT, period TEXT, url TEXT, result TEXT, detail TEXT, checked TEXT, version TEXT,
- PRIMARY KEY(school,period));
 CREATE TABLE IF NOT EXISTS notes (
  school TEXT, category TEXT, url TEXT, detail TEXT, checked TEXT,
  PRIMARY KEY (school,category,url));
-CREATE TABLE IF NOT EXISTS months (
- school TEXT, month TEXT, source TEXT NOT NULL, checked TEXT, PRIMARY KEY(school,month));
-CREATE TABLE IF NOT EXISTS events (
- school TEXT, url TEXT, timestamp TEXT, code INTEGER, error TEXT, retry_at REAL);
 """
 
-# A historical extract can include the introduction to a video or illustration.
-# A current decision to exclude that URL also excludes its historical copy.
-HISTORICAL_VIEW = """
-BEGIN;
-DROP VIEW IF EXISTS legacy_only;
-CREATE VIEW legacy_only AS
- SELECT h.* FROM historical h JOIN sources s ON s.file=h.file AND s.sha256=h.sha256
- WHERE s.error='' AND NOT EXISTS (
-   SELECT 1 FROM urls u WHERE u.school=h.school AND u.alias=h.alias
-     AND (u.article_id IS NOT NULL OR u.status='excluded'));
-PRAGMA user_version=1;
-COMMIT;
-"""
 
 
 class StoragePause(RuntimeError):
@@ -102,45 +69,17 @@ def stamp(epoch=None):
     ).isoformat(timespec="seconds")
 
 
-def modified_since(value, *known):
-    """Compare real instants across offsets and ignore malformed change hints."""
-
-    def utc(raw):
-        try:
-            when = datetime.fromisoformat(raw)
-            return when.astimezone(UTC) if when.tzinfo else when.replace(tzinfo=UTC)
-        except (TypeError, ValueError, OverflowError):
-            return datetime.min.replace(tzinfo=UTC)
-
-    return utc(value) > max(map(utc, known))
-
-
 def digest(value: str | bytes) -> str:
     return hashlib.sha256(
         value.encode() if isinstance(value, str) else value
     ).hexdigest()
 
 
-def checksum(path: Path) -> str:
-    with path.open("rb") as f:
-        return hashlib.file_digest(f, "sha256").hexdigest()
-
-
-def size(path: Path) -> int:
-    return sum(
-        p.stat().st_size for p in path.rglob("*") if p.is_file() and not p.is_symlink()
-    )
-
-
-def space(root: Path, needed: int = 0, *, temporary: int = 0):
+def space(root: Path, needed: int = 0):
     free = shutil.disk_usage(root).free
-    if free - needed - temporary < FLOOR:
+    if free - needed < FLOOR:
         raise StoragePause(
             f"Paused safely. {free / GIB:.2f} GiB free on {root}. Free space or attach the backup drive to preserve 10 GiB."
-        )
-    if temporary and size(root / "staging") + temporary > TEMP_CAP:
-        raise StoragePause(
-            "Paused safely. Temporary material would exceed 5 GiB. Check the archive staging directory."
         )
 
 
@@ -197,14 +136,8 @@ class Store:
                     "A whole-archive command is running. Use status to inspect it.",
                 )
                 for key in self.schools:
-                    legacy_lock = self.root / f".writer-{key}.lock"
-                    # Existing archive roots may still use the original lock.
-                    lock_path = (
-                        legacy_lock if legacy_lock.exists()
-                        else lock_dir / f"writer-{key}.lock"
-                    )
                     self._lock(
-                        lock_path,
+                        lock_dir / f"writer-{key}.lock",
                         fcntl.LOCK_EX,
                         f"Another writer is already running for {key}.",
                     )
@@ -213,8 +146,6 @@ class Store:
             self.db.execute("PRAGMA journal_mode=WAL")
             self.db.execute("PRAGMA synchronous=FULL")
             self.db.executescript(SCHEMA)
-            if self.db.execute("PRAGMA user_version").fetchone()[0] < 1:
-                self.db.executescript(HISTORICAL_VIEW)
             with self.db:
                 # Only this writer's papers can hold work left by a crash.
                 # Another paper's in-progress rows belong to a live writer.
@@ -267,129 +198,40 @@ class Store:
             "SELECT * FROM urls WHERE school=? AND url=?", (school, url)
         ).fetchone()
 
-    def enqueue(
-        self,
-        site: Site,
-        href: str,
-        *,
-        parent="",
-        kind="article",
-        section="",
-        series="",
-        page=1,
-        priority=0,
-        lastmod="",
-        exclusion="",
-        refresh=False,
-    ):
+    def enqueue(self, site: Site, href: str, *, parent="", kind="article", section="",
+                series="", page=1, priority=0, lastmod="", exclusion="", refresh=False):
+        """Add a URL once; optionally revisit an existing listing."""
         url = site.url(href, parent if parent.startswith("https://") else "")
         if not url:
             return
-        if site.key == "ucdavis" and section == "Senior Issue" and not exclusion:
-            # The issue index uses zero-padded WordPress paths, including a
-            # preview query. Prefer the independently listed public permalink.
-            public = site.url(site.alias(url))
-            listed = self.lookup(site.key, public)
-            if (
-                listed
-                and listed["kind"] == "article"
-                and listed["section"].startswith("Senior Columns ")
-            ):
-                url = public
-        status, reason = "queued", ""
-        if exclusion:
-            status, reason = "excluded", exclusion
-        elif site.access == "inventory" or (
-            site.access == "metadata" and kind == "article"
-        ):
+        status, reason = ("excluded", exclusion) if exclusion else ("queued", "")
+        if site.access == "inventory" or (site.access == "metadata" and kind == "article"):
             status, reason = "failed", site.reason
-        elif kind == "article" and (d := year_month_day(url)):
-            if not FIRST <= int(d[:4]) <= LAST:
-                status, reason = "excluded", "outside archive period"
-            elif d > today().isoformat():
-                status, reason = "excluded", "future publication"
+        elif kind == "article" and (date := year_month_day(url)):
+            if not FIRST <= int(date[:4]) <= LAST or date > today().isoformat():
+                status, reason = "excluded", "outside collection period"
         section = section or site.section
-        self.db.execute(
-            """INSERT OR IGNORE INTO discoveries
-                    VALUES(?,?,?,?,?,?)""",
-            (site.key, parent, url, href, section, lastmod),
-        )
-        if lastmod:
-            self.db.execute(
-                "UPDATE discoveries SET lastmod=? WHERE school=? AND url=? AND parent=? AND section=?",
-                (lastmod, site.key, url, parent, section),
-            )
+        self.db.execute("INSERT OR IGNORE INTO discoveries VALUES(?,?,?,?,?,?)",
+                        (site.key, parent, url, href, section, lastmod))
         prior = self.lookup(site.key, url)
         if prior:
-            # A date from a sitemap is a change signal, never a publication date.
-            changed = (
-                prior["status"] == "accepted"
-                and status == "queued"
-                and lastmod
-                and modified_since(lastmod, prior["lastmod"], prior["retrieved"])
-            )
-            if (
-                prior["status"] == "excluded"
-                and prior["reason"]
-                in {
-                    "future publication",
-                    "outside requested range",
-                    LINK_NOFOLLOW,
-                    sun.NO_EVIDENCE,
-                }
-                and status != "excluded"
-            ):
-                changed = True
-                if prior["reason"] in {LINK_NOFOLLOW, sun.NO_EVIDENCE}:
-                    self.db.execute(
-                        "UPDATE urls SET priority=?,section=? WHERE id=?",
-                        (priority, section, prior["id"]),
-                    )
-            if (
-                kind == "article"
-                and priority in (10, 11)
-                and prior["priority"] in (14, 18)
-            ):
+            if kind == "article" and prior["section"] == "Archive search" and section != "Archive search":
+                # A section listing is stronger evidence than an all-desk archive.
                 self.db.execute(
-                    "UPDATE urls SET priority=?,section=? WHERE id=?",
-                    (priority, section, prior["id"]),
+                    "UPDATE urls SET section=?,priority=min(priority,?), "
+                    "status=CASE WHEN status IN ('excluded','failed') AND article_id IS NULL "
+                    "THEN 'queued' ELSE status END, next_at=0 WHERE id=?",
+                    (section, priority, prior["id"]),
                 )
-                if (
-                    prior["reason"]
-                    in {
-                        "publisher section outside opinion",
-                        "opinion classification unverified",
-                        "no opinion evidence in publisher archive search",
-                    }
-                    and status == "queued"
-                ):
-                    changed = True
-            if (refresh and kind != "article") or changed:
-                self.db.execute(
-                    """UPDATE urls SET status=?,reason=?,next_at=0,attempts=0,
-                 lastmod=coalesce(nullif(?,''),lastmod),fingerprint=NULL WHERE id=?""",
-                    (status, reason, lastmod, prior["id"]),
-                )
+            if refresh and kind != "article":
+                self.db.execute("UPDATE urls SET status=?,reason=?,next_at=0,attempts=0 WHERE id=?",
+                                (status, reason, prior["id"]))
             return
         self.db.execute(
-            """INSERT INTO urls
-             (school,url,original,alias,kind,section,series,page,status,reason,priority,lastmod,discovered)
-             VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-            (
-                site.key,
-                url,
-                href,
-                site.alias(url),
-                kind,
-                section,
-                series,
-                page,
-                status,
-                reason,
-                priority,
-                lastmod,
-                stamp(),
-            ),
+            """INSERT INTO urls (school,url,original,alias,kind,section,series,page,status,reason,
+               priority,lastmod,discovered) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (site.key, url, href, urlsplit(url).path.rstrip('/'), kind, section, series, page, status, reason,
+             priority, lastmod, stamp()),
         )
 
     def save_article(self, record: dict, url: str):

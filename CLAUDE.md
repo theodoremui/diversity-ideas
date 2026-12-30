@@ -6,7 +6,7 @@ When a decision changes how work should be done, update this file in the same se
 
 ## Scope
 
-The repository has two projects: campus discourse and the Cornell local-knowledge development study. Start with `README.md`, `notebooks/campus_discourse/`, and `notebooks/local_knowledge/01_cornell_development.ipynb`. The Cornell notebook is exploratory and its results are not a causal estimate of AI's effects.
+The repository has two projects: campus discourse and the Cornell local-knowledge development study. Start with `README.md`, `notebooks/2023/`, `notebooks/2024/`, and `notebooks/local_knowledge/01_cornell_development.ipynb`. The Cornell notebook is exploratory and its results are not a causal estimate of AI's effects.
 
 - Until the author says otherwise, text after 2021 is read for Cornell only, and Dartmouth, Penn and UT Austin are read to 2021. Using the other seven papers also needs the author's approval. The historical Cornell notebook used other campuses' text for reference phrase counts; that is not authorization for new analyses.
 - When a job, check or decision changes the state of a study, update its current study overview in the same turn, with measured numbers.
@@ -21,14 +21,14 @@ uv run --frozen --group dev --group local-knowledge python -m pytest tests
 
 # Article archive, read-only
 uv run --frozen python -m src.ingest.opinions status
-uv run --frozen python -m src.ingest.opinions verify
 ```
 
 ## Data
 
-- Running `validate` moves the archive's `current` links and can change inputs for workflows that use them. The Cornell notebook reads its recorded snapshot directories directly.
-- Article text is in `articles/<school>/<year>.parquet`. Filter on `extraction_status` and check `review_flags` before analysis.
-- New Cornell notebook outputs use `data/derived/local_knowledge/cornell_dev/`; historical outputs in `data/derived/local_knowledge/historical/cornell_dev/` and other existing local data are preserved. Do not overwrite historical results.
+- The live `progress.sqlite` databases hold the latest collected articles. Each college scraper writes its analysis files after collection. `export` writes Parquet for articles already in SQLite.
+- A new `collect` revisits archive pages and retries failures for all available years by default. The existing `2010_2026` folder names also hold articles from other years.
+- Article text is in `parquet/<school>.parquet` under each desk. The Cornell notebook reads these files and the accompanying monthly CSVs directly. Filter on `extraction_status` and check `review_flags` before analysis.
+- Cornell notebook outputs use `data/derived/local_knowledge/cornell_dev/`. The earlier opinion files in `data/legacy_2023/opinion/` are retained.
 - Data files under `data/` are ignored by Git; only the navigation guide `data/README.md` is included. `*.parquet` goes through Git LFS, and an LFS pointer is not data.
 - UC San Diego, UC Riverside, UC Santa Cruz, UCSB, Swarthmore and UC Davis were dropped from the earlier local-knowledge proposal. Ask before using them here.
 
@@ -42,7 +42,7 @@ uv run --frozen python -m src.ingest.opinions verify
 
 **No crawling.**
 - New crawls are run by the author, not by Claude. You may write and test collector code offline, but don't run it against live sites.
-- Without asking, run only `status`, `verify` and `--help` from `src.ingest.opinions`. Every other subcommand crawls or changes the archive, including `validate`.
+- `status` is read-only. The author has authorized `export` to refresh local article files.
 - Never override an access hold in `src/ingest/opinions/config/newspapers.yaml`, and respect robots.txt. UC Davis disallows its archive pages.
 - When more data is needed, end with a specific data request to the author.
 

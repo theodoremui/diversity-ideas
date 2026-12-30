@@ -1,67 +1,81 @@
-# Reviewed December 2026. Paths are relative to the publication, including pilots
-# in chronological order. A URL inventory is separate from permission to copy text.
 version: 2
 layouts:
   snworks:
     listing: '#main-content article .headline a[href], #content article .standard-link a[href], article h2.headline a[href], article h3.headline a[href]'
-    body: ['article.full-article .article-content', 'article .article-body', '.entry-content']
-    title: 'article.full-article h1, h1.article-title, h1.entry-title'
-    date: 'article.full-article .can-localize'
-    author: 'aside.author-name a[href*="/staff/"]'
-    path: '^/article/\d{4}/\d{1,2}/[^/]+/?$'
+    body:
+    - article.full-article .article-content
+    - article .article-body
+    - .entry-content
+    title: article.full-article h1, h1.article-title, h1.entry-title
+    date: article.full-article .can-localize
+    author: aside.author-name a[href*="/staff/"]
+    path: ^/article/\d{4}/\d{1,2}/[^/]+/?$
     delay: 10
   sno:
     listing: 'article h2 a.homeheadline[href], .archivepage h2 a[href], #content h2 > a[href]'
-    body: ['#sno-story-body-content', '.storycontent', '.sno-story-body', '.sno-story-wrap .segment-content-area-inner:has(> .segment-body)']
-    title: 'h1.sno-story-headline, h1.storyheadline'
-    author: '.sno-story-byline .byline-name, .storybyline a'
-    date: '.sno-story-date .time-wrapper, .sno-story-byline .time-wrapper'
+    body:
+    - '#sno-story-body-content'
+    - .storycontent
+    - .sno-story-body
+    - .sno-story-wrap .segment-content-area-inner:has(> .segment-body)
+    title: h1.sno-story-headline, h1.storyheadline
+    author: .sno-story-byline .byline-name, .storybyline a
+    date: .sno-story-date .time-wrapper, .sno-story-byline .time-wrapper
     delay: 6
   wordpress:
-    listing: 'article h2.entry-title a[href], article a.post-title[href]'
-    body: ['article .entry-content', '.post-content']
-    title: 'h1.entry-title, h1.post-title'
-    author: 'a[rel=author], .byline a'
-    date: 'time.published, time.entry-date'
+    listing: article h2.entry-title a[href], article a.post-title[href]
+    body:
+    - article .entry-content
+    - .post-content
+    title: h1.entry-title, h1.post-title
+    author: a[rel=author], .byline a
+    date: time.published, time.entry-date
   crimson:
-    listing: 'h2 a[href^="/article/"], .preview-content h1 a[href^="/article/"]'
-    body: ['[itemprop="articleBody"]', '.article-body', '#root .css-85imjw', 'article']
+    listing: h2 a[href^="/article/"], .preview-content h1 a[href^="/article/"]
+    body:
+    - '[itemprop="articleBody"]'
+    - .article-body
+    - '#root .css-85imjw'
+    - article
     title: 'main h1, #root h1, article h1'
-    author: 'a[href*="/writer/"]'
+    author: a[href*="/writer/"]
     date: 'article time, #root time'
-    path: '^/(?:column/[^/]+/)?article/\d{4}/\d{1,2}/\d{1,2}/[^/]+/?$'
+    path: ^/(?:column/[^/]+/)?article/\d{4}/\d{1,2}/\d{1,2}/[^/]+/?$
   aggie:
-    listing: 'h2 a[href], h3.entry-title a[href]'
-    body: ['article div.flex.flex-col.gap-4:has(> p.overflow-wrap-anywhere)', 'article .tdb_single_content', 'article .td-post-content']
-    title: 'article h1'
-    date: 'article time'
-    author: 'article .tdb-author-name'
+    listing: h2 a[href], h3.entry-title a[href]
+    body:
+    - article div.flex.flex-col.gap-4:has(> p.overflow-wrap-anywhere)
+    - article .tdb_single_content
+    - article .td-post-content
+    title: article h1
+    date: article time
+    author: article .tdb-author-name
   dailybruin:
-    listing: 'div[class*="style_card"] a[href]'
-    body: ['div.css-5xst8t']
-    title: 'h1'
-    author: 'h3 a[href^="/author/"]'
-    date: 'h4.css-j9zx4m'
+    listing: div[class*="style_card"] a[href]
+    body:
+    - div.css-5xst8t
+    title: h1
+    author: h3 a[href^="/author/"]
+    date: h4.css-j9zx4m
 papers:
   brown:
     name: The Brown Daily Herald
     college: Brown
     domain: www.browndailyherald.com
     layout: snworks
-    sections: {/section/opinions: Opinions}
+    sections:
+      /section/opinions: Opinions
+    news:
+      sections:
+        /section/news: News
     access: inventory
     reason: Express permission required for automated collection
     terms: https://legacy.browndailyherald.com/page/terms
-    archive: https://repository.library.brown.edu/studio/
   cornell:
     name: The Cornell Daily Sun
     college: Cornell
     domain: www.cornellsun.com
     layout: snworks
-    pilot:
-      - /article/2015/11/grant-global-citizenship-revisited
-      - /article/2018/10/lam-media-firms-are-acquiring-their-way-to-reclaim-the-cord-cutters
-      - /article/2026/12/guest-room-flock-is-gone-what-do-we-do-now
     sections:
       /section/opinion: Opinion
       /section/guest-room: Guest Room
@@ -70,19 +84,8 @@ papers:
       /section/lettersto: Letters To
       /section/lettersfrom: Letters From
       /section/meet-our-columnists: Meet Our Columnists
-    archive: https://guides.library.cornell.edu/researchingcornell/news
-    # News desk, reviewed on the live site menu on December 18, 2026. Run with
-    # --desk news. The News index starts in September 2015, when the Sun's
-    # section tags begin. Older migrated posts carry only an Uncategorized tag,
-    # except a few re-uploaded stories that the News index still lists.
     news:
-      pilot:
-        - /article/2016/03/cornell-university-assembly-requests-information-on-cost-of-carbon-neutrality
-        - /article/2017/10/student-assembly-urges-cornell-to-allow-international-students-to-access-emergency-aid
-        - /article/2026/12/cornell-investigates-two-reported-sexual-assaults-bans-student-involved-from-campus
       sections:
-        # The News menu and every item beneath it. Subsections are listed
-        # separately in case a story lacks the parent News tag.
         /section/news: News
         /section/city: City
         /section/administration: Administration
@@ -91,7 +94,6 @@ papers:
         /section/investigations: Investigations
         /section/in-data: In Data
         /section/cornell-chi-phi-lawsuit: Cornell Chi Phi Lawsuit
-        # A separate staff desk that reports campus research.
         /section/science: Science & Tech
       excluded:
         /section/news-analysis: Listed under the Opinion menu, and the opinion run did not collect it either. News Analysis stories tagged News still arrive with that label.
@@ -103,39 +105,20 @@ papers:
         /section/opinion: Collected separately by the opinion desk.
         /section/life-at-the-sun: Newsroom promotion under About, not news.
   dartmouth:
-    archive: https://researchguides.dartmouth.edu/darthist/start
-    # The Opinion index jumps from March to October. Check the boundary months
-    # and the end of the calendar year as well.
-    archive_months:
-      2013: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     name: The Dartmouth
     college: Dartmouth
     domain: www.thedartmouth.com
     layout: snworks
-    pilot:
-      - /article/2010/10/letter-to-the-editor-to-the-contrary
-      - /article/2018/01/truong-letter-to-travelers
-      - /article/2026/11/azad-azad-its-okay-to-be-woke-johnny-belisario
     sections:
       /section/opinion: Opinion
       /section/guest-columns: Guest Columns
       /section/staff-columns: Staff Columns
       /section/senior-columns: Senior Columns
       /section/verbum-ultimums: Verbum Ultimums
-    # News desk, reviewed on the live site menu on December 19, 2026. Run with
-    # --desk news. The menu is flat, with no subsections under News. The News
-    # index runs back to 1993, so it covers the whole 2010 to 2026 range.
     news:
-      pilot:
-        - /article/2011/02/ivery-to-resign-as-assistant-dean-of-student-life
-        - /article/2019/11/changes-in-financial-aid-awards-force-some-students-to-leave-dartmouth
-        - /article/2026/11/dua-dsg-allocates-31800-for-co-op-gift-cards-textbook-initiative-and-student-issues-survey
       sections:
         /section/news: News
-        # A short top-menu index of administration coverage since 2023, listed
-        # separately in case a story lacks the News tag.
         /section/college: College
-        # Student surveys and data reporting, like Cornell's In Data.
         /section/data: Data
       excluded:
         /section/opinion: Collected separately by the opinion desk.
@@ -159,7 +142,9 @@ papers:
       /tag/editorials/: Editorials
       /tag/op-eds/: Op-Eds
       /tag/letters/: Letters
-    archive: https://www.thecrimson.com/sitemap/
+    news:
+      sections:
+        /section/news/: News
   princeton:
     name: The Daily Princetonian
     college: Princeton
@@ -168,12 +153,14 @@ papers:
     access: inventory
     reason: Express permission required for automated collection
     terms: https://www.dailyprincetonian.com/page/terms-and-conditions
-    archive: https://papersofprinceton.princeton.edu/princetonperiodicals/
     sections:
       /section/opinion: Opinion
       /section/letter-to-the-editor: Letter to the Editor
       /section/letter-from-the-editor: Letter from the Editor
       /section/reactions: Reactions
+    news:
+      sections:
+        /section/news: News
   stanford:
     name: The Stanford Daily
     college: Stanford
@@ -182,10 +169,13 @@ papers:
     access: metadata
     reason: Written permission required to reproduce article text
     terms: https://stanforddaily.com/privacy-policy/
-    archive: https://archives.stanforddaily.com/
-    listing: 'h3 a[href], h2 a[href], .elementor-post__title a[href]'
-    body: ['.elementor-widget-theme-post-content', '.entry-content', '.article-body', '[itemprop="articleBody"]']
-    title: 'article h1, h1.elementor-heading-title'
+    listing: h3 a[href], h2 a[href], .elementor-post__title a[href]
+    body:
+    - .elementor-widget-theme-post-content
+    - .entry-content
+    - .article-body
+    - '[itemprop="articleBody"]'
+    title: article h1, h1.elementor-heading-title
     api_categories:
       24: Opinions
       13181: Columnists
@@ -206,16 +196,15 @@ papers:
       /category/opinions/letters-to-the-editor/: Letters to the Editor
       /category/opinions/letters-to-the-community/: Letters to the Community
       /category/opinions/op-eds/: Op-Eds
+    news:
+      sections:
+        /category/news/: News
   northwestern:
     name: The Daily Northwestern
     college: Northwestern University
     domain: dailynorthwestern.com
     layout: sno
-    path: '^/\d{4}/\d{1,2}/\d{1,2}/(?:[^/]+/)*[^/]+/?$'
-    pilot:
-      - /2014/04/06/opinion/douglas-how-california-validated-my-decision-to-come-to-nu/
-      - /2018/11/19/opinion/gutierrez-i-deserve-to-feel-safe-on-campus/
-      - /2026/12/12/opinion/attar-open-letter-of-gratitude-to-my-northwestern-peers/
+    path: ^/\d{4}/\d{1,2}/\d{1,2}/(?:[^/]+/)*[^/]+/?$
     sections:
       /category/opinion/: Opinion
       /category/opinion/columns/: Columns
@@ -223,13 +212,7 @@ papers:
       /category/opinion/editorials/: Editorials
       /category/opinion/from-the-newsroom/: From the Newsroom
       /category/opinion/letters-to-editor/: Letters to the Editor
-    # The site's robots.txt disallows query URLs, including WordPress API queries.
-    # News sections use the publisher's menu; El Diario remains to be reviewed.
     news:
-      pilot:
-        - /2010/09/20/campus/administration/northwestern-reaches-2-million-settlement-with-sunshine-family/
-        - /2019/02/26/campus/new-council-to-aid-in-hiring-asian-american-and-latinx-studies-faculty-though-students-still-push-for-department-status/
-        - /2026/12/18/top-stories/northwestern-community-advocates-seek-answers-following-dr-samer-attars-november-dismissal/
       sections:
         /category/campus/: Campus
         /category/city/: City
@@ -253,7 +236,6 @@ papers:
         /category/city/city-council/: City Council
         /category/city/mental-health-city/: City Mental Health
         /category/data-visualization/: Data Visualization
-        # REVIEW: /category/el-diario/ includes Spanish-language coverage.
       excluded:
         /category/opinion/: Collected separately by the opinion desk.
         /category/ae/: Arts and entertainment are out of scope.
@@ -264,21 +246,12 @@ papers:
         /category/games/: Games are not written news.
         /category/multimedia/: Multimedia is not written news.
   upenn:
-    archive: https://onlinebooks.library.upenn.edu/webbin/serial?id=dailypennsylvanian
-    # The main index skips from June 2009 to September 2011.
-    archive_months:
-      2010: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
-      2011: [1, 2, 3, 4, 5, 6, 7, 8, 9]
     name: The Daily Pennsylvanian
     college: University of Pennsylvania
     domain: www.thedp.com
     layout: snworks
     terms: https://www.thedp.com/page/terms
     personal: true
-    pilot:
-      - /article/2012/03/rachel_del_valle_being_too_fast_and_loose_to_use_slut
-      - /article/2018/01/guest-column-shivani-prakash-panhel-sorority-greek-life-upenn-penn
-      - /article/2026/12/penn-students-political-candor-democracy
     sections:
       /section/opinion: Opinion
       /section/editorials: Editorials
@@ -290,27 +263,19 @@ papers:
       /section/opinion-columns: Opinion Columns
       /section/staff-editorials: Staff Editorials
       /section/guest-opinion-columns: Guest Opinion Columns
-    # News desk, proposed by the scout on December 19, 2026 from the
-    # site menu. Review it before running the pilot.
-    # News index: 2,991 pages, oldest story 1970-01.
-    # About 12,936 requests for 2016 to 2026 and 7,161 more for 2010 to 2015.
     news:
-      pilot:
-        - /article/2013/11/miss-america-apahw-penn
-        - /article/2018/09/upenn-penn-philadelphia-wawa-new-store-drexel-university
-        - /article/2026/12/penn-year-in-review-2026
       sections:
         /section/news: News
-        /section/academics: Academics  # under News
+        /section/academics: Academics
         /section/administration: Administration
         /section/admissions: Admissions
         /section/business: Business
         /section/data: Data
-        /section/identities: Identities  # under News
-        /section/philadelphia: Philadelphia  # under News
+        /section/identities: Identities
+        /section/philadelphia: Philadelphia
         /section/politics: Politics
         /section/health: Science & Health
-        /section/student-life: Student Life  # under News
+        /section/student-life: Student Life
       excluded:
         /section/pr-blog: Probably the Penn Relays blog, a track meet, so sports.
         /section/sports: Sports desk is out of scope. Covers 21 subsections.
@@ -331,52 +296,38 @@ papers:
     college: Yale
     domain: yaledailynews.com
     layout: wordpress
-    listing: '.category-article-list a[href], article h2 a[href]'
+    listing: .category-article-list a[href], article h2 a[href]
     title: '#article-content article h1, article h1'
-    body: ['#article-content article .article-body', 'article .entry-content', '#article-content article']
-    path: '^/blog/\d{4}/\d{1,2}/\d{1,2}/[^/]+/?$'
-    archive: https://ydnhistorical.library.yale.edu/
-    pilot:
-      - /blog/2010/12/08/lu-of-prisons-and-papers/
-      - /blog/2018/12/07/oakley-more-than-the-bare-minimum/
-      - /blog/2024/12/13/meyers-a-serious-response-to-racial-idiocy/
-    sections: {/blog/category/opinion/: Opinion}
+    body:
+    - '#article-content article .article-body'
+    - article .entry-content
+    - '#article-content article'
+    path: ^/blog/\d{4}/\d{1,2}/\d{1,2}/[^/]+/?$
+    sections:
+      /blog/category/opinion/: Opinion
+    news:
+      sections:
+        /blog/category/news/: News
   swarthmore:
-    archive: https://researchguides.swarthmore.edu/News/Phoenix
     name: The Phoenix
     college: Swarthmore
     domain: swarthmorephoenix.com
     layout: wordpress
-    listing: 'article h2.title56 a[href], article h2.entry-title a[href]'
-    date: '.meta56__date'
-    author: '.meta56__author__name a'
-    pilot:
-      - /2010/04/06/letter-paying-stuco/
-      - /2018/03/21/editorial-in-support-of-organizing-for-survivors/
-      - /2026/12/10/a-statement-from-united-swarthmore-workers-union/
+    listing: article h2.title56 a[href], article h2.entry-title a[href]
+    date: .meta56__date
+    author: .meta56__author__name a
     sections:
       /category/opinions/: Opinion
       /category/opinions/editorials/: Editorials
       /category/op-ed/: Op-Ed
       /category/review-2/letters/: Letters
-    api_categories: {28: Opinion, 11410: Editorials, 27: Op-Ed, 4110: Letters}
-    archive_search:
-      post_title: [Open Letter, Letter to the Editor, Letter from, Op-ed]
-      post_content: [Dear Editor, Dear Editors]
-    # The board's WordPress account also published non-editorial posts.
-    # Verify the actual byline and opinion evidence on each candidate page.
-    editorial_index: {author: 520, tags: [175, 6452]}
+    api_categories:
+      28: Opinion
+      11410: Editorials
+      27: Op-Ed
+      4110: Letters
     sitemap: /sitemap_index.xml
-    # News desk, proposed by the scout on December 23, 2026 from the
-    # category list. Review it before running the pilot.
-    # News index: oldest story 2004-04.
-    # About 2,163 requests for 2016 to 2026 and 2,488 more for 2010 to 2015.
-    # Category IDs for a later API route: {10: News, 4040: Campus Journal, 4083: Around Campus, 88: College, 4090: Breaking News, 4085: Around Higher Education, 4059: Regional News, 4058: Region, 10270: Business, 11282: Polling, 10273: Politics, 10889: dorms, 1301: Admissions Spotlight}
     news:
-      pilot:
-        - /2012/12/17/community-holds-candlelight-vigil-in-wake-of-massacre/
-        - /2019/12/05/looping-you-in-on-looped/
-        - /2026/12/10/swarthmore-college-announces-next-president-gary-bennett/
       sections:
         /category/news/: News
         /category/campus-journal/: Campus Journal
@@ -387,32 +338,10 @@ papers:
         /category/regional-news/: Regional News
         /category/region/: Region
         /category/business/: Business
-        /category/news/polling/: Polling  # under News
+        /category/news/polling/: Polling
         /category/politics/: Politics
-        /category/around-campus/dorms/: dorms  # under Around Campus
+        /category/around-campus/dorms/: dorms
         /category/admissions-spotlight/: Admissions Spotlight
-        # REVIEW: no rule matched these. Uncomment to include, or add to
-        # excluded with a reason.
-        # /category/highlights/: Highlights  # 585 posts
-        # /category/student-council/: Student Council  # 102 posts
-        # /category/voices/: Voices  # 100 posts
-        # /category/wnr/: WNR  # 85 posts
-        # /category/student-activities/: Student Activities  # 73 posts
-        # /category/blotter/: Blotter  # 66 posts
-        # /category/fall2002/: Fall 2002  # 65 posts
-        # /category/fall2004/: Fall 2004  # 65 posts
-        # /category/fall2000/: Fall 2000  # 64 posts
-        # /category/fall2003/: Fall 2003  # 64 posts
-        # /category/fall1997/: Fall 1997  # 63 posts
-        # /category/fall1998/: Fall 1998  # 58 posts
-        # /category/fall1999/: Fall 1999  # 58 posts
-        # /category/social-responsibility/: Social Responsibility  # 57 posts
-        # /category/chatter-2/: Chatter  # 56 posts
-        # /category/interviews/: Interviews  # 39 posts
-        # /category/swat-says/: Swat Says  # 37 posts
-        # /category/stuco-platforms/: StuCo Platforms  # 31 posts
-        # /category/live-tweets/: Live Tweets  # 29 posts
-        # Small categories left out: Fall 2001 (22), April Fools 2014 (19), April Fools 2016 (13), April Fools 2015 (12), DG Roundtable (12), April Fools 2017 (10), Longform (8), Office Hours (8), In Troubled Times (5), Personal Essays (2), Essay (1), Obituaries (1)
       excluded:
         /category/sports/: Sports desk is out of scope.
         /category/opinions/: Collected separately by the opinion desk.
@@ -437,15 +366,10 @@ papers:
         /category/review-2/letters/: Collected separately by the opinion desk.
         /category/ice-hockey/: Sports desk is out of scope.
   ucdavis:
-    archive: https://library.ucdavis.edu/archives-and-special-collections/collection/california-aggie-web-archives/
     name: The California Aggie
     college: UC Davis
     domain: theaggie.org
     layout: aggie
-    pilot:
-      - /2012/2/21/editorial-board-asucd-senate-and-executive-elections
-      - /2017/11/7/dont-let-social-media-control-your-time-or-mental-health
-      - /2026/12/3/chancellor-gary-may-interview-transcript-administration-admin-administrators
     sections:
       /category/opinion: Opinion
       /category/editorial: Editorial
@@ -454,28 +378,21 @@ papers:
       /category/humor: Humor
       /category/advice-column: Dear Aggie...
       /category/senior2020: Senior Columns 2020
+    news:
+      sections:
+        /category/news/: News
+        /category/campus-news/: Campus News
   ucla:
     name: Daily Bruin
     college: UC Los Angeles
     domain: dailybruin.com
     layout: dailybruin
-    # Category pages render only the newest ten stories; their dynamic
-    # pagination is not yet supported by the collector. Do not treat a
-    # completed listing as a complete historical archive.
-    pilot:
-      - /2012/10/29/letter-from-the-editor
-      - /2019/09/15/registering-isnt-enough-ucla-should-teach-students-how-to-be-informed-voters
-      - /2026/12/01/learning-is-not-linear-ucla-students-deserve-more-support-in-math
     sections:
       /category/opinion: Opinion
       /category/community: Community
       /category/editorials: Editorials
       /category/opinion-columns: Opinion Columns
     news:
-      pilot:
-        - /2012/11/20/students-focus-on-immigration
-        - /2019/05/21/students-say-they-are-left-in-the-dark-about-how-university-allocates-their-fees
-        - /2026/12/22/judge-orders-restoration-of-1-2b-in-federal-grants-for-uc-affiliated-research
       sections:
         /category/news: News
         /category/a-closer-look: A Closer Look
@@ -505,29 +422,24 @@ papers:
         /category/quad: The Quad is the features desk.
         /category/cartoons: Cartoons are not written news.
   ucr:
-    archive: https://calisphere.org/collections/82/
     name: The Highlander
     college: UC Riverside
     domain: www.highlandernews.org
     layout: wordpress
-    # Only two isolated months precede the regular online archive.
-    month_checks_from: "2012-01"
-    listing: '.td-main-content h3.entry-title a[href], .td-big-grid-wrapper .td-module-thumb a[href]'
-    title: 'article h1.entry-title'
-    body: ['article .td-post-content', 'article .tdb_single_content']
-    author: '.td-post-author-name a'
-    date: 'article .td-post-date time'
-    path: '^/\d+/[^/]+/?$'
-    pilot:
-      - /2892/editorial-california-must-not-resort-to-short-term-fixes/
-      - /31559/op-ed-open-letter-ucr-community/
-      - /97844/new-uc-agreement-with-openai-necessitates-changes-on-how-learning-is-approached/
+    month_checks_from: 2012-01
+    listing: .td-main-content h3.entry-title a[href], .td-big-grid-wrapper .td-module-thumb a[href]
+    title: article h1.entry-title
+    body:
+    - article .td-post-content
+    - article .tdb_single_content
+    author: .td-post-author-name a
+    date: article .td-post-date time
+    path: ^/\d+/[^/]+/?$
     sections:
       /category/opinions/: Opinions
       /category/opinions/editorials/: Editorials
       /category/opinions/letter-to-the-editor/: Letter to the Editor
-      /category/opinions/rperspectives/: "R'Perspectives"
-    # Include child categories even when a post was not explicitly tagged with its parent.
+      /category/opinions/rperspectives/: R'Perspectives
     api_categories:
       4: Opinions
       6443: Columns
@@ -537,7 +449,7 @@ papers:
       6444: Letter to the Editor
       14895: Op-Ed
       6445: Opinion Polls
-      4738: "R'Perspectives"
+      4738: R'Perspectives
       18785: Rebuttals
       20416: Satire
       23443: Special Piece
@@ -546,16 +458,7 @@ papers:
       8346: Top 10s
       21763: Under the Lens
     sitemap: /sitemap_index.xml
-    # News desk, proposed by the scout on December 19, 2026 from the
-    # category list. Review it before running the pilot.
-    # News index: oldest story 2012-01.
-    # About 1,815 requests for 2016 to 2026 and 971 more for 2010 to 2015.
-    # Category IDs for a later API route: {1: News, 771: ASUCR, 3075: The Lab, 6437: News In Brief, 15069: COVID-19, 3063: Crime Watch, 7909: Politics, 15068: COVID-19, 12066: 2018-2019 ASUCR Elections, 12071: Elections Guide 2018, 8199: Highlander Exclusive, 15321: 2019-2020 ASUCR Elections, 8894: 2017-2018 ASUCR Elections, 18458: Campus Affairs and Events, 18460: Research Discoveries, 15320: 2019-2020 ASUCR Elections, 12073: Executive Cabinet, 12074: President, 12075: Referenda, 12072: Senators}
     news:
-      pilot:
-        - /6065/asucr-update-outdoor-classroom-in-community-garden-approved/
-        - /37023/asucr-and-taps-meet-to-discuss-solutions-to-ongoing-parking-problems/
-        - /97832/inland-empire-homelessness-forum-voices-concerns-and-solutions/
       sections:
         /category/news/: News
         /category/news/asucr-senate/: ASUCR
@@ -567,17 +470,16 @@ papers:
         /category/covid-19/: COVID-19
         /category/news/2018-2019-asucr-elections/: 2018-2019 ASUCR Elections
         /category/electionsguide2018/: Elections Guide 2018
-        /category/news/highlander-exclusive/: Highlander Exclusive  # under News
+        /category/news/highlander-exclusive/: Highlander Exclusive
         /category/news/2019-2020-asucr-elections-news/: 2019-2020 ASUCR Elections
         /category/news/2017-2018-asucr-elections/: 2017-2018 ASUCR Elections
         /category/news/campus-affairs-and-events/: Campus Affairs and Events
         /category/news/research-discoveries/: Research Discoveries
         /category/2019-2020-asucr-elections/: 2019-2020 ASUCR Elections
-        /category/electionsguide2018/executivecabinet/: Executive Cabinet  # under Elections Guide 2018
-        /category/electionsguide2018/president/: President  # under Elections Guide 2018
-        /category/electionsguide2018/referenda/: Referenda  # under Elections Guide 2018
-        /category/electionsguide2018/senators/: Senators  # under Elections Guide 2018
-        # Small categories left out: Artist Spotlight (20), In Retrospect (18), Things We Enjoyed ... (18), Off The Record (13), Listicle (10), Swift Musings (8), Bibliowhat (7), Playlists (7), Highlander Journal (6), Live Event (6), Festivals (5), On the Radar (5), Radar Sessions (5), Under the Radar (5), Cytherial Factor (3), In Defense (3), The Weekly Dossier (3), Year in Review (3), Ladies vs. Gentlemen (2), Anime (2), Esports (2), Piece of Me (1), Quiz (1), Radar Rankings (1)
+        /category/electionsguide2018/executivecabinet/: Executive Cabinet
+        /category/electionsguide2018/president/: President
+        /category/electionsguide2018/referenda/: Referenda
+        /category/electionsguide2018/senators/: Senators
       excluded:
         /category/radar/: Radar is the arts and entertainment desk. Covers its subsections.
         /category/april-fools/: April Fools satire, not news.
@@ -610,47 +512,49 @@ papers:
         /category/radar/fashion-guide-radar/: Features, lifestyle and magazine sections are out of scope.
         /category/radar/game-review/: Multimedia, audio, comics and games are not written news.
   ucsantacruz:
-    archive: https://guides.library.ucsc.edu/ucsc-campus-history/articles
     name: City on a Hill Press
     college: UC Santa Cruz
     domain: cityonahillpress.com
-    # Most December 2012 and March 2013 articles have no category. Early
-    # zeros cannot establish quiet months through the 2013 archive gap.
-    month_checks_from: "2013-10"
+    month_checks_from: 2013-10
     layout: wordpress
-    listing: 'article .post-content-container a.post-title[href]'
-    title: 'a.post-title h1, article h1'
-    body: ['.post-single-content', 'article .entry-content']
-    author: '.post-single-meta .post-author, .post-item-single .post-author'
-    date: '.post-item-single .post-date'
-    pilot:
-      - /2012/11/16/in-favor-of-humility/
-      - /2018/04/12/submission-an-open-letter-to-the-chief-investment-officer-of-the-uc-regents/
-      - /2026/12/06/open-doors-arent-enough-the-impact-of-student-voices-and-the-role-of-leaders/
+    listing: article .post-content-container a.post-title[href]
+    title: a.post-title h1, article h1
+    body:
+    - .post-single-content
+    - article .entry-content
+    author: .post-single-meta .post-author, .post-item-single .post-author
+    date: .post-item-single .post-date
     sections:
       /category/op-ed/: Opinion
       /category/op-ed/columns/: Columns
       /category/op-ed/editorials/: Editorials
       /category/op-ed/letter-to-the-editors/: Letter to the Editors
       /category/op-ed/submissions/: Submissions
-    api_categories: {8: Opinion, 6926: Analysis, 6838: Columns, 5563: Editorials, 5519: Letter to the Editors, 5513: Submissions}
-    # The board also published under Other Stories, Elections and Featured.
-    editorial_index: {author: 555, categories: [1, 7265, 6841]}
+    api_categories:
+      8: Opinion
+      6926: Analysis
+      6838: Columns
+      5563: Editorials
+      5519: Letter to the Editors
+      5513: Submissions
     sitemap: /sitemap_index.xml
+    news:
+      sections:
+        /category/news/: News
   ucsb:
     name: Daily Nexus
     college: UC Santa Barbara
     domain: dailynexus.com
     layout: wordpress
-    path: '^/\d{4}-\d{2}-\d{2}/[^/]+/?$'
+    path: ^/\d{4}-\d{2}-\d{2}/[^/]+/?$
     listing: 'article.archive-story a[href], #category-page-posts-box h1 a[href]'
     title: 'article h1, #single-post-header .single-post-headline'
-    body: ['article .prose', '.single-post-content', 'article .custom-layout-post', '.custom-layout-post']
-    author: 'article header a.author'
-    pilot:
-      - /2010-01-06/columnist-shops-local-store-to-purchase-pleasure/
-      - /2018-05-03/op-ed-the-case-for-a-united-associated-students/
-      - /2026-05-29/letter-from-the-editor-release-your-outer-glow/
+    body:
+    - article .prose
+    - .single-post-content
+    - article .custom-layout-post
+    - .custom-layout-post
+    author: article header a.author
     sections:
       /category/opinion/: Opinion
       /category/opinion/editorials/: Editorials
@@ -658,7 +562,7 @@ papers:
       /category/opinion/u-mail/: U-Mail
       /category/opinion/argument-in-the-office/: Argument in the Office
       /category/opinion/ask-aj/: Ask AJ
-      /category/opinion/mind-body-soul/: "Mind, Body & Soul"
+      /category/opinion/mind-body-soul/: Mind, Body & Soul
       /category/opinion/self-study/: Self Study
       /category/opinion/sign-of-the-times/: Sign of the Times
       /category/opinion/stories-from-storke/: Stories from Storke
@@ -671,7 +575,7 @@ papers:
       37682: Argument in the Office
       37719: Ask AJ
       37972: Editorials
-      13422: "Mind, Body & Soul"
+      13422: Mind, Body & Soul
       13421: Outside Opinions
       37699: Self Study
       35633: Sign of the Times
@@ -681,22 +585,17 @@ papers:
       1523: Weather
       38342: Opinión
       38743: Science Opinion
-    # Cross-checked the rendered API against early, middle and recent HTML.
-    rendered_batch: 8
-    archive: https://www.library.ucsb.edu/special-collections/ucsb-daily-nexus-and-antecedent-newspapers
     sitemap: /sitemap.xml
+    news:
+      sections:
+        /category/news/: News
   ucsd:
-    archive: https://library.ucsd.edu/dc/collection/bb4847930p
     sitemap: /wp-sitemap.xml
     name: The UCSD Guardian
     college: UC San Diego
     domain: ucsdguardian.org
     layout: sno
     terms: https://ucsdguardian.org/policies/
-    pilot:
-      - /2010/01/19/a-s-council-should-value-lives-over-rules/
-      - /2018/10/14/letter-editor-stem-majors-ucsd-need-vote-support-university-community/
-      - /2026/11/30/lowering-the-drinking-age-would-make-college-campuses-safer/
     sections:
       /category/opinion/: Opinion
       /category/editorials/: Editorials
@@ -711,62 +610,12 @@ papers:
       7498: Community Statements
       7829: Letter from the Editor
       8091: Letters to the Editor
-    # News and Uncategorized contain many signed letters after a migration.
-    archive_search:
-      post_title:
-        - Letter to the Editor
-        - Guest Commentary
-        - Guest Column
-        - "Opinion:"
-        - "Editorial:"
-        - Open Letter
-        - Quick Takes
-        - QuickTakes
-        - Letter
-        - Editorial
-        - "Op-Ed:"
-        - Response to
-        - Endorsement
-        - Endorses
-        - Editorial Board
-        - Election Guide
-        - Voter Guide
-      post_content:
-        - Dear Editor
-        - To the Editor
-        - To the Editors
-        - Guardian Editorial Board
-        - my column
-        - opinion editor
-        - guest submission
-        - in the editorial
-        - your editorial
-        - Dear Guardian
-        - To the Guardian
-        - submitted by
-        - guest writer
-        - signed by
-        - "Editor’s Note: This"
-        - we endorse
-        - this editorial
-        - as a columnist
-        - this column
-        - guest op-ed
-    # News desk, proposed by the scout on December 19, 2026 from the
-    # category list. Review it before running the pilot.
-    # News index: oldest story 2000-10.
-    # About 1,520 requests for 2016 to 2026 and 1,954 more for 2010 to 2015.
-    # Category IDs for a later API route: {7: News, 23: Science, 8441: News in Brief, 7499: Israel-Palestine Conflict}
     news:
-      pilot:
-        - /2012/12/06/medical-school-researchers-find-new-processes-for-cancer-cell-movement/
-        - /2019/12/01/school-medicine-initiates-new-phage-therapy-study/
-        - /2026/11/30/stop-the-us-war-machine-students-protest-alleged-ucsd-investment-in-military-technology/
       sections:
         /category/news/: News
         /category/science/: Science
         /category/news-in-brief/: News in Brief
-        /category/news/israel-palestine-conflict/: Israel-Palestine Conflict  # under News
+        /category/news/israel-palestine-conflict/: Israel-Palestine Conflict
       excluded:
         /category/media/: Print edition files, not article pages. Covers 3 subsections.
         /category/uncategorized/: Uncategorized posts carry no desk label.
@@ -797,41 +646,25 @@ papers:
         /category/showcase/: Homepage layout and promotion tags, not a desk.
         /category/letters-to-the-editor/: Collected separately by the opinion desk.
   uoregon:
-    archive: https://oregonnews.uoregon.edu/lccn/2004260239/
     sitemap: /wp-sitemap.xml
     name: Daily Emerald
     college: University of Oregon
     domain: dailyemerald.com
     layout: sno
-    # Sparse surviving pages across the 2012–2014 format change, with no
-    # identifiable opinion posts in 2013. Do not infer quiet months here.
-    month_checks_from: "2014-11"
-    path: '^/\d{3,}/(?:multimedia/podcasts-2|[^/]+)/[^/]+/?$'
-    pilot:
-      - /74380/opinion/anonymity-undermines-validity/
-      - /148995/opinion/editorial-your-vote-matters-this-asuo-election/
-      - /196111/opinion/larson-disagreements-dont-have-to-ruin-the-holidays/
+    month_checks_from: 2014-11
+    path: ^/\d{3,}/(?:multimedia/podcasts-2|[^/]+)/[^/]+/?$
     sections:
       /category/opinion/: Opinion
       /category/columns/: Columns
       /category/letters-to-the-editor/: Letters to the Editor
       /category/op-ed/: Op-Ed
       /category/editors-note/: Editor's Note
-    api_categories: {23: Opinion, 108: Columns, 105: Letters to the Editor, 137: Op-Ed}
-    # Some editor letters and signed pieces only retain an Archives tag.
-    archive_search:
-      post_title: [Letter from the editor, Letter to the editor, Open letter, "Opinion:", Guest viewpoint, Guest column, "Editorial:", Op-Ed, "Commentary:", "Blrbs:", Our stance, "Mailbag:", "Letter:", Guest commentary, From the editor, Opinion column]
-      post_content: [To the Editor, Emerald editorial board, our editorial board, my column, opinion columnist, as a columnist, opinion editor]
-    # News desk, proposed by the scout on December 22, 2026 from the
-    # category list. Review it before running the pilot.
-    # News index: oldest story 1966-05.
-    # About 5,428 requests for 2016 to 2026 and 4,074 more for 2010 to 2015.
-    # Category IDs for a later API route: {7: News, 109: community-news, 101: administration, 78: politics, 142: campus, 2513: City News, 140: off-campus, 79: housing, 107: health, 84: tech, 125: crime, 3843: community, 3976: PDX News, 117: climate, 130: investigations, 3004: Election '24, 3350: Business, 3849: Campus Affairs, 127: business-departments, 3848: Equity, 6822: breaking, 3351: Local, 6821: elections Nov '26, 3847: Finance, 3846: Greek Life, 6830: labor, 3845: Follow-Ups, 3043: Election Live Coverage, 6870: environment, 2509: Data}
+    api_categories:
+      23: Opinion
+      108: Columns
+      105: Letters to the Editor
+      137: Op-Ed
     news:
-      pilot:
-        - /55029/news/the-10-most-viewed-university-of-oregon-stories-of-2012/
-        - /78248/news/uo-student-sues-juul-and-altria-alleging-negligence-in-marketing-to-young-adults/
-        - /196303/news/uo-board-of-trustees-address-future-of-the-university-following-budget-cuts-at-last-meeting-of-the-year/
       sections:
         /category/news/: News
         /category/community-news/: community-news
@@ -852,57 +685,17 @@ papers:
         /category/business/: Business
         /category/investigations/campus-affairs/: Campus Affairs
         /category/business-departments/: business-departments
-        /category/investigations/equity/: Equity  # under investigations
+        /category/investigations/equity/: Equity
         /category/breaking/: breaking
         /category/local/: Local
         /category/elections-nov-26/: elections Nov '26
-        /category/investigations/finance/: Finance  # under investigations
-        /category/investigations/greek-life/: Greek Life  # under investigations
+        /category/investigations/finance/: Finance
+        /category/investigations/greek-life/: Greek Life
         /category/labor/: labor
-        /category/investigations/follow-ups/: Follow-Ups  # under investigations
+        /category/investigations/follow-ups/: Follow-Ups
         /category/election-live-coverage/: Election Live Coverage
         /category/environment/: environment
         /category/investigations/data/: Data
-        # REVIEW: no rule matched these. Uncomment to include, or add to
-        # excluded with a reason.
-        # /category/archives/: archives  # 29,917 posts
-        # /category/track-field/: track-field  # 982 posts
-        # /category/events/: events  # 938 posts
-        # /category/asuo/: asuo  # 497 posts
-        # /category/gameday/: gameday  # 459 posts
-        # /category/academics/: academics  # 401 posts
-        # /category/our-stories/: our-stories  # 338 posts
-        # /category/quick-hits/: quick-hits  # 311 posts
-        # /category/nightlife/: nightlife  # 265 posts
-        # /category/acrobatics-tumbling/: acrobatics-tumbling  # 218 posts
-        # /category/live/: live  # 127 posts
-        # /category/fsl/: fsl  # 118 posts
-        # /category/outdoors/: outdoors  # 106 posts
-        # /category/25-ducks/: 25-ducks  # 103 posts
-        # /category/duckseason/: duckseason  # 97 posts
-        # /category/duckliving/: duckliving  # 83 posts
-        # /category/alumni/: alumni  # 66 posts
-        # /category/eat/: eat  # 66 posts
-        # /category/fyi/: fyi  # 61 posts
-        # /category/diy/: diy  # 55 posts
-        # /category/protests/: protests  # 53 posts
-        # /category/encampment/: encampment  # 51 posts
-        # /category/essentials/: essentials  # 50 posts
-        # /category/multicultural/: multicultural  # 49 posts
-        # /category/dine/: dine  # 43 posts
-        # /category/drink/: drink  # 43 posts
-        # /category/online-exclusive/: Online Exclusive  # 43 posts
-        # /category/journeys/: journeys  # 42 posts
-        # /category/learn/: learn  # 37 posts
-        # /category/emg/: emg  # 35 posts
-        # /category/alumni/emerald-alumni-interviews/: Emerald Alumni Interviews  # 33 posts, under alumni
-        # /category/wac/: wac  # 32 posts
-        # /category/restaurants/: restaurants  # 30 posts
-        # /category/unions/: unions  # 29 posts
-        # /category/play/: play  # 27 posts
-        # /category/clubs-orgs/: clubs-orgs  # 26 posts
-        # /category/seasonal/: seasonal  # 26 posts
-        # Small categories left out: explore (24), cook (21), chews-brews (20), top-10 (18), EMG History (17), newsroom (17), ncaa_tournament (16), recipes (16), rose_bowl (16), olympictrials (15), uo-101 (15), final-four (14), duckshousing (13), In-House Awards (12), Development (12), non-traditional (10), apply (9), dailye (9), photobooth (9), e1 (8), focus (7), illustration (7), polls (7), alumni_updates (6), bestofcampus (6), handcrafted (6), donors (5), qas (5), test (5), internships (3), relationships (3), special-sections (3), fundraising (2), Print (2), quiz (2), wildlife (2), class-of (1), engage (1), espanol (1), essentials-fair (1), lawsuits (1), orientation (1), special (1)
       excluded:
         /category/sports/: Sports desk is out of scope.
         /category/arts-culture/: Arts and culture desk is out of scope.
@@ -976,11 +769,7 @@ papers:
     college: University of Wisconsin–Madison
     domain: badgerherald.com
     layout: sno
-    path: '^/(?:[^/]+/)*\d{4}/\d{1,2}/\d{1,2}/[^/]+/?$'
-    pilot:
-      - /opinion/2012/11/27/path-lighting-choice/
-      - /opinion/column/2017/10/18/board-of-regents-speech-policy-a-triumph-for-liberty/
-      - /opinion/2026/12/22/the-rhode-to-hell-what-the-backlash-to-hailey-biebers-nyt-interview-says-about-women-in-business/
+    path: ^/(?:[^/]+/)*\d{4}/\d{1,2}/\d{1,2}/[^/]+/?$
     sections:
       /category/opinion/: Opinion
       /category/opinion/column/: Column
@@ -989,12 +778,7 @@ papers:
       /category/opinion/point-counterpoint/: Point-counterpoint
       /category/guest-column/: Guest Column
       /category/opinion-desk/: Opinion Desk
-    # News categories were proposed by the scout from the category list.
     news:
-      pilot:
-        - /news/madison/2012/12/30/hit-and-run/
-        - /news/campus/2019/12/16/uwpd-issues-crime-warning-continues-to-investigate-vilas-hall-battery/
-        - /news/campus/2026/12/22/uw-announces-specific-rural-healthcare-track-for-md-students/
       sections:
         /category/news/: News
         /category/news/campus/: UW–Madison Campus
@@ -1010,37 +794,6 @@ papers:
         /category/thecitywithin/: The City Within
         /category/news/investigative-news/: Investigative
         /category/live-election-coverage/: Live Election Coverage
-        # REVIEW: Classify these additional categories before collecting them.
-        # /category/artsetc/: ArtsEtc
-        # /category/extrapoints/: Extra Points
-        # /category/banter/: Banter
-        # /category/extrapoints-2/: extrapoints
-        # /category/past-editions/: Past Editions
-        # /category/thebeatgoeson/: the beat goes on
-        # /category/mediastories/: Media Stories
-        # /category/visuals/: Visuals
-        # /category/hump-day/: Hump Day
-        # /category/muckrakers/: Muckrakers
-        # /category/therepublic1/: the republic
-        # /category/indepth/: In-Depth
-        # /category/special/: Special
-        # /category/artsetc/madtown-crier/: Madtown Crier
-        # /category/artsetc/comedy/: Comedy
-        # /category/artsetc/chew-on-this/: Chew On This
-        # /category/simplysumptuous/: Simply Sumptuous
-        # /category/artsetc/album/: Album
-        # /category/developing/: Developing
-        # /category/sidebar/: Sidebar
-        # /category/artsetc/comedy-2/: Comedy
-        # /category/dirty-bird/: Dirty Bird
-        # /category/federal-candidates/: Federal Candidates
-        # /category/specialstudentchoiceawards/: Student Choice Awards
-        # Small categories left out: Fabulous & Broke, Class Critic,
-        # Afterthoughts Weblog, Development Weblog, Timelessly Trendy,
-        # Public Editor, StoriesEtc, Beats, Meaningful Monday, Print,
-        # Explainer, Quarantimes, Sweet Talk, From the Desk of the Editor,
-        # developmentweblogOther, Special Editions, developmentweblogInprogress,
-        # Voter Guide.
       excluded:
         /category/opinion/: Collected separately by the opinion desk.
         /category/guest-column/: Collected separately by the opinion desk.
@@ -1060,10 +813,6 @@ papers:
     college: UT Austin
     domain: thedailytexan.com
     layout: sno
-    pilot:
-      - /2011/09/13/working-out-the-core/
-      - /2018/02/28/protect-and-defend-viewpoint-diversity/
-      - /2026/12/04/looking-forward-looking-back-the-future-is-not-set-in-stone/
     sections:
       /category/opinion/: Opinion
       /category/opinion/editorials/: Editorials
@@ -1072,16 +821,7 @@ papers:
       /category/opinion/firing-lines/: Firing Lines
       /category/30-column/: 30 Column
       /category/texan-en-espanol/opinion-texan-en-espanol/: Opinión
-    archive: https://guides.lib.utexas.edu/dailytexan/search
-    # News desk, proposed by the scout on December 19, 2026 from the
-    # site menu. Review it before running the pilot.
-    # News index: 1,483 pages, oldest story 2001-09.
-    # About 10,465 requests for 2016 to 2026 and 8,814 more for 2010 to 2015.
     news:
-      pilot:
-        - /2010/03/22/iranian-celebration-nowruz-welcomes-new-year-to-austin/
-        - /2017/04/21/less-than-half-of-2016-17-housing-applicants-currently-live-on-campus/
-        - /2026/12/10/university-appoints-permanent-college-of-liberal-arts-dean/
       sections:
         /category/news/: News
         /category/news/campus/: Campus
@@ -1089,7 +829,7 @@ papers:
         /category/news/crime/: Crime
         /category/science-and-technology/: Research
         /category/news/state/: State
-        /category/news/system/: System  # under News
+        /category/news/system/: System
         /category/news/university/: University
         /category/data/: Data
       excluded:

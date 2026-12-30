@@ -18,25 +18,25 @@ import pandas as pd
 
 
 ROOT = Path(__file__).resolve().parents[1]
-NOTEBOOK_DIR = ROOT / "notebooks" / "campus_discourse" / "2024"
+NOTEBOOK_DIR = ROOT / "notebooks" / "2024"
 OUTPUT_DIR = NOTEBOOK_DIR / "outputs"
 
 # Top-level notebooks only. Harvard section notebooks are intentionally omitted
 # because harvard.ipynb already combines op-eds, editorials, and columns.
 NOTEBOOK_SOURCES = {
-    "Brown": NOTEBOOK_DIR / "embedding_analysis" / "brown.ipynb",
-    "Cornell": NOTEBOOK_DIR / "embedding_analysis" / "cornell.ipynb",
-    "Dartmouth": NOTEBOOK_DIR / "embedding_analysis" / "dartmouth.ipynb",
-    "Harvard": NOTEBOOK_DIR / "embedding_analysis" / "harvard.ipynb",
-    "Princeton": NOTEBOOK_DIR / "embedding_analysis" / "princeton.ipynb",
-    "Stanford": NOTEBOOK_DIR / "embedding_analysis" / "stanford.ipynb",
-    "Yale": NOTEBOOK_DIR / "embedding_analysis" / "yale.ipynb",
+    "Brown": NOTEBOOK_DIR / "brown.ipynb",
+    "Cornell": NOTEBOOK_DIR / "cornell.ipynb",
+    "Dartmouth": NOTEBOOK_DIR / "dartmouth.ipynb",
+    "Harvard": NOTEBOOK_DIR / "harvard.ipynb",
+    "Princeton": NOTEBOOK_DIR / "princeton.ipynb",
+    "Stanford": NOTEBOOK_DIR / "stanford.ipynb",
+    "Yale": NOTEBOOK_DIR / "yale.ipynb",
 }
 
 EXCLUSIONS = (
     "Excluded Harvard section notebooks to avoid double-counting Harvard combined.",
     "Excluded UPenn because its rendered cynicism table matches Cornell's yearly "
-    "sizes rather than data/upenn-opinion.parquet.",
+    "sizes rather than the legacy Penn opinion data.",
     "Excluded UCDavis and utility/technique notebooks because they do not contain "
     "usable yearly cynicism result tables.",
 )

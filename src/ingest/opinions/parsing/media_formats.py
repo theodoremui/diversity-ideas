@@ -2,6 +2,8 @@
 
 import re
 
+from .common import clean, meta, text
+
 
 def media_only(key, title, labels, medium, paragraphs, notes):
     """Return an exclusion only for a recognizable non-article presentation.
@@ -232,4 +234,218 @@ def media_only(key, title, labels, medium, paragraphs, notes):
                 )
             ):
                 return "video interview preview without transcript"
+    return ""
+
+
+def signed_emerald_column(caption, byline, labels, reviewed=False):
+    """Measure the commentary without counting words or initials in the credit."""
+    if not byline or not any(t.casefold() == "columns" for t in labels):
+        return False
+    value = text(caption)
+    credit = re.search(
+        rf"\(\s*{re.escape(byline)}\s*/\s*Emerald\s*\)$", value, re.IGNORECASE
+    )
+    if not credit:
+        return False
+    prose = value[: credit.start()].strip()
+    words = len(prose.split())
+    endings = len(re.findall(r"[.!?][”’\"']?(?=\s|$)", prose))
+    return words >= 100 or (words >= 60 and endings >= 3) or (reviewed and endings >= 2)
+
+
+def penn_art_credits(soup, paragraphs, names, title):
+    """An image can have an artist bio and a deck without a written column."""
+    if not names or len(paragraphs) not in {1, 2}:
+        return False
+    printed = [
+        p
+        for p in soup.select("article.full-article .article-content > p")
+        if clean(p.get_text()) == paragraphs[-1]
+    ]
+    if len(printed) != 1:
+        return False
+    by = printed[0]
+    artists = [text(x) for x in by.select("em strong")]
+    if (
+        sorted(a.casefold() for a in artists) != sorted(n.casefold() for n in names)
+        or any(a + " is " not in paragraphs[-1] for a in artists)
+        or "".join(paragraphs[-1].split())
+        != "".join("".join(e.get_text().split()) for e in by.select("em"))
+        or len(paragraphs[-1].split()) > 45 * len(names)
+    ):
+        return False
+    if len(paragraphs) == 1:
+        return True
+    return (
+        len(paragraphs[0].split()) <= 50
+        and meta(soup, "og:description") == paragraphs[0]
+        and bool(
+            re.match(r"^(?:Guest |Editorial )?Cartoon by ", title, re.IGNORECASE)
+            or re.match(r"^In this week['’]s opart,", paragraphs[0], re.IGNORECASE)
+        )
+    )
+
+
+def media_evidence(site, soup, nodes, labels, title):
+    """An illustration is only decisive when there is no accompanying prose."""
+    if (
+        site.key == "upenn"
+        and re.fullmatch(
+            r"Apply to be an? Opinion Columnist[!.]?", title, re.IGNORECASE
+        )
+        and any(
+            re.match(
+                r"""^\s*document\.location\s*=\s*['"]https://docs\.google\.com/forms/""",
+                script.get_text(),
+            )
+            for node in nodes
+            for script in node.select("script")
+        )
+    ):
+        return "application form"
+    if (
+        site.key == "utaustin"
+        and re.search(r"\bin (?:four|4) pictures[.!]?$", title, re.IGNORECASE)
+        and soup.select_one(
+            '.sno-story-wrap img.feature-image[src*="/wp-content/uploads/"]'
+        )
+    ):
+        return "picture panel"
+    if (
+        site.key == "ucsd"
+        and re.fullmatch(
+            r"Week of \d{1,2}/\d{1,2}[-–]\d{1,2}/\d{1,2}", title, re.IGNORECASE
+        )
+        and sum(len(n.select('img[src*="/campus_calendar/"]')) for n in nodes) >= 2
+    ):
+        return "calendar"
+    if site.key == "ucdavis" and soup.select_one("article figure img[src]"):
+        return "illustration"
+    if site.key == "dartmouth" and soup.select_one(
+        "article.full-article figure img[alt*='words' i]"
+    ):
+        return "poll"
+    if site.key == "ucr":
+        images = [i for node in nodes for i in node.select("img[src]")]
+        if images and (
+            any(
+                label.casefold() in {"comic", "comics", "cartoon", "cartoons"}
+                for label in labels
+            )
+            or any(
+                re.search(
+                    r"(?:^|[^a-z])(?:comic|cartoon)s?(?:$|[^a-z])",
+                    i["src"],
+                    re.IGNORECASE,
+                )
+                for i in images
+            )
+        ):
+            return "cartoon"
+    if site.key == "dartmouth" and any(
+        re.search(r"\b(?:cartoon|comic)s?\b", img["alt"], re.IGNORECASE)
+        for img in soup.select("article.full-article img[alt]")
+    ):
+        return "cartoon"
+    if site.key == "upenn" and (
+        ("opart" in labels and soup.select_one("article.full-article figure img[src]"))
+        or len(
+            soup.select(
+                'article.full-article figure img[src][alt^="From a Sketchy Sketchbook |"]'
+            )
+        )
+        >= 2
+    ):
+        return "cartoon"
+    if site.key == "uoregon":
+        credit = text(
+            soup.select_one("#sno-story-body-content .archive-image > .archive-caption")
+        )
+        if (
+            2 <= len(credit.split()) <= 5
+            and credit == meta(soup, "og:description")
+            and title.startswith(credit.split()[-1] + ": ")
+            and not any(n.select_one("img[src], a[rel~=attachment]") for n in nodes)
+        ):
+            return "missing illustration"
+        if any(
+            re.search(
+                r"/(?:ode-)?(?:comic|cartoon)(?:-[a-z0-9]+)*/?$",
+                site.url(a["href"]),
+                re.IGNORECASE,
+            )
+            for node in nodes
+            if not text(node)
+            for a in node.select("a[rel~=attachment][href]")
+        ):
+            return "cartoon"
+        caption = text(soup.select_one(".sno-story-wrap .sno-story-photo-caption"))
+        if re.match(r"^(?:Editorial )?Cartoon by\b", caption, re.IGNORECASE):
+            return "cartoon"
+        if re.match(
+            r"^Editorial cartoon\s*[:|–—-]", title, re.IGNORECASE
+        ) and soup.select_one(".sno-story-wrap img.feature-image"):
+            return "cartoon"
+    if site.key == "swarthmore" and any(
+        re.search(
+            r"[/_-]cartoon[-_.]",
+            img.get("data-src") or img.get("src", ""),
+            re.IGNORECASE,
+        )
+        and re.search(r"\bcartoon\b", img.get("title", ""), re.IGNORECASE)
+        for node in nodes
+        for img in node.select("figure img")
+    ):
+        return "cartoon"
+    if site.key in {"ucsd", "utaustin"}:
+        images = soup.select(".sno-story-wrap img.feature-image[src]")
+        images.extend(img for node in nodes for img in node.select("img[src]"))
+        if any(
+            re.search(r"[/_-](?:Ed|Editorial)-Cartoon[-_.]", img["src"], re.IGNORECASE)
+            for img in images
+        ):
+            return "cartoon"
+    players = [embed["src"] for node in nodes for embed in node.select("iframe[src]")]
+    if site.key == "uoregon" and any(
+        re.match(
+            r"^https://open\.spotify\.com/embed/episode/[\w-]+(?:[?]|$)", player["src"]
+        )
+        for player in soup.select(".sno-story-wrap .newembedcontainer iframe[src]")
+    ):
+        return "audio"
+    if site.key == "uoregon" and any(
+        re.match(r"^https?://w\.soundcloud\.com/player/", src) for src in players
+    ):
+        return "audio"
+    if site.key == "utaustin":
+        players.extend(
+            t["src"]
+            for t in soup.select(".sno-story-wrap .newembedcontainer iframe[src]")
+        )
+    if site.key in {
+        "ucsd",
+        "swarthmore",
+        "utaustin",
+        "uoregon",
+        "cornell",
+        "upenn",
+    } and any(
+        re.match(
+            r"^(?:https?:)?//(?:www\.youtube\.com/embed/|player\.vimeo\.com/video/)",
+            src,
+            re.IGNORECASE,
+        )
+        for src in players
+    ):
+        if site.key == "swarthmore":
+            return (
+                "show"
+                if re.search(r"^Swat 7:|\[Video\]$", title, re.IGNORECASE)
+                else "video"
+            )
+        return (
+            "episode"
+            if re.match(r"^Unhinged:\s*Episode \d+", title, re.IGNORECASE)
+            else "video"
+        )
     return ""
