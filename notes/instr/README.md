@@ -1,6 +1,6 @@
 # Instructions
 
-This folder retains the repository's [Git workflow notes](00_git_pr.md). For newspaper collection, see the [collector guide](../../src/ingest/opinions/README.md) and [repository rules](../../CLAUDE.md#rules); the author controls new crawls.
+This folder retains the repository's [Git workflow notes](00_git_pr.md). For newspaper collection, see the [collector guide](../../src/ingest/opinions/README.md) and [repository rules](../../CLAUDE.md#rules).
 
 Reusable research prompt:
 

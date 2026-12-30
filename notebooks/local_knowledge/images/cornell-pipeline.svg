@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 330" role="img" aria-labelledby="title">
+<title id="title">Two measurements from the same Cornell archive</title>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#526580"/></marker></defs>
+<rect width="920" height="330" rx="16" fill="#f5f8fc"/>
+<text x="32" y="48" font-family="system-ui,sans-serif" font-size="22" font-weight="700" fill="#172b4d">Two measurements from the same Cornell archive</text>
+<path d="M220 188H256" fill="none" stroke="#526580" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M435 188H458V121H480" fill="none" stroke="#526580" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M435 188H458V259H480" fill="none" stroke="#526580" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M647 121H688" fill="none" stroke="#526580" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M647 259H688" fill="none" stroke="#526580" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M565 155V221" fill="none" stroke="#526580" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="28" y="154" width="192" height="68" rx="8" fill="#e2ebf7"/>
+<text x="42" y="180" fill="#172b4d" font-family="system-ui,sans-serif" font-size="16" font-weight="700">Cornell opinion</text>
+<text x="42" y="204" fill="#334963" font-family="system-ui,sans-serif" font-size="13">2010–2026 yearly shards</text>
+<rect x="260" y="154" width="175" height="68" rx="8" fill="#e2ebf7"/>
+<text x="274" y="180" fill="#172b4d" font-family="system-ui,sans-serif" font-size="16" font-weight="700">Clean and dedupe</text>
+<text x="274" y="204" fill="#334963" font-family="system-ui,sans-serif" font-size="13">Preserve the full body</text>
+<rect x="484" y="87" width="163" height="68" rx="8" fill="#dcf1e9"/>
+<text x="498" y="113" fill="#172b4d" font-family="system-ui,sans-serif" font-size="16" font-weight="700">TF-IDF + NMF</text>
+<text x="498" y="137" fill="#334963" font-family="system-ui,sans-serif" font-size="13">Estimate issue mix</text>
+<rect x="484" y="225" width="163" height="68" rx="8" fill="#ebe5fa"/>
+<text x="498" y="251" fill="#172b4d" font-family="system-ui,sans-serif" font-size="16" font-weight="700">Article vectors</text>
+<text x="498" y="275" fill="#334963" font-family="system-ui,sans-serif" font-size="13">OpenAI and Gemini</text>
+<rect x="692" y="87" width="200" height="68" rx="8" fill="#dcf1e9"/>
+<text x="706" y="113" fill="#172b4d" font-family="system-ui,sans-serif" font-size="16" font-weight="700">Coverage by year</text>
+<text x="706" y="137" fill="#334963" font-family="system-ui,sans-serif" font-size="13">Include unmatched</text>
+<rect x="692" y="225" width="200" height="68" rx="8" fill="#ebe5fa"/>
+<text x="706" y="251" fill="#172b4d" font-family="system-ui,sans-serif" font-size="16" font-weight="700">Cosine dispersion</text>
+<text x="706" y="275" fill="#334963" font-family="system-ui,sans-serif" font-size="13">Annual and within issue</text>
+</svg>

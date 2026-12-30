@@ -1,7 +1,7 @@
 # Local data
 
-Data in this directory stays on this machine and is ignored by Git. Article text
-and per-article results must remain local; see the [data rules](../CLAUDE.md#data).
+Research data in this directory is ignored by Git. For hosted processing and
+release, follow the [repository rules](../CLAUDE.md#rules).
 
 | Location | Contents |
 |---|---|
