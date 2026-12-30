@@ -4,14 +4,10 @@ import json
 
 import pytest
 
-from src.ingest.opinions.papers import sun_archive as sun
-from src.ingest.opinions.quality.integrity_checks import integrity
-from src.ingest.opinions.collect.crawl_queue import process_page, seed
-from src.ingest.opinions.collect.listing_discovery import sun_archive
+from src.ingest.opinions.papers import sun
 from src.ingest.opinions.parsing.article_extraction import Excluded, ParseError, extract
 from src.ingest.opinions.collect.publisher_client import Page
 from src.ingest.opinions.config.newspaper_sites import SITES
-from src.ingest.opinions.storage.progress_store import LINK_NOFOLLOW, Store
 
 SITE = SITES["cornell"]
 MONTH = "2012-02"
@@ -62,7 +58,6 @@ def test_cornell_desk_account_byline_stays_with_an_explicit_bio():
     assert "Opinion Department" in a["byline"] and a["authors"] == ["Jamie Kim"]
     assert a["author_type"] == "student" and "author_in_bio" in a["review_flags"]
     assert a["paragraphs"][-1] == bio and a["source_matches"]
-    integrity(a)
 
 
 def test_cornell_guest_format_does_not_erase_the_contributors_role():
@@ -248,9 +243,6 @@ def test_sun_title_keeps_escaped_original_and_only_renders_balanced_tags():
         a["publisher_title"] == "<strong>Guest Room | Garden &amp; Park&nbsp;</strong>"
     )
     assert a["title"] == "Guest Room | Garden & Park" and a["genre"] == "guest_essay"
-    integrity(a)
-    with pytest.raises(ValueError, match="publisher headline"):
-        integrity({**a, "title": "Some other article"})
     assert sun.headline_text("A <strong>broken title") == "A <strong>broken title"
     assert sun.headline_text("A <s>former</s> title") == "A former title"
     assert sun.headline_text("A <literal> title") == "A <literal> title"
@@ -319,166 +311,3 @@ def test_dartmouth_shared_column_tag_does_not_override_other_desks():
         label="Staff Columns",
     )
     assert a["genre"] == "column"
-
-
-def card(index, *, heading="Letter to the Editor: A path", body=WORDS, rel=""):
-    return f"""<article><h4><a {rel} href="/article/2012/02/design-{index}">{heading}</a></h4>
-        <div class="smaller"><em>(02/24/12 12:00am)</em></div>
-        <p>{body}</p></article>"""
-
-
-def search(cards, total, page=1, rel="", size=20):
-    last = (total + size - 1) // size
-    href = f"/search?type=article&order=date&direction=desc&begin=2012-02-01&end=2012-03-01&per_page={size}&page="
-    markup = f"""<div class="search-results"><p class="copy">{total} items found for your search.</p>
-     <ul class="pagination"><li class="active"><span>{page}</span></li>
-     <li><a {rel} href="{href}{page + 1}">Next ›</a></li><li><a href="{href}{last}">Last »</a></li></ul>
-     {cards}</div><aside>{card("sidebar")}</aside>"""
-    return Page(sun.search_url(SITE, MONTH, page, size=size), 200, markup.encode(), {})
-
-
-def test_resume_at_offset_sixty_even_when_the_page_number_changes(tmp_path):
-    with Store(tmp_path) as s:
-        seed(s, SITE, 2012, 2012)
-    for n, size in [(1, 20), (2, 20), (3, 20), (2, 60), (3, 60)]:
-        cards = "".join(card(i) for i in range((n - 1) * size, min(n * size, 123)))
-        page = search(cards, 123, n, size=size)
-        with Store(tmp_path) as s:
-            row = s.lookup(SITE.key, page.url)
-            assert row["status"] == "queued" and row["page"] == n
-            assert process_page(s, SITE, row, page, 2010, 2026) == "done"
-    with Store(tmp_path) as s:
-        assert not s.db.execute(
-            "SELECT 1 FROM notes WHERE category='pagination'"
-        ).fetchone()
-        assert (
-            s.db.execute(
-                "SELECT count(*) FROM urls WHERE school=? AND kind='article'",
-                (SITE.key,),
-            ).fetchone()[0]
-            == 123
-        )
-        assert not s.db.execute(
-            "SELECT 1 FROM urls WHERE series=? AND kind='sun_archive' AND status='queued'",
-            (MONTH,),
-        ).fetchone()
-
-
-def test_large_search_window_requires_matching_size_and_nofollow():
-    cards = "".join(card(i) for i in range(60))
-    p = search(cards, 224, 2, rel='rel="nofollow"', size=60)
-    listing = sun_archive(SITE, p, MONTH, 2)
-    assert listing.next_exclusion == LINK_NOFOLLOW
-    assert listing.next_url == sun.search_url(SITE, MONTH, 3, size=60)
-    p.body = p.body.replace(b"per_page=60", b"per_page=20")
-    with pytest.raises(ParseError, match="changed date scope"):
-        sun_archive(SITE, p, MONTH, 2)
-    with pytest.raises(ParseError, match="pagination"):
-        sun_archive(
-            SITE, search("".join(card(i) for i in range(20)), 224, 2, size=60), MONTH, 2
-        )
-
-
-def test_archive_calendar_not_seeded_for_later_years(tmp_path):
-    with Store(tmp_path) as s:
-        seed(s, SITE, 2015, 2026)
-        windows = list(
-            s.db.execute(
-                "select series,url from urls where kind='sun_archive' order by series"
-            )
-        )
-        assert [v[0] for v in windows] == ["2015-01", "2015-09"]
-        assert "ts=2015-01-01&te=2015-09-01" in windows[0][1]
-        seed(s, SITE, 2010, 2026, incremental=True)
-        assert (
-            s.db.execute(
-                "select count(*) from urls where kind='sun_archive'"
-            ).fetchone()[0]
-            == 62
-        )
-
-
-def test_archive_pagination_preserves_dates_and_respects_last_and_nofollow():
-    entries = "".join(card(i) for i in range(20))
-    b = sun_archive(SITE, search(entries, 21), MONTH, 1)
-    assert b.next_url == sun.search_url(SITE, MONTH, 2)
-    assert "ts=2012-02-01&te=2012-03-01" in b.next_url
-    assert b.inspected == len(b.links) == 20
-    blocked = sun_archive(SITE, search(entries, 21, rel='rel="nofollow"'), MONTH, 1)
-    assert blocked.next_exclusion == LINK_NOFOLLOW
-    last = sun_archive(SITE, search(card(21), 21, 2), MONTH, 2)
-    assert not last.next_url and last.inspected == 1
-    assert sun_archive(SITE, search("", 0), MONTH, 1).terminal == "no indexed results"
-
-
-@pytest.mark.parametrize(
-    ("old", "new"),
-    [
-        (b"items found", b"items returned"),
-        (b"2012-03-01", b"2012-04-01"),
-        (b"page=2", b"page=4"),
-        (b"02/24/12", b"03/01/12"),
-        (b"design-10", b"design-11"),
-        (b"<span>1", b"<span>2"),
-        (b"21 items", b"10 items"),
-        (b"<h4>", b"<h3>"),
-    ],
-)
-def test_no_silent_loss_from_changed_search_pages(old, new):
-    page = search("".join(card(i) for i in range(20)), 21)
-    page.body = page.body.replace(old, new)
-    with pytest.raises(ParseError):
-        sun_archive(SITE, page, MONTH, 1)
-
-
-@pytest.mark.parametrize("last,matched", [(21, True), (19, False)])
-def test_archive_count_includes_excluded_stories_but_never_the_next_link(
-    tmp_path, last, matched
-):
-    with Store(tmp_path) as s:
-        seed(s, SITE, 2012, 2012)
-        first = search("".join(card(i, heading="Local news") for i in range(1, 21)), 21)
-        second = search(card(last), 21, 2)
-        for page in (first, second):
-            row = s.lookup(SITE.key, page.url)
-            assert process_page(s, SITE, row, page, 2010, 2026) == "done"
-        note = s.db.execute(
-            "SELECT detail FROM notes WHERE category='pagination' AND url=?",
-            (second.url,),
-        ).fetchone()
-        if matched:
-            assert not note
-        else:
-            assert "20 distinct archive article addresses" in note[0]
-
-
-def test_search_retains_exclusions_and_rechecks_unclassified_cards(tmp_path):
-    page = search(
-        card(1)
-        + card(2, heading="Lighting project")
-        + card(3, heading="Unknown", body="")
-        + card(4, rel='rel="nofollow"'),
-        4,
-    )
-    with Store(tmp_path) as s:
-        seed(s, SITE, 2012, 2012)
-        row = s.lookup(SITE.key, page.url)
-        assert process_page(s, SITE, row, page, 2010, 2026) == "done"
-        assert s.lookup(SITE.key, page.url)["reason"].startswith(
-            "3 candidates / 4 entries"
-        )
-
-        def found(i):
-            return s.lookup(SITE.key, SITE.url(f"/article/2012/02/design-{i}"))
-
-        assert found(1)["priority"] == 14 and found(1)["status"] == "queued"
-        assert found(2)["reason"] == sun.NO_EVIDENCE
-        assert found(3)["status"] == "queued"
-        assert found(4)["reason"] == LINK_NOFOLLOW
-        assert found("sidebar") is None
-        assert not s.db.execute("select 1 from listing_dates").fetchone()
-        with s.change():
-            s.enqueue(
-                SITE, found(2)["url"], parent=SITE.url("/section/opinion"), priority=10
-            )
-        assert found(2)["status"] == "queued" and found(2)["section"] == "Opinion"

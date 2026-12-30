@@ -1,14 +1,9 @@
 """Collectors for different papers can share one archive folder."""
 
-import asyncio
-import json
 import threading
-from unittest.mock import patch
 
 import pytest
 
-from src.ingest.opinions.collect import crawl_queue
-from src.ingest.opinions.collect.crawl_queue import run
 from src.ingest.opinions.config.newspaper_sites import SITES
 from src.ingest.opinions.storage.progress_store import Store
 
@@ -81,66 +76,3 @@ def test_paper_writers_take_turns_on_the_database(tmp_path):
             store.db.execute("SELECT school, count(*) FROM urls GROUP BY 1").fetchall()
         )
     assert counts == {"ucsd": 150, "ucr": 150, "utaustin": 150}
-
-
-class NoClient:
-    def __init__(self, store):
-        pass
-
-    async def __aenter__(self):
-        return self
-
-    async def __aexit__(self, *unused):
-        return False
-
-
-def test_each_paper_keeps_its_own_year_range(tmp_path):
-    seeded = []
-
-    async def no_crawl(*args, **kwargs):
-        return None
-
-    def record(store, site, start, end, incremental=False):
-        seeded.append((site.key, start, end, incremental))
-
-    with (
-        patch.object(crawl_queue, "gate", return_value="passed"),
-        patch.object(crawl_queue, "seed", record),
-        patch.object(crawl_queue, "run_site", no_crawl),
-        patch.object(crawl_queue, "Client", NoClient),
-        Store(tmp_path) as store,
-    ):
-        asyncio.run(run(store, ["ucsd"], action="collect", start=2016, end=2026))
-        # Another paper's wider run in the same folder must not hide
-        # ucsd's own move from 2016 to 2010.
-        asyncio.run(run(store, ["ucr"], action="collect", start=2010, end=2026))
-        asyncio.run(run(store, ["ucsd"], action="collect", start=2010, end=2026))
-        ranges = {key: json.loads(store.get(f"range:{key}")) for key in ("ucsd", "ucr")}
-    assert seeded == [
-        ("ucsd", 2016, 2026, False),
-        ("ucr", 2010, 2026, False),
-        ("ucsd", 2010, 2026, True),
-    ]
-    assert ranges == {"ucsd": [2010, 2026, "2010-01-01"], "ucr": [2010, 2026, ""]}
-
-
-def test_old_archives_fall_back_to_the_folder_range(tmp_path):
-    seeded = []
-
-    async def no_crawl(*args, **kwargs):
-        return None
-
-    with (
-        patch.object(crawl_queue, "gate", return_value="passed"),
-        patch.object(
-            crawl_queue, "seed", lambda s, site, a, b, inc=False: seeded.append(inc)
-        ),
-        patch.object(crawl_queue, "run_site", no_crawl),
-        patch.object(crawl_queue, "Client", NoClient),
-        Store(tmp_path) as store,
-    ):
-        with store.change():
-            store.set("start", 2016)
-            store.set("end", 2026)
-        asyncio.run(run(store, ["dartmouth"], action="collect", start=2010, end=2026))
-    assert seeded == [True]

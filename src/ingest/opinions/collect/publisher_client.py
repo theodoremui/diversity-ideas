@@ -1,6 +1,7 @@
 """Identified GET-only publisher client. Redirects and robots share one budget."""
 
 import asyncio
+import fcntl
 import re
 import time
 from dataclasses import dataclass
@@ -16,23 +17,10 @@ from ..config.newspaper_sites import Site
 from ..storage.progress_store import MAX_PAGE, Store, space
 
 AGENT = "DiversityIdeasResearch"
-USER_AGENT = f"{AGENT}/1.0 (+https://github.com/theodoremui/diversity-ideas; academic opinion archive)"
+USER_AGENT = f"{AGENT}/1.0 (+https://github.com/theodoremui/diversity-ideas; academic newspaper research)"
 TRANSIENT = {408, 425, 429, 500, 502, 503, 504, 520, 522, 524}
 ROBOTS_TTL = 12 * 3600
-# Fast mode (--fast, paced by --rate) uses this gap per publisher and ignores robots.txt
-# Crawl-delay and Request-rate. Server Retry-After waits, block detection and
-# the slower archive.org pace still apply. Zero keeps the normal pacing.
-FAST = 0.0
-FAST_GAP = 1.0
-
-
-def fast(site):
-    return bool(FAST) and site.domain != "web.archive.org"
-
-
 def pace(site, delay):
-    if fast(site):
-        return FAST
     return max(3, site.delay, delay)
 
 
@@ -173,25 +161,76 @@ class Client:
 
     async def paced(self, site, url, headers, delay=3):
         delay = pace(site, delay)
-        budget = self.store.db.execute(
-            "SELECT * FROM budgets WHERE domain=?", (site.domain,)
-        ).fetchone()
-        if budget:
-            wait = budget["next_at"] - self.clock()
-            if wait > 0:
-                await self.sleep(wait)
-        space(self.store.root, MAX_PAGE)
-        self.reserve(site, delay)  # Covers interruption during a live request.
-        server_wait = 0
-        try:
-            page = await self.request(url, headers)
-            server_wait = retry_seconds(page.headers.get("retry-after"), self.clock())
-            return page
-        finally:
-            # Fast mode counts the gap from when the request was sent, so the
-            # time spent receiving and saving a page overlaps the wait.
-            if not fast(site) or server_wait:
-                self.reserve(site, delay, server_wait)
+        folder = self.store.root.parent / '.publisher-budgets'
+        folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+        with (folder / site.domain).open('a+') as shared:
+            while True:
+                try:
+                    fcntl.flock(shared, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except BlockingIOError:
+                    await self.sleep(0.5)
+            try:
+                shared.seek(0)
+                try:
+                    next_at = float(shared.read() or 0)
+                except ValueError:
+                    next_at = 0
+                budget = self.store.db.execute(
+                    "SELECT next_at FROM budgets WHERE domain=?", (site.domain,)
+                ).fetchone()
+                next_at = max(next_at, budget[0] if budget else 0)
+                if next_at > self.clock():
+                    await self.sleep(next_at - self.clock())
+                space(self.store.root, MAX_PAGE)
+                started = self.clock()
+                self.reserve(site, delay)
+                shared.seek(0)
+                shared.truncate()
+                shared.write(str(started + delay))
+                shared.flush()
+                server_wait = 0
+                try:
+                    page = await self.request(url, headers)
+                    server_wait = retry_seconds(page.headers.get("retry-after"), self.clock())
+                    if urlsplit(url).path == '/robots.txt' and page.status == 200:
+                        raw = page.body.decode('utf-8-sig', 'replace')
+                        delay = pace(site, rules(raw)[1])
+                    return page
+                finally:
+                    next_at = max(started + delay, self.clock() + server_wait)
+                    self.reserve(site, 0, next_at - self.clock())
+                    shared.seek(0)
+                    shared.truncate()
+                    shared.write(str(next_at))
+                    shared.flush()
+            finally:
+                fcntl.flock(shared, fcntl.LOCK_UN)
+
+    async def robots_page(self, site, host):
+        target = f"https://{host}/robots.txt"
+        for _ in range(5):
+            for attempt in range(1, 5):
+                try:
+                    response = await self.paced(site, target, {})
+                except FetchError as exc:
+                    if not exc.retry:
+                        raise
+                    failure = exc
+                else:
+                    if response.status not in TRANSIENT or is_challenge(response.body):
+                        break
+                    failure = FetchError(f"robots HTTP {response.status}", code=response.status,
+                                         wait=retry_seconds(response.headers.get("retry-after"), self.clock()))
+                if attempt == 4:
+                    raise FetchError(str(failure), code=failure.code, stop=True)
+                await self.sleep(backoff(attempt, failure.wait))
+            if response.status not in {301, 302, 303, 307, 308}:
+                return response
+            target = site.url(response.headers.get("location", ""), target)
+            if not target or urlsplit(target).path != "/robots.txt":
+                raise FetchError("robots redirect outside allowed origins", stop=True)
+        raise FetchError("too many robots redirects", stop=True)
 
     async def policy(self, site, url):
         host = urlsplit(url).hostname
@@ -203,32 +242,13 @@ class Client:
                 raise FetchError(row["error"], code=row["status"], stop=True)
             raw = row["text"]
         else:
-            target = f"https://{host}/robots.txt"
-            for _ in range(5):
-                response = await self.paced(site, target, {})
-                if response.status not in {301, 302, 303, 307, 308}:
-                    break
-                target = site.url(response.headers.get("location", ""), target)
-                if not target or urlsplit(target).path != "/robots.txt":
-                    raise FetchError(
-                        "robots redirect outside allowed origins", stop=True
-                    )
+            response = await self.robots_page(site, host)
             raw = ""
             error = ""
             if is_challenge(response.body):
                 error = "robots access challenge"
             elif response.status in (404, 410):
                 pass
-            elif response.status in TRANSIENT:
-                raise FetchError(
-                    f"robots HTTP {response.status}",
-                    code=response.status,
-                    retry=True,
-                    wait=retry_seconds(
-                        response.headers.get("retry-after"), self.clock()
-                    ),
-                    stop=True,
-                )
             elif response.status != 200 or b"<html" in response.body[:2048].lower():
                 error = f"robots unavailable (HTTP {response.status})"
             else:
@@ -249,7 +269,7 @@ class Client:
         return delay
 
     async def get(self, site: Site, url: str, *, kind="article", headers=None):
-        if site.access == "inventory":
+        if site.access != "full":
             raise FetchError(site.reason, stop=True)
         target = site.url(url)
         if not target:
@@ -257,10 +277,6 @@ class Client:
         async with self.locks.setdefault(site.domain, asyncio.Lock()):
             chain = []
             for _ in range(7):
-                if site.access == "metadata" and not site.metadata_allowed(
-                    target, kind
-                ):
-                    raise FetchError(site.reason, redirects=tuple(chain))
                 try:
                     delay = await self.policy(site, target)
                     page = await self.paced(site, target, headers or {}, delay)

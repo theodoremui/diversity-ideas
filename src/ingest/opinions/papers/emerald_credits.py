@@ -2,6 +2,34 @@
 
 import re
 
+EMERALD_CONTACT = (
+    r" and not those of Emerald Media Group\."
+    r"(?: (?:The piece is part of a series of op-eds|They are the ASUO|It was originally submitted to)"
+    r" [^.]{1,160}\.)?"
+    r"(?: It has been edited by the Emerald for grammar(?: and style|, style and clarity)\."
+    r"| The Emerald has lightly edited this (?:piece|letter) for grammar(?:, clarity)? and style\.)?"
+    r"(?: Send (?:your columns or submissions about our content or campus issues"
+    r"|letters, op-eds or pieces about campus issues or our reporting)"
+    r" to (?:\[email protected\]|\S+@\S+)\.?)?$"
+)
+EMERALD_NAMES = r"([^,]{2,100}(?:, [A-Z][^,]{1,65}){0,3})"
+EMERALD_SUBMISSION = (
+    r"(?:Editor['’]s note: )?This piece reflects the views of the authors?"
+    rf"(?:(?:, | from the ){EMERALD_NAMES}(?:, an? [^,]{{2,70}})?,?)?" + EMERALD_CONTACT
+)
+EMERALD_NAMED = (
+    r"(?:Note: Ahead of the \d{4} election, the Emerald reached out to .{1,100} on campus\. )?"
+    rf"This piece reflects the views of (?!the authors?\b){EMERALD_NAMES}"
+    r"(?:, (an? [^,]{2,100}))?," + EMERALD_CONTACT
+)
+EMERALD_BOARD = re.compile(
+    r"^(?:The following is the opinion of the Emerald(?:['’]s)? editorial board and not "
+    r"(?:the organization|Emerald Media Group) as a whole"
+    r"|This editorial reflects the views of the Emerald['’]s editorial board)\. "
+    r"The editorial board is(?::| comprised of:| composed of) .{5,600}\.$",
+    re.IGNORECASE,
+)
+
 
 def signed_opinion(title, byline, authors, name_pattern):
     """Match the surname rubric in Opinion without guessing a writer."""

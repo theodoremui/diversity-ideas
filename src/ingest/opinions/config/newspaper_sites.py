@@ -3,20 +3,18 @@
 import re
 from dataclasses import dataclass, field
 from datetime import date, datetime
-from hashlib import sha256
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit, urlunsplit
 from zoneinfo import ZoneInfo
 
 import yaml
 
-from .. import DESKS, FIRST, LAST
+from .. import DESKS
 
 CONFIG = Path(__file__).with_name("newspapers.yaml")
-CONFIG_HASH = sha256(CONFIG.read_bytes()).hexdigest()
 DEFAULT_PATH = r"^/\d{4}/\d{1,2}/\d{1,2}/[^/]+/?$"
 ISSUE_DATE = re.compile(
-    r"/((?:19|20)\d{2})[/-](\d{1,2})(?:[/-](\d{1,2})(?=/|$))?(?=/|$)"
+    r"/(\d{4})[/-](\d{1,2})(?:[/-](\d{1,2})(?=/|$))?(?=/|$)"
 )
 
 
@@ -50,19 +48,13 @@ class Site:
     title: str
     author: str
     date: str
-    pilot: tuple[str, ...] = ()
     api_categories: dict[int, str] = field(default_factory=dict)
-    editorial_index: dict = field(default_factory=dict)
-    archive_search: dict[str, list[str]] = field(default_factory=dict)
-    archive_months: dict[int, list[int]] = field(default_factory=dict)
-    rendered_batch: int = 0
     path: str = DEFAULT_PATH
     sitemap: str = ""
     access: str = "full"
     reason: str = ""
     terms: str = ""
     personal: bool = False
-    archive: str = ""
     month_checks_from: str = ""
     delay: float = 3
     # The opinion desk is the default. A news desk keeps its own sections,
@@ -129,59 +121,15 @@ class Site:
     def is_article(self, url: str) -> bool:
         return bool(self.url(url) and re.fullmatch(self.path, urlsplit(url).path))
 
-    def metadata_allowed(self, target, kind):
-        """Restrict even redirects to configured public indexes or a field-limited API."""
-        part = urlsplit(target)
-        if kind == "api" and self.api_categories:
-            index = dict(parse_qsl(part.query)).get("page", "")
-            return index.isdecimal() and target == api_url(self, int(index))
-        if part.query or self.is_article(target):
-            return False
-        if kind == "listing":
-            return any(
-                re.fullmatch(
-                    re.escape(path.rstrip("/")) + r"(?:/page/\d+)?/?", part.path
-                )
-                for path in self.sections
-            )
-        if kind == "issues":
-            return self.layout == "crimson" and bool(
-                re.fullmatch(r"/sitemap/\d{4}/?", part.path)
-            )
-        return kind == "sitemap" and bool(self.sitemap) and part.path == self.sitemap
-
-    def alias(self, url: str) -> str:
-        """Match archive migrations for comparison only. Never merge by title."""
-        path = urlsplit(url).path.rstrip("/")
-        if self.key == "cornell":
-            path = re.sub(r"^/(\d{4})/(\d\d)/\d\d/", r"/article/\1/\2/", path)
-        elif self.key == "ucdavis":
-            path = re.sub(r"^/(\d{4})/0?(\d{1,2})/0?(\d{1,2})/", r"/\1/\2/\3/", path)
-            # The Aggie's migrated slugs drop smart quotes and a trailing
-            # left-to-right mark. Keep every other escape and the dated path.
-            path = re.sub(
-                r"[‘’“”]|%e2%80%9[89cd]|(?:\u200e|%e2%80%8e)$",
-                "",
-                path,
-                flags=re.IGNORECASE,
-            )
-        return path
 
 
-# Settings that describe how the opinion section was found. A news desk
-# starts without them and lists its own sections and pilot articles.
+# A news desk starts with its own sections.
 OPINION_ONLY = (
     "sections",
-    "pilot",
     "api_categories",
-    "editorial_index",
-    "archive_search",
-    "archive_months",
-    "rendered_batch",
-    "sitemap",
     "month_checks_from",
 )
-NEWS_FIELDS = {"sections", "pilot", "excluded"}
+NEWS_FIELDS = {"sections", "excluded"}
 
 
 def desk_settings(key, props, desk):
@@ -211,7 +159,7 @@ def desk_settings(key, props, desk):
 
 
 def load_sites(desk: str = "opinion", config: Path = CONFIG) -> dict[str, Site]:
-    """Load one desk's papers. The scout passes a draft file to check it."""
+    """Load one desk's configured newspapers."""
     if desk not in DESKS:
         raise ValueError(f"Unknown desk {desk}")
     data = yaml.safe_load(config.read_bytes())
@@ -221,47 +169,27 @@ def load_sites(desk: str = "opinion", config: Path = CONFIG) -> dict[str, Site]:
         if props is None:
             continue
         attrs = {**data["layouts"][props["layout"]], **props}
-        attrs["pilot"] = tuple(attrs.get("pilot", []))
         site = Site(key=key, **attrs)
-        if site.access not in {"inventory", "metadata", "full"} or (
-            site.access == "full" and len(site.pilot) != 3
-        ):
-            raise ValueError(f"Invalid access or pilot for {key}")
-        if not all(site.is_article(site.url(p)) for p in site.pilot):
-            raise ValueError(f"Invalid pilot URL for {key}")
+        if site.access not in {"inventory", "metadata", "full"}:
+            raise ValueError(f"Invalid access for {key}")
         if site.month_checks_from:
             date.fromisoformat(site.month_checks_from + "-01")
-        if site.archive_search and (
-            site.access != "full"
-            or site.key not in {"ucsd", "swarthmore", "uoregon"}
-            or not site.api_categories
-            or any(
-                column not in {"post_title", "post_content"}
-                or not isinstance(phrases, list)
-                or not all(isinstance(p, str) and p and '"' not in p for p in phrases)
-                for column, phrases in site.archive_search.items()
-            )
-        ):
-            raise ValueError(f"Invalid archive search for {key}")
         sites[key] = site
     return sites
 
 
 def api_url(site, index):
     """WordPress discovery requests never ask for headlines, excerpts or bodies."""
+    params = {
+        "per_page": 100, "page": index, "orderby": "date", "order": "desc",
+        "_fields": "link,date,modified_gmt,categories",
+    }
+    if site.api_categories:
+        params["categories"] = ",".join(map(str, site.api_categories))
     return (
         site.base
         + "/wp-json/wp/v2/posts?"
-        + urlencode(
-            {
-                "categories": ",".join(map(str, site.api_categories)),
-                "per_page": 100,
-                "page": index,
-                "orderby": "date",
-                "order": "desc",
-                "_fields": "link,date,modified_gmt,categories",
-            }
-        )
+        + urlencode(params)
     )
 
 
@@ -280,9 +208,3 @@ def select_desk(desk: str) -> dict[str, Site]:
 
 def active_desk() -> str:
     return ACTIVE[0]
-
-
-def years(start=FIRST, end=LAST):
-    if not FIRST <= start <= end <= LAST:
-        raise ValueError(f"Years must satisfy {FIRST} <= start <= end <= {LAST}")
-    return range(start, end + 1)
