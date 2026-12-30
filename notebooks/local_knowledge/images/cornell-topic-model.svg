@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 330" role="img" aria-labelledby="title">
+<title id="title">Freeze the issue model before comparing years</title>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#526580"/></marker></defs>
+<rect width="920" height="330" rx="16" fill="#f5f8fc"/>
+<text x="32" y="48" font-family="system-ui,sans-serif" font-size="22" font-weight="700" fill="#172b4d">Freeze the issue model before comparing years</text>
+<path d="M256 115H332" fill="none" stroke="#526580" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M459 149V211" fill="none" stroke="#526580" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M256 249H332" fill="none" stroke="#526580" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M582 249H654" fill="none" stroke="#526580" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="28" y="81" width="228" height="68" rx="8" fill="#dcf1e9"/>
+<text x="42" y="107" fill="#172b4d" font-family="system-ui,sans-serif" font-size="16" font-weight="700">2016–2019 bodies</text>
+<text x="42" y="131" fill="#334963" font-family="system-ui,sans-serif" font-size="13">Baseline only</text>
+<rect x="336" y="81" width="246" height="68" rx="8" fill="#dcf1e9"/>
+<text x="350" y="107" fill="#172b4d" font-family="system-ui,sans-serif" font-size="16" font-weight="700">Fit TF-IDF and NMF</text>
+<text x="350" y="131" fill="#334963" font-family="system-ui,sans-serif" font-size="13">Freeze vocabulary and topics</text>
+<rect x="28" y="215" width="228" height="68" rx="8" fill="#e2ebf7"/>
+<text x="42" y="241" fill="#172b4d" font-family="system-ui,sans-serif" font-size="16" font-weight="700">2010–2026 bodies</text>
+<text x="42" y="265" fill="#334963" font-family="system-ui,sans-serif" font-size="13">Project every cleaned article</text>
+<rect x="336" y="215" width="246" height="68" rx="8" fill="#e2ebf7"/>
+<text x="350" y="241" fill="#172b4d" font-family="system-ui,sans-serif" font-size="16" font-weight="700">Transform with frozen model</text>
+<text x="350" y="265" fill="#334963" font-family="system-ui,sans-serif" font-size="13">Compute topic weights</text>
+<rect x="658" y="215" width="234" height="68" rx="8" fill="#ebe5fa"/>
+<text x="672" y="241" fill="#172b4d" font-family="system-ui,sans-serif" font-size="16" font-weight="700">Assign a topic or unmatched</text>
+<text x="672" y="265" fill="#334963" font-family="system-ui,sans-serif" font-size="13">Check strongest weight and lead</text>
+</svg>

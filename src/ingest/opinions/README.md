@@ -40,4 +40,4 @@ To prepare files from articles already in SQLite, run
 `uv run python -m src.ingest.opinions export`. Use `--desk news` before
 `export` for news. To collect multiple colleges with one command, use
 `uv run python -m src.ingest.opinions collect --school cornell --school dartmouth`.
-Article text stays local.
+Handle article text according to the [repository rules](../../../CLAUDE.md#rules).

@@ -12,7 +12,7 @@
 You should make the proposal much less dense and connect the various ideas fluently and concisely:
 
 * Pick one reader. Your audience should be an advanced high school student with knowledge of calculus, linear algebra, and basic data structures & algorithms, but not the concepts in this project.
-    * Take inspiration from the USAAIO Guide (https://usaaio.guide/), CS224N (https://web.stanford.edu/class/cs224n/index.html#schedule), CS329Z (https://cs329z.stanford.edu/index.html#schedule), and CS329A (https://cs329a.stanford.edu/#schedule) for a user-friendly introduction to technical AI/ML concepts. Provide links to important modules and backlinks to prerequistes.
+    * Take inspiration from well-regarded university AI/ML courses such as CS224N (https://web.stanford.edu/class/cs224n/index.html#schedule), CS329Z (https://cs329z.stanford.edu/index.html#schedule), and CS329A (https://cs329a.stanford.edu/#schedule) for a user-friendly introduction to technical AI/ML concepts. Provide links to important modules and backlinks to prerequistes.
     * Use other educational resources such as https://cs231n.stanford.edu/ to help you introduce the research ideas covered in the proposal in a more effective and technically sound way.
 * Open with a plain-language thesis and a deep intuition behind why the problem is important.
 * Provide a short glossary of terms and use each one with exactly one meaning.
